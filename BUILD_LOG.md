@@ -531,4 +531,17 @@ All of this ran in desktop Chrome with a **simulated** authenticator, on a local
 
 ### Open
 
-- Gate 4: the full loop on the live site, three times in a row, once from a real phone and once with two visitors at the same time. The live site does not have this page yet.
+- Gate 4 still needs a run on a real phone with a real passkey. The live runs below used a simulated authenticator.
+- On the live site, "Protect this purchase" took 25 to 45 seconds for a new visitor. It took 10 to 38 seconds locally. The cause is not known yet.
+
+### Live site, same day
+
+Updated to commit `e6b6dbb`, after a database backup (`/opt/dropback/backups/20261219T193933Z.sql.gz`, on the same server). The existing listings were kept and the new column was added.
+
+Three full loops in a row on `https://drop-back.app`, all paid by the server's own keeper:
+
+| Run | "Paid" shown after the drop | Claim |
+|---|---|---|
+| Phone size | 82 s | `35b16dde319157997f683ca42fdd2948b43bf654a960f296ff3c16f1b0796abc` |
+| Two visitors at once, A | 81 s | `43e168cbef35362c3a988cddc79dd85b05b5301b1e5d8f1eba3daa8d555a32d2` |
+| Two visitors at once, B | 79 s | `c4ab07f301c44e85e88636ea38ee3ebe38b257010c61858104c9064c7673614c` |
