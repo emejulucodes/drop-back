@@ -1,4 +1,4 @@
-import { formatUsd } from "../lib/page.ts";
+import { formatUsd } from "../lib/format.ts";
 import type { Offer } from "../lib/store.ts";
 
 export function Price({ offer }: { offer: Offer }) {

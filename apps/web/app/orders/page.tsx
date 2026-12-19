@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { PRODUCTS } from "../../lib/catalogue.ts";
-import { formatUsd, visit } from "../../lib/page.ts";
+import { formatUsd } from "../../lib/format.ts";
+import { visit } from "../../lib/page.ts";
 
 export default async function OrdersPage() {
   const { store, sessionId } = await visit();

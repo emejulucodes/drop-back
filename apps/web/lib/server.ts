@@ -2,6 +2,7 @@ import { Keypair, Networks, StrKey } from "@stellar/stellar-sdk";
 import pg from "pg";
 import deployment from "../../../deploy/testnet.json" with { type: "json" };
 import { visibleProducts } from "./catalogue.ts";
+import { Chain } from "./chain.ts";
 import { MemoryRepository } from "./memory-repository.ts";
 import { PostgresRepository } from "./postgres-repository.ts";
 import type { StoreRepository } from "./repository.ts";
@@ -9,7 +10,10 @@ import { Store } from "./store.ts";
 
 // Next.js may load this file more than once in one process, so the store is
 // kept where every copy finds the same one.
-const shared = globalThis as { dropbackStore?: Promise<Store> };
+const shared = globalThis as {
+  dropbackStore?: Promise<Store>;
+  dropbackChain?: Promise<Chain>;
+};
 
 export function getStore(): Promise<Store> {
   shared.dropbackStore ??= createStore().catch((error) => {
@@ -18,6 +22,25 @@ export function getStore(): Promise<Store> {
   });
   return shared.dropbackStore;
 }
+
+/** The contracts that this store's receipts are for. */
+export function getChain(): Promise<Chain> {
+  shared.dropbackChain ??= Chain.connect({
+    policyContractId: policyContractId(),
+    networkPassphrase: networkPassphrase(),
+    rpcUrl:
+      process.env.STELLAR_RPC_URL || "https://soroban-testnet.stellar.org",
+  }).catch((error) => {
+    shared.dropbackChain = undefined; // try again on the next request
+    throw error;
+  });
+  return shared.dropbackChain;
+}
+
+const policyContractId = () =>
+  process.env.POLICY_CONTRACT_ID || deployment.contracts.policy.id;
+const networkPassphrase = () =>
+  process.env.STELLAR_NETWORK_PASSPHRASE || Networks.TESTNET;
 
 async function createStore(): Promise<Store> {
   const { env } = process;
@@ -31,8 +54,8 @@ async function createStore(): Promise<Store> {
     dailyLimitCents: parseDailyLimit(env.DAILY_LIMIT_CENTS),
     signer: Keypair.fromSecret(secret),
     domain: {
-      networkPassphrase: env.STELLAR_NETWORK_PASSPHRASE || Networks.TESTNET,
-      contractId: env.POLICY_CONTRACT_ID || deployment.contracts.policy.id,
+      networkPassphrase: networkPassphrase(),
+      contractId: policyContractId(),
     },
   });
 }

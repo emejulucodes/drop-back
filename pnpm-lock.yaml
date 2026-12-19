@@ -197,6 +197,9 @@ importers:
 
   apps/web:
     dependencies:
+      '@dropback/bindings':
+        specifier: workspace:*
+        version: link:../../packages/bindings
       '@dropback/shared':
         specifier: workspace:*
         version: link:../../packages/shared

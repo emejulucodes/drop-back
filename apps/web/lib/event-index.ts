@@ -1,0 +1,100 @@
+import type { Payout, Protection, Reading } from "./timeline.ts";
+
+/** One event of our contracts, with where and when it happened. */
+export type DropBackEvent = { tx: string; at: number } & (
+  | {
+      name: "PolicyCreated";
+      orderId: string;
+      protection: Omit<Protection, "createdAt" | "tx">;
+    }
+  | { name: "PolicyExpired"; policyId: bigint }
+  | { name: "ReadingAccepted"; reading: Omit<Reading, "tx"> }
+  | {
+      name: "ClaimPaid";
+      policyId: bigint;
+      payout: Omit<Payout, "paidAt" | "tx">;
+    }
+);
+
+export interface EventPage {
+  events: DropBackEvent[];
+  cursor: string;
+  /** False if there is more to read. */
+  upToDate: boolean;
+}
+
+/** Reads the page after `cursor`, or the oldest page the network still has. */
+export type EventReader = (cursor?: string) => Promise<EventPage>;
+
+const MIN_REFRESH_MS = 2_000;
+
+/**
+ * Everything that our contracts announced, kept in memory for all visitors. It
+ * reads only what is new, and can be lost at any time: the network has it.
+ */
+export class EventIndex {
+  readonly #read: EventReader;
+  readonly #byOrder = new Map<string, Protection>();
+  readonly #byPolicy = new Map<bigint, Protection>();
+  readonly #readings = new Map<string, Map<bigint, Reading>>();
+  #cursor?: string;
+  #refreshedAt = Number.NEGATIVE_INFINITY;
+  #refreshing?: Promise<void>;
+
+  constructor(read: EventReader) {
+    this.#read = read;
+  }
+
+  /** Visitors who ask at the same moment share one request. */
+  refresh(now = Date.now()): Promise<void> {
+    if (now - this.#refreshedAt < MIN_REFRESH_MS) return Promise.resolve();
+    this.#refreshing ??= this.#readAll()
+      .then(() => {
+        this.#refreshedAt = now;
+      })
+      .finally(() => {
+        this.#refreshing = undefined;
+      });
+    return this.#refreshing;
+  }
+
+  protection(orderId: string): Protection | undefined {
+    return this.#byOrder.get(orderId);
+  }
+
+  /** Newest first. */
+  readings(listingId: string): Reading[] {
+    return [...(this.#readings.get(listingId)?.values() ?? [])].sort(
+      (a, b) => b.observedAt - a.observedAt,
+    );
+  }
+
+  async #readAll() {
+    for (;;) {
+      const page = await this.#read(this.#cursor);
+      for (const event of page.events) this.#add(event);
+      this.#cursor = page.cursor;
+      if (page.upToDate) return;
+    }
+  }
+
+  /** Adding an event twice changes nothing. */
+  #add(event: DropBackEvent) {
+    const { at, tx } = event;
+    if (event.name === "PolicyCreated") {
+      const protection = { ...event.protection, createdAt: at, tx };
+      this.#byOrder.set(event.orderId, protection);
+      this.#byPolicy.set(protection.policyId, protection);
+    } else if (event.name === "ReadingAccepted") {
+      const { listingId, id } = event.reading;
+      const known = this.#readings.get(listingId) ?? new Map();
+      this.#readings.set(listingId, known.set(id, { ...event.reading, tx }));
+    } else {
+      // Absent if the purchase is older than the network's history.
+      const protection = this.#byPolicy.get(event.policyId);
+      if (!protection) return;
+      if (event.name === "PolicyExpired") protection.expiredTx = tx;
+      else protection.payout = { ...event.payout, paidAt: at, tx };
+    }
+  }
+}

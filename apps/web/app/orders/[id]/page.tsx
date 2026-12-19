@@ -1,7 +1,9 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { PRODUCTS } from "../../../lib/catalogue.ts";
-import { formatUsd, visit } from "../../../lib/page.ts";
+import { formatUsd } from "../../../lib/format.ts";
+import { visit } from "../../../lib/page.ts";
+import { getChain } from "../../../lib/server.ts";
 
 export default async function OrderPage({
   params,
@@ -12,6 +14,9 @@ export default async function OrderPage({
   const order = await store.order((await params).id, sessionId);
   if (!order) notFound();
   const price = (await store.price(order.listingId)) ?? order.pricePaidCents;
+  const { events } = await getChain();
+  await events.refresh();
+  const isProtected = events.protection(order.id) !== undefined;
   const product = PRODUCTS.find(({ id }) => id === order.product);
   return (
     <>
@@ -28,12 +33,19 @@ export default async function OrderPage({
       </div>
       <div className="card" style={{ marginTop: 16 }}>
         <h2>Price protection</h2>
-        {price < order.pricePaidCents ? (
+        {isProtected && (
+          <p>
+            This purchase is protected.{" "}
+            <Link href="/protections">See my protections</Link>
+          </p>
+        )}
+        {!isProtected && price < order.pricePaidCents && (
           <p>
             The price has already dropped, so this order can no longer be
             protected. Protect a purchase before its price falls.
           </p>
-        ) : (
+        )}
+        {!isProtected && price >= order.pricePaidCents && (
           <>
             <p>
               If the price falls within 30 days, you get the difference back in

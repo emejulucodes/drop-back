@@ -1,5 +1,6 @@
 import { notFound } from "next/navigation";
-import { formatUsd, visit } from "../../../lib/page.ts";
+import { formatUsd } from "../../../lib/format.ts";
+import { visit } from "../../../lib/page.ts";
 
 export default async function CheckoutPage({
   params,
