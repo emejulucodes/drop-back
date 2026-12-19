@@ -115,8 +115,25 @@ export class Store {
     const listings = await this.#listings(sessionId);
     const listing = product && findListing(listings, product);
     if (!sessionId || !listing) return false;
-    await repository.dropPrice(sessionId, listing.id, product.lowPriceCents);
+    await repository.dropPrice(
+      sessionId,
+      listing.id,
+      product.lowPriceCents,
+      this.#options.now(),
+    );
     return true;
+  }
+
+  /** When each of these orders' prices fell after the purchase, by order ID. */
+  async drops(orders: Order[], sessionId?: string) {
+    const listings = await this.#listings(sessionId);
+    const drops = new Map<string, number>();
+    for (const { createdAt, id, listingId, pricePaidCents } of orders) {
+      const listing = listings.find((item) => item.id === listingId);
+      if (!listing?.droppedAt || listing.droppedAt < createdAt) continue;
+      if (listing.priceCents < pricePaidCents) drops.set(id, listing.droppedAt);
+    }
+    return drops;
   }
 
   async order(orderId: string, sessionId?: string) {

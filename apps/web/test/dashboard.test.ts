@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { type DropBackEvent, EventIndex } from "../lib/event-index.ts";
-import { formatDuration, formatUsdc } from "../lib/format.ts";
+import { formatDuration, formatElapsed, formatUsdc } from "../lib/format.ts";
 import { type Protection, type Reading, timeline } from "../lib/timeline.ts";
 
 const GAP = 60;
@@ -23,17 +23,17 @@ const reading = (id: number, observedAt: number, priceCents = 9_500) =>
     method: "Watchers",
     tx: `reading-${id}`,
   }) satisfies Reading;
-const states = (p: Protection, readings: Reading[]) =>
-  timeline(p, readings, GAP)
+const states = (p: Protection, readings: Reading[], droppedAt?: number) =>
+  timeline(p, readings, GAP, droppedAt)
     .map(({ state }) => state)
     .join(" ");
 const step = (p: Protection, readings: Reading[], name: string) =>
   timeline(p, readings, GAP).find((item) => item.name === name);
 
 test("the timeline follows the readings", () => {
-  assert.equal(states(protection, []), "done current next next next");
+  assert.equal(states(protection, []), "done current next next next next");
   const first = reading(1, 1_100);
-  assert.equal(states(protection, [first]), "done done current next next");
+  assert.equal(states(protection, [first]), "done done done current next next");
   assert.deepEqual(step(protection, [first], "waiting"), {
     name: "waiting",
     state: "current",
@@ -41,13 +41,25 @@ test("the timeline follows the readings", () => {
   });
   assert.equal(
     states(protection, [reading(2, 1_159), first]),
-    "done done current next next",
+    "done done done current next next",
   );
   const both = [reading(3, 1_160), reading(2, 1_159), first];
-  assert.equal(states(protection, both), "done done done done current");
+  assert.equal(states(protection, both), "done done done done done current");
   assert.equal(step(protection, both, "first")?.tx, "reading-1");
   assert.equal(step(protection, both, "second")?.tx, "reading-3");
   assert.equal(step(protection, both, "second")?.priceCents, 9_500);
+});
+
+test("the store's word moves the timeline only as far as the drop", () => {
+  assert.equal(
+    states(protection, [], 1_050),
+    "done done current next next next",
+  );
+  assert.deepEqual(timeline(protection, [], GAP, 1_050)[1], {
+    name: "dropped",
+    state: "done",
+    at: 1_050,
+  });
 });
 
 test("the timeline ignores readings that the contract would refuse", () => {
@@ -56,11 +68,11 @@ test("the timeline ignores readings that the contract would refuse", () => {
     reading(1, 5_001), // after the end
     reading(1, 1_100, 12_000), // not lower
   ]) {
-    assert.equal(states(protection, [bad]), "done current next next next");
+    assert.equal(states(protection, [bad]), "done current next next next next");
   }
   assert.equal(
     states(protection, [reading(1, 5_000, 11_999)]),
-    "done done current next next",
+    "done done done current next next",
   );
 });
 
@@ -76,16 +88,19 @@ test("a paid protection shows the readings that were used", () => {
     },
   };
   const all = [reading(1, 1_050), reading(2, 1_100), reading(3, 1_200)];
-  assert.equal(states(paid, all), "done done done done done");
+  assert.equal(states(paid, all), "done done done done done done");
   assert.equal(step(paid, all, "first")?.tx, "reading-2");
   assert.equal(step(paid, all, "second")?.tx, "reading-3");
   assert.equal(step(paid, all, "paid")?.tx, "claim");
-  assert.equal(states(paid, []), "done done done done done");
+  assert.equal(states(paid, []), "done done done done done done");
 });
 
 test("an expired protection waits for nothing", () => {
   const expired = { ...protection, expiredTx: "expire" };
-  assert.equal(states(expired, []), "done skipped skipped skipped skipped");
+  assert.equal(
+    states(expired, []),
+    "done skipped skipped skipped skipped skipped",
+  );
 });
 
 const created: DropBackEvent = {
@@ -182,4 +197,6 @@ test("amounts and durations are exact", () => {
   );
   assert.equal(formatDuration(60), "60 seconds");
   assert.equal(formatDuration(86_400), "24 hours");
+  assert.equal(formatElapsed(59), "59 s");
+  assert.equal(formatElapsed(82), "1 min 22 s");
 });

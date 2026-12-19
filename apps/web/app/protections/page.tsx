@@ -8,20 +8,17 @@ import {
 } from "../../lib/format.ts";
 import { visit } from "../../lib/page.ts";
 import { getChain } from "../../lib/server.ts";
-import {
-  type Protection,
-  type Reading,
-  type Step,
-  timeline,
-} from "../../lib/timeline.ts";
+import type { Protection, Reading } from "../../lib/timeline.ts";
 import { AutoRefresh } from "../auto-refresh.tsx";
 import { ExplorerLink } from "../explorer-link.tsx";
+import { ProtectionProgress } from "../protection-progress.tsx";
 
 const PRODUCT_RULE_SECS = 86_400;
 
 export default async function ProtectionsPage() {
   const { store, sessionId } = await visit();
   const orders = await store.orders(sessionId);
+  const drops = await store.drops(orders, sessionId);
   const { events, minGapSecs, token } = await getChain();
   await events.refresh();
   const protections = orders.flatMap((order) => {
@@ -56,6 +53,7 @@ export default async function ProtectionsPage() {
       )}
       {protections.map(({ order, protection }) => (
         <ProtectionCard
+          droppedAt={drops.get(order.id)}
           key={order.id}
           minGapSecs={minGapSecs}
           name={PRODUCTS.find(({ id }) => id === order.product)?.name ?? ""}
@@ -69,12 +67,14 @@ export default async function ProtectionsPage() {
 }
 
 function ProtectionCard({
+  droppedAt,
   minGapSecs,
   name,
   protection,
   readings,
   token,
 }: {
+  droppedAt?: number;
   minGapSecs: number;
   name: string;
   token: string;
@@ -96,52 +96,14 @@ function ProtectionCard({
         back is {formatUsd(protection.capCents)}. Protected until{" "}
         {formatTime(protection.expiresAt)}.
       </p>
-      <ol className="timeline">
-        {timeline(protection, readings, minGapSecs).map((step) => (
-          <li className={step.state} key={step.name}>
-            <strong>{TITLES[step.name]}</strong>{" "}
-            <StepDetail ended={Boolean(expiredTx)} step={step} />
-          </li>
-        ))}
-      </ol>
-      {expiredTx && (
-        <p>
-          The protection period is over. <ExplorerLink id={expiredTx} />
-        </p>
-      )}
+      <ProtectionProgress
+        droppedAt={droppedAt}
+        minGapSecs={minGapSecs}
+        protection={protection}
+        readings={readings}
+      />
       {readings.length > 0 && <Readings readings={readings} />}
     </section>
-  );
-}
-
-const TITLES: Record<Step["name"], string> = {
-  protected: "Protected",
-  first: "First lower price proven",
-  waiting: "Waiting period",
-  second: "Second lower price proven",
-  paid: "Paid",
-};
-const NOW: Partial<Record<Step["name"], string>> = {
-  first: "Watching the price; it has not dropped.",
-  second: "Reading the price again.",
-  paid: "Sending the payout.",
-};
-
-function StepDetail({ ended, step }: { ended: boolean; step: Step }) {
-  const { at, name, priceCents, state, tx } = step;
-  if (state === "skipped") return <>did not happen</>;
-  if (name === "waiting") {
-    if (state === "next" || at === undefined) return null;
-    const over = state === "done" || ended;
-    return <>{`${over ? "ended" : "until at least"} ${formatTime(at)}`}</>;
-  }
-  if (state === "current") return <>{NOW[name]}</>;
-  if (!tx || at === undefined) return null;
-  return (
-    <>
-      {priceCents !== undefined && `${formatUsd(priceCents)}, `}
-      {formatTime(at)} <ExplorerLink id={tx} />
-    </>
   );
 }
 

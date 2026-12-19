@@ -31,7 +31,7 @@ export interface Payout {
 }
 
 export interface Step {
-  name: "protected" | "first" | "waiting" | "second" | "paid";
+  name: "protected" | "dropped" | "first" | "waiting" | "second" | "paid";
   /** `skipped`: the protection ended before this step. */
   state: "done" | "current" | "next" | "skipped";
   /** When it happened or, for `waiting`, when the wait ends. */
@@ -40,11 +40,15 @@ export interface Step {
   priceCents?: number;
 }
 
-/** The five steps of AGENTS.md section 7. */
+/**
+ * The steps of AGENTS.md section 7, with the price drop before them. `droppedAt`
+ * is the store's own word; everything else is on the ledger.
+ */
 export function timeline(
   protection: Protection,
   readings: Reading[],
   minGapSecs: number,
+  droppedAt?: number,
 ): Step[] {
   const { createdAt, expiredTx, payout, tx } = protection;
   const [first, second] = payout
@@ -54,6 +58,7 @@ export function timeline(
     : pair(protection, readings, minGapSecs);
   const done = {
     protected: true,
+    dropped: Boolean(droppedAt || first || payout),
     first: Boolean(first || payout),
     waiting: Boolean(second || payout),
     second: Boolean(second || payout),
@@ -67,12 +72,20 @@ export function timeline(
     };
   const details = {
     protected: { at: createdAt, tx },
+    dropped: droppedAt ? { at: droppedAt } : undefined,
     first: proof(first),
     waiting: first && { at: first.observedAt + minGapSecs },
     second: proof(second),
     paid: payout && { at: payout.paidAt, tx: payout.tx },
   };
-  const names = ["protected", "first", "waiting", "second", "paid"] as const;
+  const names = [
+    "protected",
+    "dropped",
+    "first",
+    "waiting",
+    "second",
+    "paid",
+  ] as const;
   const current = names.find((name) => !done[name]);
   return names.map((name) => {
     let state: Step["state"] = "next";

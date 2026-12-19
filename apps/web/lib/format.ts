@@ -14,6 +14,12 @@ export function formatUsdc(stroops: bigint): string {
 export const formatDuration = (seconds: number) =>
   seconds >= 3_600 ? `${seconds / 3_600} hours` : `${seconds} seconds`;
 
+/** 82 becomes "1 min 22 s". */
+export function formatElapsed(seconds: number): string {
+  const minutes = Math.floor(seconds / 60);
+  return `${minutes > 0 ? `${minutes} min ` : ""}${seconds % 60} s`;
+}
+
 /** In UTC, so that everybody sees the same time. */
 export const formatTime = (unixSeconds: number) =>
   `${new Date(unixSeconds * 1_000).toISOString().slice(0, 19).replace("T", " ")} UTC`;

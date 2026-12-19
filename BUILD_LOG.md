@@ -509,3 +509,26 @@ The first trial's three refused transactions had failed for the wrong reason: th
 - Six proofs used in total, of 100 until 19 January 2027. Each payout needs two.
 - `deploy/live` has an image and a compose service for the prover, off by default. Checked on linux/amd64 without using a proof: it starts with no privileges, Reclaim's native library loads, the count is written to the volume, and an unknown item is refused for free. No proof has been made inside the container yet.
 - The live site still uses watchers. Nothing on the server was changed.
+
+## Day 6 order page, Saturday 19 December 2026
+
+### Done
+
+- The order page follows a protected purchase without a reload: protected, price dropped, first reading, a countdown, second reading, paid. Each ledger step links to its transaction. "Price dropped" has no transaction, so it is marked as the store's own record; no contract relies on it.
+- After a payout, the amount, the time since the drop and the explorer link are at the top of the page.
+- The "Drop the price" button is now on the order page, with a note that the visitor also plays the store.
+- The store's database gets one new column, `listings.dropped_at`, by itself at the next start. A test starts from the old tables.
+- `pnpm wallet:testnet` follows every step on the order page and checks the countdown. `PHONE=1` uses a phone's size.
+
+### Evidence
+
+- Web tests: 46 pass. `pnpm demo` passed in 136 seconds.
+- Phone size, development build: 3 purchases paid, "Paid" shown 108 seconds after the drop (claims `deb79aa7992e267ba5a0d1b178392a9f238ba442ce703e5650e221723a65af45`, `1d361558621858d9fce50ba10410b348849ac6f11a326c1f176d03db20c8f88a`).
+- Desktop size, production build: 3 purchases paid, "Paid" shown after 99 seconds (claims `fa612204586d43a28906ba34afde238588b47c60683d5c982a418ac337fd8602`, `8447d8ca61a2d92e65e2b1d30f73bfdd08eaf4c79d085a1713de6d3baed8d58b`, `8ddcc5b05cf2e820d427c30788b7af9e4b66d32577574a3454fd9063c9dfd2aa`).
+- In the phone-size run, the live site's keeper paid one of the purchases before the local keeper did. It was paid once.
+
+All of this ran in desktop Chrome with a **simulated** authenticator, on a local store with the live contracts.
+
+### Open
+
+- Gate 4: the full loop on the live site, three times in a row, once from a real phone and once with two visitors at the same time. The live site does not have this page yet.

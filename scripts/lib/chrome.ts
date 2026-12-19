@@ -1,5 +1,5 @@
 import { spawn } from "node:child_process";
-import { mkdtempSync } from "node:fs";
+import { mkdtempSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 
@@ -95,6 +95,26 @@ export class Chrome {
       { authenticatorId: this.#authenticatorId },
     );
     return credentials.length;
+  }
+
+  /** The size, scale and touch of a phone. It is still desktop Chrome. */
+  async likePhone(): Promise<void> {
+    await this.send("Emulation.setDeviceMetricsOverride", {
+      width: 390,
+      height: 844,
+      deviceScaleFactor: 2,
+      mobile: true,
+    });
+    await this.send("Emulation.setTouchEmulationEnabled", { enabled: true });
+  }
+
+  /** Saves the whole page as a PNG. */
+  async screenshot(file: string): Promise<void> {
+    const { data } = await this.send<{ data: string }>(
+      "Page.captureScreenshot",
+      { captureBeyondViewport: true },
+    );
+    writeFileSync(file, Buffer.from(data, "base64"));
   }
 
   /** Makes requests fail whose address matches one of these patterns. */

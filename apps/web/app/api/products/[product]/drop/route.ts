@@ -10,5 +10,8 @@ export async function POST(
   const sessionId = sessionFrom(request.headers.get("cookie"));
   const dropped = await (await getStore()).dropPrice(product, sessionId);
   if (!dropped) return new Response("No such listing", { status: 404 });
-  return new Response(null, { status: 303, headers: { Location: "/admin" } });
+  // Back to the order page if the visitor pressed the button there.
+  const order = new URL(request.url).searchParams.get("order") ?? "";
+  const Location = /^[0-9a-f]{64}$/.test(order) ? `/orders/${order}` : "/admin";
+  return new Response(null, { status: 303, headers: { Location } });
 }

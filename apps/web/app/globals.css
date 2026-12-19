@@ -116,6 +116,10 @@ p {
   color: var(--muted);
   cursor: not-allowed;
 }
+.button.secondary {
+  background: transparent;
+  color: var(--accent);
+}
 :focus-visible {
   outline: 3px solid var(--accent);
   outline-offset: 2px;
@@ -126,6 +130,23 @@ p {
 }
 .grid .card {
   margin-top: 0;
+}
+.payout {
+  margin: 16px 0;
+  border-color: var(--accent);
+  background: var(--accent);
+  color: #ffffff;
+}
+.payout a {
+  color: inherit;
+}
+.payout p {
+  margin: 0;
+}
+.payout .amount {
+  font-size: 32px;
+  font-weight: 700;
+  line-height: 1.2;
 }
 .timeline {
   margin: 16px 0;

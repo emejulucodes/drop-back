@@ -1,12 +1,12 @@
 "use client";
 
-import Link from "next/link";
 import { useState } from "react";
 import {
   type Progress,
   protectOrder,
   ShopperError,
 } from "../../../lib/wallet.ts";
+import { AutoRefresh } from "../../auto-refresh.tsx";
 import { ExplorerLink } from "../../explorer-link.tsx";
 
 const PROGRESS: Record<Progress, string> = {
@@ -46,8 +46,9 @@ export function Protect({
   if (hash) {
     return (
       <p role="status">
-        This purchase is protected. <ExplorerLink id={hash} />{" "}
-        <Link href="/protections">See my protections</Link>
+        {/* Until the page has read the protection from the network. */}
+        <AutoRefresh seconds={2} />
+        This purchase is protected. <ExplorerLink id={hash} />
       </p>
     );
   }

@@ -66,13 +66,26 @@ for (const [name, open] of versions) {
     const a = await session(repository);
     const b = await session(repository);
     const drop = (sessionId: string, cents: number) =>
-      repository.dropPrice(sessionId, a.listing.id, cents);
+      repository.dropPrice(sessionId, a.listing.id, cents, 1_800_000_100);
     assert.equal(await drop(b.sessionId, 640), false);
     assert.equal(await drop(a.sessionId, 800), false);
     assert.equal(await drop(a.sessionId, 900), false);
     assert.equal(await repository.price(a.listing.id), 800);
     assert.equal(await drop(a.sessionId, 640), true);
     assert.equal(await repository.price(a.listing.id), 640);
+    assert.equal(await drop(a.sessionId, 640), false);
+    const times = async (sessionId: string) =>
+      (await repository.listings(sessionId))
+        .map(({ product, droppedAt }) => `${product} ${droppedAt}`)
+        .sort();
+    assert.deepEqual(await times(a.sessionId), [
+      "mug 1800000100",
+      "socks undefined",
+    ]);
+    assert.deepEqual(await times(b.sessionId), [
+      "mug undefined",
+      "socks undefined",
+    ]);
     assert.equal(await repository.price(a.other.id), 500);
     assert.equal(await repository.price(b.listing.id), 800);
   });
@@ -90,7 +103,7 @@ for (const [name, open] of versions) {
       pricePaidCents: 800,
       createdAt: 1_800_000_000,
     });
-    await repository.dropPrice(a.sessionId, a.listing.id, 640);
+    await repository.dropPrice(a.sessionId, a.listing.id, 640, 1_800_000_100);
     assert.deepEqual(await repository.order(a.sessionId, order.id), order);
     assert.equal((await a.order())?.pricePaidCents, 640);
   });
@@ -211,3 +224,28 @@ for (const [name, open] of versions) {
     assert.equal(await ask(b), "allowed");
   });
 }
+
+test("Postgres: a database from before drop times keeps working", async () => {
+  const database = new PGlite();
+  await database.exec(`
+    CREATE TABLE sessions (id text PRIMARY KEY);
+    CREATE TABLE listings (
+      id text PRIMARY KEY,
+      session_id text NOT NULL REFERENCES sessions,
+      product text NOT NULL,
+      price_cents integer NOT NULL CHECK (price_cents > 0)
+    );
+    INSERT INTO sessions VALUES ('old');
+    INSERT INTO listings VALUES ('mug-old', 'old', 'mug', 800);`);
+  const repository = await PostgresRepository.open(database);
+  const listing = { id: "mug-old", product: "mug" };
+  assert.deepEqual(await repository.listings("old"), [
+    { ...listing, priceCents: 800 },
+  ]);
+  assert.equal(await repository.dropPrice("old", "mug-old", 640, 5), true);
+  assert.deepEqual(await repository.listings("old"), [
+    { ...listing, priceCents: 640, droppedAt: 5 },
+  ]);
+  await PostgresRepository.open(database); // every later start
+  assert.equal((await repository.listings("old"))[0]?.droppedAt, 5);
+});

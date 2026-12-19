@@ -23,6 +23,8 @@ const SCHEMA = [
     product text NOT NULL,
     price_cents integer NOT NULL CHECK (price_cents > 0)
   )`,
+  // Added after the first release.
+  "ALTER TABLE listings ADD COLUMN IF NOT EXISTS dropped_at bigint",
   "CREATE INDEX IF NOT EXISTS listings_session ON listings (session_id)",
   // `protection` numbers a session's protected orders 1, 2, 3. The unique rule
   // keeps the limit even when two requests arrive at the same moment.
@@ -80,13 +82,14 @@ export class PostgresRepository implements StoreRepository {
 
   async listings(sessionId: string): Promise<Listing[]> {
     const rows = await this.#rows(
-      "SELECT id, product, price_cents FROM listings WHERE session_id = $1",
+      "SELECT * FROM listings WHERE session_id = $1",
       [sessionId],
     );
     return rows.map((row) => ({
       id: String(row.id),
       product: String(row.product),
       priceCents: Number(row.price_cents),
+      ...(row.dropped_at !== null && { droppedAt: Number(row.dropped_at) }),
     }));
   }
 
@@ -98,11 +101,16 @@ export class PostgresRepository implements StoreRepository {
     return row && Number(row.price_cents);
   }
 
-  async dropPrice(sessionId: string, listingId: string, priceCents: number) {
+  async dropPrice(
+    sessionId: string,
+    listingId: string,
+    priceCents: number,
+    at: number,
+  ) {
     const rows = await this.#rows(
-      `UPDATE listings SET price_cents = $3
+      `UPDATE listings SET price_cents = $3, dropped_at = $4
        WHERE id = $2 AND session_id = $1 AND price_cents > $3 RETURNING id`,
-      [sessionId, listingId, priceCents],
+      [sessionId, listingId, priceCents, at],
     );
     return rows.length === 1;
   }

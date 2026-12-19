@@ -51,11 +51,16 @@ class Visitor {
   }
 
   async drop(product = "mug") {
+    return (await this.dropFrom("", product)).status;
+  }
+
+  async dropFrom(query: string, product = "mug") {
     const response = await dropRoute(
-      new Request("http://localhost/", form({}, this.cookie)),
+      new Request(`http://localhost/${query}`, form({}, this.cookie)),
       { params: Promise.resolve({ product }) },
     );
-    return response.status;
+    const { status, headers } = response;
+    return { status, location: headers.get("location") };
   }
 
   async receipt(orderId: string, body: unknown = { owner: OWNER }) {
@@ -303,4 +308,44 @@ test("the $120.00 item is hidden on the live site by default", async () => {
     true,
   );
   assert.equal(ids({ NODE_ENV: "development" }).includes("keyboard"), true);
+});
+
+test("the drop button returns to the order, and to no other address", async () => {
+  const visitor = new Visitor();
+  const { orderId } = await visitor.buy();
+  assert.deepEqual(await visitor.dropFrom(`?order=${orderId}`), {
+    status: 303,
+    location: `/orders/${orderId}`,
+  });
+  for (const other of ["", "?order=//evil.example", "?order=../pool"]) {
+    assert.equal((await visitor.dropFrom(other)).location, "/admin");
+  }
+});
+
+test("a drop counts only for orders placed before it at a higher price", async () => {
+  let now = 1_000;
+  const shop = new Store({
+    repository: new MemoryRepository(),
+    products: [...PRODUCTS],
+    signer: store,
+    domain: {
+      networkPassphrase: "Test SDF Network ; September 2015",
+      contractId: CONTRACT,
+    },
+    dailyLimitCents: 1_000,
+    now: () => now,
+  });
+  const before = await shop.buy("mug");
+  assert(before);
+  const { sessionId } = before;
+  const socks = await shop.buy("socks", sessionId);
+  now = 2_000;
+  await shop.dropPrice("mug", sessionId);
+  const after = await shop.buy("mug", sessionId); // in the same second
+  now = 3_000;
+  await shop.dropPrice("mug", sessionId); // changes nothing
+  assert(socks && after);
+  const drops = await shop.drops([before, socks, after], sessionId);
+  assert.deepEqual([...drops], [[before.id, 2_000]]);
+  assert.equal((await shop.drops([before], "someone else")).size, 0);
 });

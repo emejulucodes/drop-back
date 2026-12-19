@@ -2,6 +2,8 @@ export interface Listing {
   id: string;
   product: string;
   priceCents: number;
+  /** Unix time in seconds of the last price drop, by the store's clock. */
+  droppedAt?: number;
 }
 
 export interface Order {
@@ -43,6 +45,7 @@ export interface StoreRepository {
     sessionId: string,
     listingId: string,
     priceCents: number,
+    at: number,
   ): Promise<boolean>;
   /** Records the listing's current price as the price paid. */
   createOrder(order: NewOrder): Promise<Order | undefined>;

@@ -38,10 +38,16 @@ export class MemoryRepository implements StoreRepository {
     return this.#listings.get(listingId)?.priceCents;
   }
 
-  async dropPrice(sessionId: string, listingId: string, priceCents: number) {
+  async dropPrice(
+    sessionId: string,
+    listingId: string,
+    priceCents: number,
+    at: number,
+  ) {
     const listing = this.#sessions.get(sessionId)?.listings.get(listingId);
     if (!listing || priceCents >= listing.priceCents) return false;
     listing.priceCents = priceCents;
+    listing.droppedAt = at;
     return true;
   }
 
