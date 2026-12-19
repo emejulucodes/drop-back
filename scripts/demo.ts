@@ -159,6 +159,7 @@ async function run() {
       shopper, // not `anyone`, whose next transaction is already prepared
       firstCall,
       attest.spec.funcArgsToScVals("submit_watcher_reading", forged),
+      "sceCrypto scecInvalidInput",
     ),
   );
   const first_reading = firstCall.result.unwrap();
@@ -192,6 +193,7 @@ async function run() {
     anyone,
     claimCall,
     claim.spec.funcArgsToScVals("claim", claimArgs),
+    "contract 401", // the policy is no longer active
   );
   assert.equal(await balance(), centsToStroops(PAYOUT_CENTS));
   pass(

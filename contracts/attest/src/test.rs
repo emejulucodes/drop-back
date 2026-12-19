@@ -3,7 +3,7 @@
 use dropback_shared::{
     errors::AttestError,
     signing::{signed_digest, READING_TAG, RECEIPT_TAG},
-    types::{Method, Reading, WatcherMessage, WatcherSignature},
+    types::{Method, Reading, WatcherMessage, WatcherSignature, ZkTlsConfig},
 };
 use ed25519_dalek::{Signer, SigningKey};
 use soroban_sdk::{
@@ -16,6 +16,7 @@ use crate::{AttestContract, AttestContractClient, DataKey};
 const NOW: u64 = 1_800_000_000;
 const MAX_AGE: u64 = 900;
 const MAX_SKEW: u64 = 60;
+const NO_ZKTLS: Option<ZkTlsConfig> = None;
 const DAY_LEDGERS: u32 = 17_280;
 
 fn key(seed: u8) -> SigningKey {
@@ -43,7 +44,10 @@ fn setup() -> Setup {
         public(&env, &key(3)),
     ];
     let methods = vec![&env, Method::Watchers];
-    let id = env.register(AttestContract, (watchers, methods, MAX_AGE, MAX_SKEW));
+    let id = env.register(
+        AttestContract,
+        (watchers, methods, MAX_AGE, MAX_SKEW, NO_ZKTLS),
+    );
     let attest = AttestContractClient::new(&env, &id);
     Setup { env, attest }
 }
@@ -324,7 +328,10 @@ fn construct(seeds: &[u8], methods: &[Method], max_age: u64) {
         watchers.push_back(public(&env, &key(*seed)));
     }
     let methods = Vec::from_slice(&env, methods);
-    env.register(AttestContract, (watchers, methods, max_age, MAX_SKEW));
+    env.register(
+        AttestContract,
+        (watchers, methods, max_age, MAX_SKEW, NO_ZKTLS),
+    );
 }
 
 #[test]
@@ -347,7 +354,7 @@ fn constructor_needs_a_method() {
 
 #[test]
 #[should_panic(expected = "Error(Contract, #300)")]
-fn constructor_refuses_zktls_until_it_exists() {
+fn constructor_refuses_zktls_without_its_settings() {
     construct(&[1, 2, 3], &[Method::Watchers, Method::ZkTls], MAX_AGE);
 }
 

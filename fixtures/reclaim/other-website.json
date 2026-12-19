@@ -1,0 +1,9 @@
+{
+  "about": "A genuine proof signed by the same Reclaim attestor, but about another website. Only a price check that rebuilds the message itself can refuse it. The page's content is left out because it names a person's account.",
+  "website": "https://store.steampowered.com/account/",
+  "source": "https://github.com/reclaimprotocol/gear-sdk-onchain-integration/blob/main/js/index.js",
+  "owner": "0xe4c20c9f558160ec08106de300326f7e9c73fb7f",
+  "timestampS": 1710157447,
+  "digest": "0x8f381f306e890fc11383f1593ca01e25c77160db656f1e6c56ec81bb0d485790",
+  "signature": "0x52e2a591f51351c1883559f8b6c6264b9cb5984d0b7ccc805078571242166b357994460a1bf8f9903c4130f67d358d7d6e9a52df9a38c51db6a10574b946884c1b"
+}

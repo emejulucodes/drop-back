@@ -13,8 +13,9 @@ soroban-sdk = { workspace = true }
 dropback-shared = { workspace = true }
 
 [dev-dependencies]
-soroban-sdk = { workspace = true, features = ["testutils"] }
+soroban-sdk = { workspace = true, features = ["testutils", "hazmat-crypto"] }
 ed25519-dalek = { workspace = true }
+serde_json = { workspace = true }
 
 [lints]
 workspace = true

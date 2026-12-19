@@ -29,6 +29,24 @@ export interface DeploymentKeys {
   watchers: Keypair[];
 }
 
+/** Puts a contract's code on the network. `tx` is unset if it was there. */
+export async function uploadContract(
+  name: string,
+  payer: Keypair,
+): Promise<{ hash: string; tx?: string }> {
+  const wasm = readFileSync(
+    new URL(`../../deploy/wasm/dropback_${name}.wasm`, import.meta.url),
+  );
+  const hash = createHash("sha256").update(wasm).digest("hex");
+  if (await isUploaded(hash)) return { hash };
+  const sent = await sendOperations(
+    [Operation.uploadContractWasm({ wasm })],
+    [payer],
+    { soroban: true },
+  );
+  return { hash, tx: sent.hash };
+}
+
 export async function deploy(
   { admin, issuer, store, watchers }: DeploymentKeys,
   note: string,
@@ -39,22 +57,11 @@ export async function deploy(
     console.log(`${step}: ${explorer("tx", hash)}`);
   }
 
-  async function upload(name: string, payer: Keypair): Promise<string> {
-    const wasm = readFileSync(
-      new URL(`../../deploy/wasm/dropback_${name}.wasm`, import.meta.url),
-    );
-    const wasmHash = createHash("sha256").update(wasm).digest("hex");
-    if (await isUploaded(wasmHash)) {
-      console.log(`upload_${name}: already on the network`);
-      return wasmHash;
-    }
-    const { hash } = await sendOperations(
-      [Operation.uploadContractWasm({ wasm })],
-      [payer],
-      { soroban: true },
-    );
-    record(`upload_${name}`, hash);
-    return wasmHash;
+  async function upload(name: string): Promise<string> {
+    const { hash, tx } = await uploadContract(name, admin);
+    if (tx) record(`upload_${name}`, tx);
+    else console.log(`upload_${name}: already on the network`);
+    return hash;
   }
 
   const options = clientOptions(admin);
@@ -91,10 +98,10 @@ export async function deploy(
     console.log(`token contract already deployed: ${token}`);
   }
 
-  const attestWasm = await upload("attest", admin);
-  const poolWasm = await upload("pool", admin);
-  const policyWasm = await upload("policy", admin);
-  const claimWasm = await upload("claim", admin);
+  const attestWasm = await upload("attest");
+  const poolWasm = await upload("pool");
+  const policyWasm = await upload("policy");
+  const claimWasm = await upload("claim");
 
   // Two accounts can send at the same time; one account cannot.
   const [attest, { pool, policy }] = await Promise.all([
@@ -105,6 +112,7 @@ export async function deploy(
           methods: [Method.Watchers],
           max_reading_age_secs: BigInt(DEMO_CONFIG.max_reading_age_secs),
           max_future_skew_secs: BigInt(DEMO_CONFIG.max_future_skew_secs),
+          zktls: null,
         },
         { ...clientOptions(issuer), wasmHash: attestWasm, format: "hex" },
       );

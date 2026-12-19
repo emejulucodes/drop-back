@@ -462,3 +462,28 @@ The first update of the live site could not create wallets, for about ten minute
 
 - Three watchers held by three people on separate servers.
 - The keeper asks for the price of every active policy on the contract, including those of local test stores, and logs a 404 for each until they expire.
+
+## zkTLS readings in `attest`, done Saturday 19 December 2026
+
+### Done
+
+- `submit_zktls_reading`, following section 6. The contract rebuilds Reclaim's message from text pinned in the constructor. The text is in `deploy/zktls.json`; `zktls_config()` shows it.
+- Both open questions from Gate 1 are settled. The provider hash is rebuilt in the contract from pinned text. The session ID is taken as 16 bytes, so it cannot carry other text.
+- Reclaim's attestor source (`claimTeeBundle.ts`, `sev-snp/allowlist.ts`) says it does not check the enclave software's fingerprints and leaves that to us, so both are pinned. Ours are in Reclaim's published history, commit `e68c998` of `reclaim-tee`, 3 December 2026.
+- `sendExpectingFailure` now checks **why** a transaction failed.
+
+### Evidence
+
+- Contract tests: attest 27, claim 15, policy 16, pool 19, shared 3, all passing. Test 17: all three real proofs match byte for byte. Test 18: a changed price, listing, time, owner, session, signature or recovery ID is refused, and so is a genuine proof about Steam signed by the same attestor (from Reclaim's public examples). Changing any one of the 12 pinned pieces breaks the real proof. In these tests a stand-in replaces Reclaim's contract; the testnet run uses the real one.
+- Testnet, trial contract `CCPJJWANZ5D6JUDESAOMHSNK4KGNKO27OF24EUUMSK5WIG2OFOBMUN4F`: real proof accepted `6ade2a82a3a2b3d7a4985c9aa4cc9872dc67cc57788550cb59b1ab4039b5ee5c`; reused `b502ce67b251a2f34e1ce42230e0785ef4fb9b5f94011bc699073851f0e360db` (error 306), changed price `9ce72e9fbeb4f156396555e69c491d601d0e7b16851bcbd3245e30b3435001a5` (313) and Steam proof `46013ffbc2885be5688aaeb2bd5054b5e23773b72044e0502df21062aca812d1` (313) refused.
+- `pnpm demo` passed in 133 seconds with the new `attest`.
+
+### Problem
+
+The first trial's three refused transactions had failed for the wrong reason: they did not declare a storage entry that the check reads. They are not used as evidence. The trial now declares it and checks the reason. The demo's two refused transactions already failed for the right reasons, and this is now checked as well.
+
+### Open
+
+- The live site still uses watcher readings and the older `attest`. Switching needs the prover, a keeper that uses it, and a new deployment of all four contracts.
+- Not yet tried: a fresh proof within the real 15-minute limit. Each proof uses Reclaim quota.
+- Reclaim has updated its enclave software several times since August. An update stops new readings until we deploy again, so check the fingerprints before the video and on submission day.

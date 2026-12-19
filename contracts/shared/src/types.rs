@@ -74,6 +74,36 @@ pub struct WatcherSignature {
     pub signature: BytesN<64>,
 }
 
+/// The parts of a Reclaim proof that this contract cannot know in advance. None
+/// of them says anything about the website, the price or the time.
+#[contracttype]
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub struct ZkTlsProof {
+    /// The throwaway key that asked for the proof.
+    pub owner: BytesN<20>,
+    /// The UUID that Reclaim's enclaves gave this request.
+    pub session_id: BytesN<16>,
+    /// `r` then `s`.
+    pub signature: BytesN<64>,
+    pub recovery_id: u32,
+}
+
+/// The text a Reclaim proof must contain, cut where a value goes. Anyone can
+/// read it through `zktls_config()` and see which website this deployment trusts.
+#[contracttype]
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub struct ZkTlsConfig {
+    /// Reclaim's contract, which knows its attestor's address.
+    pub verifier: Address,
+    /// The request and response rules. The listing ID goes in each gap.
+    pub parameters: Vec<String>,
+    /// The same rules as Reclaim writes them before hashing.
+    pub provider: Vec<String>,
+    /// Gaps for the price, the provider hash and the session ID. The text also
+    /// fixes the fingerprints of the enclave software.
+    pub context: Vec<String>,
+}
+
 /// Amounts are in stroops.
 #[contracttype]
 #[derive(Clone, Debug, Eq, PartialEq)]

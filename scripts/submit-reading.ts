@@ -78,6 +78,7 @@ const forgedHash = await sendExpectingFailure(
     "submit_watcher_reading",
     submission(FORGED_CENTS, [first, second]),
   ),
+  "sceCrypto scecInvalidInput",
 );
 console.log(
   `forged ${dollars(FORGED_CENTS)} reading: FAILED ${explorer("tx", forgedHash)}`,

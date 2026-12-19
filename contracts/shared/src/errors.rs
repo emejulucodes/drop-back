@@ -52,6 +52,10 @@ pub enum AttestError {
     NotEnoughSignatures = 309,
     ReadingNotFound = 310,
     Overflow = 311,
+    /// The signature is malformed.
+    InvalidSignature = 312,
+    /// Reclaim's attestor did not sign exactly this reading.
+    ProofRejected = 313,
 }
 
 #[contracterror]

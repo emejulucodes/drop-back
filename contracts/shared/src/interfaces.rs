@@ -8,7 +8,7 @@ use soroban_sdk::{contractclient, Address, BytesN, Env, String, Vec};
 use crate::errors::{AttestError, ClaimError, PolicyError, PoolError};
 use crate::types::{
     AttestConfig, ClaimConfig, Exposure, Policy, PolicyConfig, PoolConfig, Reading, Receipt,
-    WatcherSignature,
+    WatcherSignature, ZkTlsConfig, ZkTlsProof,
 };
 
 #[contractclient(name = "PoolClient")]
@@ -46,9 +46,18 @@ pub trait AttestInterface {
         observed_at: u64,
         signatures: Vec<WatcherSignature>,
     ) -> Result<u64, AttestError>;
+    fn submit_zktls_reading(
+        env: Env,
+        listing_id: String,
+        price_cents: u64,
+        observed_at: u64,
+        proof: ZkTlsProof,
+    ) -> Result<u64, AttestError>;
     fn get_reading(env: Env, id: u64) -> Result<Reading, AttestError>;
     fn readings_for(env: Env, listing_id: String) -> Vec<Reading>;
     fn config(env: Env) -> AttestConfig;
+    /// `None` if `ZkTls` is not enabled.
+    fn zktls_config(env: Env) -> Option<ZkTlsConfig>;
 }
 
 #[contractclient(name = "ClaimClient")]
@@ -60,4 +69,11 @@ pub trait ClaimInterface {
         second_reading: u64,
     ) -> Result<i128, ClaimError>;
     fn config(env: Env) -> ClaimConfig;
+}
+
+/// Reclaim's verifier. It checks only that its attestor signed the digest; it
+/// knows nothing about the website, the price, the time or reuse.
+#[contractclient(name = "ReclaimClient")]
+pub trait ReclaimInterface {
+    fn verify_proof(env: Env, message_digest: BytesN<32>, signature: BytesN<64>, recovery_id: u32);
 }

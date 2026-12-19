@@ -1,21 +1,27 @@
 //! DropBack `attest` contract: turns signed price observations into readings
 //! that `claim` can rely on.
 //!
-//! Anyone may submit. What counts is the proof: at least two of the three
-//! watchers must have signed exactly the same listing, price and time.
+//! Anyone may submit. What counts is the proof. Either at least two of the three
+//! watchers signed exactly the same listing, price and time, or Reclaim's
+//! attestor signed exactly the message that this contract rebuilds (`zktls`).
 #![no_std]
+
+mod zktls;
 
 use dropback_shared::{
     errors::AttestError,
     events::ReadingAccepted,
-    interfaces::AttestInterface,
+    interfaces::{AttestInterface, ReclaimClient},
     listing::is_valid_listing_id,
     signing::{signed_digest, READING_TAG},
     ttl,
-    types::{AttestConfig, Method, Reading, WatcherMessage, WatcherSignature},
+    types::{
+        AttestConfig, Method, Reading, WatcherMessage, WatcherSignature, ZkTlsConfig, ZkTlsProof,
+    },
 };
 use soroban_sdk::{
-    contract, contractimpl, contracttype, panic_with_error, BytesN, Env, String, Vec,
+    contract, contractimpl, contracttype, panic_with_error, BytesN, Env, IntoVal, String,
+    TryFromVal, Val, Vec,
 };
 
 const WATCHERS: u32 = 3;
@@ -27,6 +33,8 @@ const RECENT: u32 = 20;
 #[derive(Clone)]
 pub enum DataKey {
     Config,
+    /// Stored only if `ZkTls` is enabled.
+    ZkTlsConfig,
     /// ID of the newest reading. IDs start at 1 and are never reused.
     LastId,
     Reading(u64),
@@ -47,11 +55,20 @@ impl AttestContract {
         methods: Vec<Method>,
         max_reading_age_secs: u64,
         max_future_skew_secs: u64,
+        zktls: Option<ZkTlsConfig>,
     ) {
-        // `ZkTls` is refused until this contract can check such a proof.
-        let methods_ok = methods.len() == 1 && methods.contains(Method::Watchers);
-        let watchers_ok = watchers.len() == WATCHERS && all_different(&watchers);
-        if !methods_ok || !watchers_ok || max_reading_age_secs == 0 {
+        // Settings for a method that is off would mislead whoever reads them.
+        let watchers_ok = if methods.contains(Method::Watchers) {
+            watchers.len() == WATCHERS && all_different(&watchers)
+        } else {
+            watchers.is_empty()
+        };
+        let zktls_ok = match &zktls {
+            Some(settings) => methods.contains(Method::ZkTls) && zktls::is_complete(settings),
+            None => !methods.contains(Method::ZkTls),
+        };
+        let methods_ok = !methods.is_empty() && all_different(&methods);
+        if !methods_ok || !watchers_ok || !zktls_ok || max_reading_age_secs == 0 {
             panic_with_error!(&env, AttestError::InvalidConfig);
         }
         let config = AttestConfig {
@@ -61,6 +78,11 @@ impl AttestContract {
             max_future_skew_secs,
         };
         env.storage().instance().set(&DataKey::Config, &config);
+        if let Some(settings) = zktls {
+            env.storage()
+                .instance()
+                .set(&DataKey::ZkTlsConfig, &settings);
+        }
     }
 }
 
@@ -77,13 +99,7 @@ impl AttestInterface for AttestContract {
         if !config.methods.contains(Method::Watchers) {
             return Err(AttestError::MethodDisabled);
         }
-        if !is_valid_listing_id(&listing_id) {
-            return Err(AttestError::InvalidListingId);
-        }
-        if price_cents == 0 {
-            return Err(AttestError::InvalidPrice);
-        }
-        check_time(&env, &config, observed_at)?;
+        check_values(&env, &config, &listing_id, price_cents, observed_at)?;
         check_signers(&config.watchers, &signatures)?;
 
         let message = WatcherMessage {
@@ -102,12 +118,46 @@ impl AttestInterface for AttestContract {
         }
         // Reuse is judged by what was signed, not by who signed it. Otherwise
         // watchers A+B and then A+C could turn one observation into two.
-        let used = DataKey::UsedDigest(digest);
-        if env.storage().persistent().has(&used) {
-            return Err(AttestError::ReadingAlreadyUsed);
-        }
-        ttl::store(&env, &used, &true);
+        mark_used(&env, digest)?;
         save_reading(&env, listing_id, price_cents, observed_at, Method::Watchers)
+    }
+
+    fn submit_zktls_reading(
+        env: Env,
+        listing_id: String,
+        price_cents: u64,
+        observed_at: u64,
+        proof: ZkTlsProof,
+    ) -> Result<u64, AttestError> {
+        let config = load_config(&env);
+        // The constructor stores these settings only if the method is enabled.
+        let Some(settings) = Self::zktls_config(env.clone()) else {
+            return Err(AttestError::MethodDisabled);
+        };
+        check_values(&env, &config, &listing_id, price_cents, observed_at)?;
+        if !zktls::is_well_formed(&proof) {
+            return Err(AttestError::InvalidSignature);
+        }
+        let digest = zktls::digest(
+            &env,
+            &settings,
+            &listing_id,
+            price_cents,
+            observed_at,
+            &proof,
+        );
+        mark_used(&env, digest.clone())?;
+        let id = save_reading(&env, listing_id, price_cents, observed_at, Method::ZkTls)?;
+        // State is written before the call to another contract. An error undoes
+        // all of it.
+        match ReclaimClient::new(&env, &settings.verifier).try_verify_proof(
+            &digest,
+            &proof.signature,
+            &proof.recovery_id,
+        ) {
+            Ok(Ok(())) => Ok(id),
+            _ => Err(AttestError::ProofRejected),
+        }
     }
 
     fn get_reading(env: Env, id: u64) -> Result<Reading, AttestError> {
@@ -127,6 +177,36 @@ impl AttestInterface for AttestContract {
     fn config(env: Env) -> AttestConfig {
         load_config(&env)
     }
+
+    fn zktls_config(env: Env) -> Option<ZkTlsConfig> {
+        env.storage().instance().get(&DataKey::ZkTlsConfig)
+    }
+}
+
+fn check_values(
+    env: &Env,
+    config: &AttestConfig,
+    listing_id: &String,
+    price_cents: u64,
+    observed_at: u64,
+) -> Result<(), AttestError> {
+    if !is_valid_listing_id(listing_id) {
+        return Err(AttestError::InvalidListingId);
+    }
+    if price_cents == 0 {
+        return Err(AttestError::InvalidPrice);
+    }
+    check_time(env, config, observed_at)
+}
+
+/// Refuses a digest that has already become a reading.
+fn mark_used(env: &Env, digest: BytesN<32>) -> Result<(), AttestError> {
+    let used = DataKey::UsedDigest(digest);
+    if env.storage().persistent().has(&used) {
+        return Err(AttestError::ReadingAlreadyUsed);
+    }
+    ttl::store(env, &used, &true);
+    Ok(())
 }
 
 fn check_time(env: &Env, config: &AttestConfig, observed_at: u64) -> Result<(), AttestError> {
@@ -163,13 +243,16 @@ fn check_signers(
     Ok(())
 }
 
-fn all_different(keys: &Vec<BytesN<32>>) -> bool {
-    let mut seen = Vec::new(keys.env());
-    for key in keys.iter() {
-        if seen.contains(&key) {
+fn all_different<T>(items: &Vec<T>) -> bool
+where
+    T: IntoVal<Env, Val> + TryFromVal<Env, Val> + Clone,
+{
+    let mut seen = Vec::new(items.env());
+    for item in items.iter() {
+        if seen.contains(item.clone()) {
             return false;
         }
-        seen.push_back(key);
+        seen.push_back(item);
     }
     true
 }
@@ -247,3 +330,5 @@ fn load_config(env: &Env) -> AttestConfig {
 extern crate std;
 #[cfg(test)]
 mod test;
+#[cfg(test)]
+mod zktls_test;

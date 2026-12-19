@@ -59,6 +59,19 @@ Three watchers read the store's price and signed it:
 | [The $120.00 they read](https://stellar.expert/explorer/testnet/tx/2a9048975b49d5f5b365b79e16cbf7ef51d86cbf49e114d1e09c6961cf61a760) | Accepted |
 | [The same signatures with the price changed to $1.00](https://stellar.expert/explorer/testnet/tx/c30f5c75784a2c9570b9cc7d74b03c34759c962d120a5995f1ba8954ca865d92) | Failed, as it must |
 
+### zkTLS readings: built and tested, not used by the live site yet
+
+`attest` can also accept a proof from Reclaim about what the store's server returned. zkTLS proves what the store's server returned; we trust Reclaim's attestor signature for that. Reclaim's own contract checks only that signature, not the website, so ours rebuilds the signed message itself.
+
+| Sent to a [trial contract](https://stellar.expert/explorer/testnet/contract/CCPJJWANZ5D6JUDESAOMHSNK4KGNKO27OF24EUUMSK5WIG2OFOBMUN4F) | Result |
+|---|---|
+| [Our real proof of the store's $120.00 price](https://stellar.expert/explorer/testnet/tx/6ade2a82a3a2b3d7a4985c9aa4cc9872dc67cc57788550cb59b1ab4039b5ee5c) | Accepted |
+| [A genuine Reclaim proof about another website (Steam)](https://stellar.expert/explorer/testnet/tx/46013ffbc2885be5688aaeb2bd5054b5e23773b72044e0502df21062aca812d1) | Failed, as it must |
+| [Our proof with the price changed to $95.00](https://stellar.expert/explorer/testnet/tx/9ce72e9fbeb4f156396555e69c491d601d0e7b16851bcbd3245e30b3435001a5) | Failed, as it must |
+| [The first proof again](https://stellar.expert/explorer/testnet/tx/b502ce67b251a2f34e1ce42230e0785ef4fb9b5f94011bc699073851f0e360db) | Failed, as it must |
+
+The trial contract accepts proofs up to 30 days old, because these were saved earlier; the real limit is 15 minutes. Run `pnpm zktls:testnet` to repeat it without a Reclaim account.
+
 The demo gap between readings is 60 seconds; the product rule is 24 hours. All hashes are in [deploy/testnet.json](deploy/testnet.json).
 
 To make your own deployment: `pnpm keys`, `pnpm deploy:testnet`, `pnpm e2e:testnet` (the full flow), `pnpm reading:testnet` (three watchers and a forged reading). After changing a contract, copy its WASM to `deploy/wasm/` and run `pnpm bindings`.

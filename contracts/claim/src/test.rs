@@ -7,7 +7,7 @@ use dropback_pool::{PoolContract, PoolContractClient};
 use dropback_shared::{
     errors::{ClaimError, PolicyError},
     signing::{signed_digest, READING_TAG, RECEIPT_TAG},
-    types::{Method, PolicyStatus, Receipt, WatcherMessage, WatcherSignature},
+    types::{Method, PolicyStatus, Receipt, WatcherMessage, WatcherSignature, ZkTlsConfig},
 };
 use ed25519_dalek::{Signer, SigningKey};
 use soroban_sdk::{
@@ -61,7 +61,8 @@ fn world(pool_balance: i128) -> World {
         public(&env, &key(3)),
     ];
     let methods = vec![&env, Method::Watchers];
-    let attest = env.register(AttestContract, (watchers, methods, 900u64, 60u64));
+    let no_zktls: Option<ZkTlsConfig> = None;
+    let attest = env.register(AttestContract, (watchers, methods, 900u64, 60u64, no_zktls));
     let pool = env.register(PoolContract, (&admin, &token, 8_000u32));
     let store = public(&env, &key(7));
     let policy = env.register(

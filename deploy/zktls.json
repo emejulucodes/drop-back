@@ -1,0 +1,22 @@
+{
+  "about": "Text that the attest contract pins to rebuild Reclaim's signed message (AGENTS.md section 6). The listing ID goes between the pieces of `parameters` and of `provider`. The price, the provider hash and the session ID go between the pieces of `context`, which also fixes the two fingerprints of Reclaim's enclave software, published in reclaimprotocol/reclaim-tee deploy/image-history.json (commit e68c998).",
+  "verifier": "CA3EMXR6JOOTNP44T3OAJFMMMGKRRETDJKBLZP2RU3SIY4SDFAH54DU5",
+  "parameters": [
+    "{\"url\":\"https://drop-back.app/api/price/",
+    "\",\"method\":\"GET\",\"responseMatches\":[{\"value\":\"\\\\{\\\"listing_id\\\":\\\"",
+    "\\\",\\\"currency\\\":\\\"USD\\\",\\\"price_cents\\\":(?<price_cents>[0-9]+)\\\\}\",\"type\":\"regex\"}],\"responseRedactions\":[{\"regex\":\"\\\\{\\\"listing_id\\\":\\\"",
+    "\\\",\\\"currency\\\":\\\"USD\\\",\\\"price_cents\\\":(?<price_cents>[0-9]+)\\\\}\"}]}"
+  ],
+  "provider": [
+    "{\"body\":\"\",\"method\":\"GET\",\"responseMatches\":[{\"type\":\"regex\",\"value\":\"\\\\{\\\"listing_id\\\":\\\"",
+    "\\\",\\\"currency\\\":\\\"USD\\\",\\\"price_cents\\\":(?<price_cents>[0-9]+)\\\\}\"}],\"responseRedactions\":[{\"jsonPath\":\"\",\"regex\":\"\\\\{\\\"listing_id\\\":\\\"",
+    "\\\",\\\"currency\\\":\\\"USD\\\",\\\"price_cents\\\":(?<price_cents>[0-9]+)\\\\}\",\"xPath\":\"\"}],\"url\":\"https://drop-back.app/api/price/",
+    "\"}"
+  ],
+  "context": [
+    "{\"extractedParameters\":{\"price_cents\":\"",
+    "\"},\"pcr0_k\":\"snp-app:fea68464dbb5df34d81f3358c1ad116f67f06d7d337b3bfe5ba0438eab4b9e2a\",\"pcr0_t\":\"snp-app:e5322a755449176e6926cdd281dbd864b4d854b07bcbc3fceac16272e20a82c1\",\"providerHash\":\"0x",
+    "\",\"tee_session_id\":\"",
+    "\"}"
+  ]
+}

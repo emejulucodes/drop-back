@@ -1,0 +1,13 @@
+{
+  "note": "TRIAL contract for saved proofs: it accepts readings up to 30 days old. The store and its pool do not use it.",
+  "deployed_at": "2026-12-19T16:37:56.725Z",
+  "contract": "CCPJJWANZ5D6JUDESAOMHSNK4KGNKO27OF24EUUMSK5WIG2OFOBMUN4F",
+  "wasm_hash": "9b68c5925c7882a5c4c99b56d38d68c52452903ccc7b1832e4e93776d8f4517c",
+  "transactions": {
+    "deploy_attest": "c88f9784d4e946b0427e037e27771dfe4e33c269129263b9318be1656115a431",
+    "real_proof": "6ade2a82a3a2b3d7a4985c9aa4cc9872dc67cc57788550cb59b1ab4039b5ee5c",
+    "reused_proof_FAILED_306": "b502ce67b251a2f34e1ce42230e0785ef4fb9b5f94011bc699073851f0e360db",
+    "changed_price_FAILED_313": "9ce72e9fbeb4f156396555e69c491d601d0e7b16851bcbd3245e30b3435001a5",
+    "other_website_FAILED_313": "46013ffbc2885be5688aaeb2bd5054b5e23773b72044e0502df21062aca812d1"
+  }
+}

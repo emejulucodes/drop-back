@@ -5,6 +5,8 @@ import {
   Networks,
   Operation,
   rpc,
+  SorobanDataBuilder,
+  scValToNative,
   TransactionBuilder,
   type xdr,
 } from "@stellar/stellar-sdk";
@@ -114,16 +116,37 @@ export async function send(call: Sendable): Promise<string> {
   return hash;
 }
 
+/** `contract 306` for our own errors, else the host's, such as
+ * `sceCrypto scecInvalidInput`. */
+function failureOf({
+  diagnosticEventsXdr = [],
+}: {
+  diagnosticEventsXdr?: xdr.DiagnosticEvent[];
+}): string | undefined {
+  for (const { event } of diagnosticEventsXdr) {
+    const [name, error] = event.body.value.topics.map(scValToNative);
+    if (name !== "host_fn_failed") continue;
+    return error.type === "contract"
+      ? `contract ${error.code}`
+      : `${error.errorType} ${error.value}`;
+  }
+  return undefined;
+}
+
 /**
  * Puts a call that the contract must refuse on the ledger as a failed
  * transaction, so that anyone can look it up. Clients do not send a call whose
  * simulation fails, so this takes `genuine`, a call that was simulated with
- * success, and replaces its arguments. Returns the failed transaction's hash.
+ * success, and replaces its arguments. `extraKeys` are storage entries that only
+ * the refused call touches. Returns the failed transaction's hash, after checking
+ * that it failed for `reason` and not, for example, for lack of resources.
  */
 export async function sendExpectingFailure(
   payer: Keypair,
   genuine: AssembledTransaction<unknown>,
   args: xdr.ScVal[],
+  reason: string,
+  extraKeys: xdr.LedgerKey[] = [],
 ): Promise<string> {
   const { simulation, options } = genuine;
   assert(simulation && rpc.Api.isSimulationSuccess(simulation));
@@ -141,7 +164,11 @@ export async function sendExpectingFailure(
         args,
       }),
     )
-    .setSorobanData(simulation.transactionData.build())
+    .setSorobanData(
+      new SorobanDataBuilder(simulation.transactionData.build())
+        .appendFootprint([], extraKeys)
+        .build(),
+    )
     .setTimeout(60)
     .build();
   transaction.sign(payer);
@@ -149,5 +176,6 @@ export async function sendExpectingFailure(
   assert.equal(status, "PENDING");
   const result = await server.pollTransaction(hash, { attempts: 30 });
   assert.equal(result.status, rpc.Api.GetTransactionStatus.FAILED);
+  assert.equal(failureOf(result), reason, `why ${hash} failed`);
   return hash;
 }
