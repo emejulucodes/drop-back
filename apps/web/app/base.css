@@ -1,0 +1,45 @@
+/* Shared by both brands. DESIGN.md explains the values. */
+:root {
+  color-scheme: light;
+  --ink: #14213a;
+  --ink-quiet: #4c5770;
+  --grey: #eef1f4;
+  --line: #c5ccd6;
+  --yellow: #ffd21f;
+  --old-price: #c8201a;
+  --paid: #0b7a4b;
+}
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+body {
+  margin: 0;
+  background: #ffffff;
+  color: var(--ink);
+  -webkit-text-size-adjust: 100%;
+}
+.network {
+  margin: 0;
+  padding: 4px 16px;
+  background: var(--ink);
+  color: #ffffff;
+  font:
+    500 14px / 20px "Archivo Variable",
+    sans-serif;
+  text-align: center;
+}
+:focus-visible {
+  outline: 3px solid var(--ink);
+  outline-offset: 3px;
+}
+/* For screen readers only. */
+.spoken {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}

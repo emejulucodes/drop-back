@@ -1,7 +1,12 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { type DropBackEvent, EventIndex } from "../lib/event-index.ts";
-import { formatDuration, formatElapsed, formatUsdc } from "../lib/format.ts";
+import {
+  formatDuration,
+  formatElapsed,
+  formatMoment,
+  formatUsdc,
+} from "../lib/format.ts";
 import { type Protection, type Reading, timeline } from "../lib/timeline.ts";
 
 const GAP = 60;
@@ -199,4 +204,6 @@ test("amounts and durations are exact", () => {
   assert.equal(formatDuration(86_400), "24 hours");
   assert.equal(formatElapsed(59), "59 s");
   assert.equal(formatElapsed(82), "1 min 22 s");
+  assert.equal(formatMoment(1_766_177_661), "19 December, 20:54:21 UTC");
+  assert.equal(formatMoment(1_766_177_661, true), "19 December 2025");
 });

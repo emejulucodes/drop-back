@@ -8,13 +8,36 @@ export interface Product {
   lowPriceCents: number;
   /** Pays out 25 USDC, so it would quickly empty a public pool. */
   videoOnly?: boolean;
+  brand?: string;
+  /** The longer text on the product page. */
+  about?: string;
+  specifications?: [name: string, value: string][];
+  /** In `public/products`. CREDITS.md records where each one comes from. */
+  photo?: { src: string; width: number; height: number; alt: string };
 }
 
 export const PRODUCTS: readonly Product[] = [
   {
     id: "keyboard",
-    name: "Mechanical keyboard",
-    description: "Compact layout, quiet switches and a solid aluminium case.",
+    brand: "Tolve",
+    name: "Skerry 60 keyboard",
+    description:
+      "A small mechanical keyboard with a coiled cable, for desks that also need room for paper.",
+    about:
+      "The Skerry leaves out the number pad and the arrow block, so your mouse sits closer and your shoulders stay level. Arrows and media keys are on a second layer, printed on the keys. The case is heavy enough not to slide.",
+    specifications: [
+      ["Layout", "60%, US, Mac symbols"],
+      ["Switches", "Tactile, quiet, replaceable"],
+      ["Keys", "PBT, dye-printed"],
+      ["Case", "Aluminium, black"],
+      ["Cable", "Coiled USB-C, navy, detachable"],
+    ],
+    photo: {
+      src: "/products/skerry-60.jpg",
+      width: 1600,
+      height: 1934,
+      alt: "A compact black keyboard with white, slate and pale blue keys, and a coiled navy cable above it",
+    },
     priceCents: 12_000,
     lowPriceCents: 9_500,
     videoOnly: true,

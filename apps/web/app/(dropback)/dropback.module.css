@@ -1,0 +1,304 @@
+.site {
+  font:
+    400 17px / 26px "Archivo Variable",
+    sans-serif;
+}
+.site main {
+  padding-bottom: 72px;
+}
+.header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0 24px;
+  padding: 8px 20px;
+}
+.header nav {
+  display: flex;
+  gap: 20px;
+}
+.header a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+}
+.site a {
+  color: inherit;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 4px;
+}
+.header .logo {
+  font-size: 26px;
+  font-stretch: 70%;
+  font-weight: 800;
+  letter-spacing: -0.01em;
+  text-decoration: none;
+}
+.site a:hover {
+  text-decoration-thickness: 3px;
+}
+.rail {
+  height: 24px;
+  background: var(--ink);
+}
+.site h1 {
+  margin: 0;
+  font-size: 32px;
+  font-weight: 650;
+  letter-spacing: -0.015em;
+  line-height: 38px;
+  text-wrap: balance;
+}
+.site h2 {
+  margin: 0 0 12px;
+  font-size: 20px;
+  font-weight: 650;
+  line-height: 28px;
+}
+.site p {
+  max-width: 60ch;
+  margin: 0 0 12px;
+}
+.split {
+  display: grid;
+  gap: 32px;
+  padding: 0 20px 40px;
+}
+.answers {
+  margin: 24px 0 0;
+}
+.answers div {
+  padding: 14px 0;
+  border-top: 1px solid var(--line);
+}
+.answers dt {
+  color: var(--ink-quiet);
+  font-size: 14px;
+  line-height: 20px;
+}
+.answers dd {
+  max-width: 46ch;
+  margin: 2px 0 0;
+}
+.button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 52px;
+  padding: 12px 24px;
+  border: 0;
+  border-radius: 0;
+  background: var(--ink);
+  color: #ffffff;
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+.site a.button {
+  margin-top: 24px;
+  color: #ffffff;
+  text-decoration: none;
+}
+.button:hover {
+  background: #2a3a5c;
+}
+.owner {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px 32px;
+  margin-bottom: 40px;
+  padding: 24px 20px;
+  background: var(--grey);
+}
+.owner p {
+  margin: 0;
+}
+.columns {
+  display: grid;
+  gap: 40px;
+  padding: 0 20px 40px;
+}
+.ledger {
+  margin: 0;
+}
+.ledger div {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 10px 0;
+  border-top: 1px solid var(--line);
+}
+.ledger dd {
+  margin: 0;
+  font-size: 22px;
+  font-stretch: 75%;
+  font-weight: 650;
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+.ledger .total {
+  border-top: 2px solid var(--ink);
+  font-weight: 650;
+}
+.ledger .total dd {
+  color: var(--paid);
+  font-weight: 800;
+}
+.proof {
+  margin: 0 20px;
+  border-top: 2px solid var(--ink);
+}
+.proof summary {
+  padding: 16px 0;
+  font-size: 20px;
+  font-weight: 650;
+  line-height: 28px;
+  cursor: pointer;
+}
+.records {
+  margin: 8px 0 20px;
+  padding: 0;
+  list-style: none;
+}
+.records li {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 0 16px;
+  align-items: center;
+  padding: 8px 0;
+  border-top: 1px solid var(--line);
+}
+.records li span:nth-child(2) {
+  grid-row: 2;
+  color: var(--ink-quiet);
+  font-size: 14px;
+  font-variant-numeric: tabular-nums;
+}
+.site .records a {
+  display: inline-flex;
+  grid-row: 1 / 3;
+  grid-column: 2;
+  align-items: center;
+  min-height: 44px;
+}
+.payout {
+  display: grid;
+  gap: 28px;
+  padding: 32px 20px 48px;
+}
+.site .payout h1 {
+  line-height: 1;
+}
+.sent {
+  display: block;
+  font-size: 24px;
+  line-height: 32px;
+}
+.huge {
+  display: block;
+  margin-top: 32px;
+  color: var(--paid);
+  font-size: 230px;
+}
+/* On a phone the label has no page-wide rail above it. */
+.beside {
+  border-top: 12px solid var(--ink);
+}
+.site .lead {
+  max-width: 34ch;
+  margin: 0;
+  font-size: 20px;
+  line-height: 30px;
+}
+.message {
+  min-height: 50vh;
+  padding: 48px 20px;
+}
+.site .message h1 {
+  margin-bottom: 20px;
+}
+@media (min-width: 900px) {
+  .header,
+  .message,
+  .split,
+  .columns,
+  .payout,
+  .owner {
+    padding-right: max(48px, calc((100vw - 1200px) / 2));
+    padding-left: max(48px, calc((100vw - 1200px) / 2));
+  }
+  .proof {
+    margin: 0 max(48px, calc((100vw - 1200px) / 2));
+  }
+  .site h1 {
+    font-size: 48px;
+    line-height: 54px;
+  }
+  .split {
+    grid-template-columns: 420px 1fr;
+    gap: 80px;
+    padding-bottom: 64px;
+  }
+  .story {
+    padding-top: 48px;
+  }
+  .answers {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 40px;
+    margin-top: 40px;
+  }
+  .answers div {
+    border-top: 2px solid var(--ink);
+  }
+  .owner {
+    padding-top: 28px;
+    padding-bottom: 28px;
+    margin-bottom: 64px;
+  }
+  .columns {
+    grid-template-columns: 1fr 1fr;
+    gap: 80px;
+    padding-bottom: 64px;
+  }
+  .records li {
+    grid-template-columns: 1fr 240px auto;
+  }
+  .records li span:nth-child(2) {
+    grid-row: 1;
+    grid-column: 2;
+  }
+  .site .records a {
+    grid-row: 1;
+    grid-column: 3;
+  }
+  .payout {
+    grid-template-columns: 1fr 360px;
+    grid-template-rows: auto 1fr;
+    gap: 32px 64px;
+    padding-top: 0;
+  }
+  .payout h1 {
+    grid-row: 1 / 3;
+    padding-top: 48px;
+  }
+  .beside {
+    border-top: 0;
+  }
+  .sent {
+    font-size: 32px;
+    line-height: 40px;
+  }
+  .huge {
+    margin-top: 64px;
+    font-size: 480px;
+  }
+  .site .lead {
+    font-size: 22px;
+    line-height: 32px;
+  }
+}

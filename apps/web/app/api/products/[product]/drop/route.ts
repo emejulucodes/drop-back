@@ -10,8 +10,12 @@ export async function POST(
   const sessionId = sessionFrom(request.headers.get("cookie"));
   const dropped = await (await getStore()).dropPrice(product, sessionId);
   if (!dropped) return new Response("No such listing", { status: 404 });
-  // Back to the order page if the visitor pressed the button there.
-  const order = new URL(request.url).searchParams.get("order") ?? "";
-  const Location = /^[0-9a-f]{64}$/.test(order) ? `/orders/${order}` : "/admin";
+  // Back to the page where the visitor pressed the button.
+  const { searchParams } = new URL(request.url);
+  const order = searchParams.get("order") ?? "";
+  const page = searchParams.has("protection") ? "protections" : "orders";
+  const Location = /^[0-9a-f]{64}$/.test(order)
+    ? `/${page}/${order}`
+    : "/admin";
   return new Response(null, { status: 303, headers: { Location } });
 }

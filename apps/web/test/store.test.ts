@@ -317,7 +317,16 @@ test("the drop button returns to the order, and to no other address", async () =
     status: 303,
     location: `/orders/${orderId}`,
   });
-  for (const other of ["", "?order=//evil.example", "?order=../pool"]) {
+  assert.deepEqual(await visitor.dropFrom(`?order=${orderId}&protection`), {
+    status: 303,
+    location: `/protections/${orderId}`,
+  });
+  for (const other of [
+    "",
+    "?order=//evil.example",
+    "?order=../pool",
+    "?order=../pool&protection",
+  ]) {
     assert.equal((await visitor.dropFrom(other)).location, "/admin");
   }
 });

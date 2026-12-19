@@ -26,3 +26,16 @@ export const formatTime = (unixSeconds: number) =>
 
 export const explorer = (kind: "tx" | "contract", id: string) =>
   `https://stellar.expert/explorer/testnet/${kind}/${id}`;
+
+/** "19 December, 21:04 UTC", or with the year for days further away. */
+export function formatMoment(unixSeconds: number, year = false): string {
+  const text = new Date(unixSeconds * 1_000).toLocaleString("en-GB", {
+    timeZone: "UTC",
+    day: "numeric",
+    month: "long",
+    ...(year
+      ? { year: "numeric" }
+      : { hour: "2-digit", minute: "2-digit", second: "2-digit" }),
+  });
+  return year ? text : `${text.replace(" at ", ", ")} UTC`;
+}

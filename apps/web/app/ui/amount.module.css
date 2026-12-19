@@ -1,0 +1,24 @@
+.amount {
+  display: inline-block;
+  font-family: "Archivo Variable", sans-serif;
+  font-stretch: 62%;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums lining-nums;
+  letter-spacing: -0.035em;
+  line-height: 0.8;
+  white-space: nowrap;
+}
+.sign,
+.cents {
+  display: inline-block;
+  font-size: 0.42em;
+  letter-spacing: -0.01em;
+  line-height: 1;
+  vertical-align: 0.86em;
+}
+.sign {
+  margin-right: 0.06em;
+}
+.cents {
+  margin-left: 0.1em;
+}

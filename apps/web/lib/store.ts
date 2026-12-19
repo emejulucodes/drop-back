@@ -12,7 +12,7 @@ import type {
 const PROTECTIONS_PER_SESSION = 3;
 const RECEIPT_LIFETIME_SECS = 600;
 /** The `policy` contract pays at most 25% of the price paid. */
-const CAP_PERCENT = 25;
+export const CAP_PERCENT = 25;
 const DAY_SECS = 86_400;
 
 /** A product as one visitor sees it. */

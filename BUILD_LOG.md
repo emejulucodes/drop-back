@@ -616,3 +616,35 @@ Checked with one purchase on `https://drop-back.app`, with a **simulated** authe
 
 - Protected in 12.2 seconds with a new wallet (`bc633cbca853710c4c4fecdfc42335308f78e3abea77dc6482442fb525d213b9`). Before the faster version it took 25 to 45 seconds.
 - "Paid" shown 85 seconds after the drop, by the server's own keeper (claim `06325789f1f44da9e7dae310a4fb111f9034941791cbcc917f6b8086f5bf761d`).
+
+## Design system and the first three screens, Saturday 19 December 2026
+
+Item 1 of the approved list "make it behave like a real product". **Waiting for the project owner's approval of the design.**
+
+### Done
+
+- `DESIGN.md`: two brands, the shelf label and its states, colours, type, spacing, motion and wording. `CREDITS.md`: the source of the photograph and the fonts.
+- Three pages on real data: product, protection detail (`/protections/<order>`) and payout receipt. Details and receipt read the contracts' events; nothing on them is sample data.
+- Shop name "Halfwatt", invented brand "Tolve". Web searches found no shop with that name; this is a basic check, not a trademark search.
+- The other pages keep their old look under `app/(old)` until they are redesigned.
+
+### New dependencies
+
+`@fontsource-variable/archivo` and `@fontsource-variable/familjen-grotesk` 5.3.1 (both OFL-1.1). They serve the two fonts from our own site, so no visitor's browser contacts a font company and the build downloads nothing extra.
+
+### Evidence
+
+- 117 TypeScript tests, lint, type checks and the production build pass. New checks cover the return to the protection page after a price drop, and dates.
+- Three real $120.00 to $95.00 payouts were watched on the new pages, the last one on the production build: claims `57ad666892978169ded828db76ea67282517f5f3a0225afa5ac9ffe8f8bede79`, `f9a72088d90d63dcd222ef29cabd9027c933058c0665fb582697834d8fd1e796`, `5097ddfba05b741bc01b13085f4c8ddd1622ca87ad832b243fb18eabe5a8cfda`.
+- Wallet test passed with 3 payouts. `pnpm demo` passed in 140 seconds from a separate copy of this code (payout `e0a57c07f722f9b5016cba859beb0325d530f5be0c9df5e27630736f1aa59861`).
+- Pictures at 390 and 1440 pixels are in `docs/design`. No page scrolls sideways at either size.
+
+### Problems
+
+- Not tested yet: the page shown when the network cannot be reached, keyboard and screen reader use, and the new pages on a real phone.
+- One test purchase was left protected and unpaid, because a script of mine stopped early. It reserves 30 tUSDC in the live pool until the keeper closes it after 18 January 2027.
+- Protections still disappear from these pages after 7 days if the store restarts. The next item fixes that.
+
+### Next
+
+Approval of the three screens, then database migrations, permanent history and passkey sign-in.
