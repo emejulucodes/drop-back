@@ -23,6 +23,8 @@ const FORGED_CENTS = 100n;
 const deployment = readDeployment();
 const contractId = deployment.contracts.attest?.id;
 assert(contractId, "run pnpm deploy:testnet first");
+const policyId = deployment.contracts.policy?.id;
+assert(policyId);
 const payer = keyFromEnv("ADMIN_SECRET");
 const attest = new Attest({ ...clientOptions(payer), contractId });
 
@@ -30,7 +32,7 @@ const services = new LocalServices();
 const watcherUrls = await services.startWatchers(
   [1, 2, 3].map((n) => keyFromEnv(`WATCHER_${n}_SECRET`)),
   contractId,
-  await services.startStore(),
+  await services.startStore(keyFromEnv("STORE_SIGNING_SECRET"), policyId),
 );
 const observedAt = Math.floor(Date.now() / 1000);
 const [first, second, third] = (await Promise.all(

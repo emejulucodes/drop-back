@@ -53,11 +53,11 @@
     "wire_pool": "6c5754244f2e1bd6efb981c1558aeaac9948c08e63a5466cfc156631b6afe72a",
     "wire_policy": "5bed783dd36b7b98beebe80e7c50b38ddd4b1b35fd7e5adf2ecdb992d83d292f",
     "fund_pool": "d0486d920a93e318f55a57db9c108b2e55d7e7533acbefe5c44ea04b562daada",
-    "sample_create_policy": "0c755026b5ed4c3b989bdb4fa6f043be4aeea9d2b3d069ca7cecc19a45458413",
-    "sample_first_reading": "6d0c32fe3b11d96f7a0ffa4c5c57a862a3e95d9a24d89c7507fdc2ad890a96ba",
-    "sample_second_reading": "f0e466f7d5f6ccc0570fc36a16d6dd1724808e11b2440081f28d470d82157f69",
-    "sample_claim_payout": "4ee916bd809ebbe3e3fb5befaeec41c7289c29c7e914d027da10d0522d283baf",
-    "sample_forged_reading_failed": "f86bc43f64992a1b77d3add5c8702c4c97313f2ea9792e645fb788d8ac1e5b49",
-    "sample_genuine_reading": "8c9d03c161f7c05f53bc149d931564d3fa457b196b4751cdeb0baf75c80cdf88"
+    "sample_create_policy": "f14fdd2fd99638cd2e83b5ceeccb87079c492bee8256f660d27e3f947614d21f",
+    "sample_first_reading": "07a2b3d2b39e0891323f9e002797e0eb767dad5cd812292b93206885fa7010a3",
+    "sample_second_reading": "292882735a75ea5574f3b31051c76a1f0b95123c8b6d799719111dc674d1869b",
+    "sample_claim_payout": "464d6c5b73fcfe5aba23185d56032469b4e421d69d167e44311ad94346f3a279",
+    "sample_forged_reading_failed": "c30f5c75784a2c9570b9cc7d74b03c34759c962d120a5995f1ba8954ca865d92",
+    "sample_genuine_reading": "2a9048975b49d5f5b365b79e16cbf7ef51d86cbf49e114d1e09c6961cf61a760"
   }
 }

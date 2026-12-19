@@ -29,16 +29,24 @@ export class LocalServices {
     process.once("exit", () => this.stop());
   }
 
-  async startStore(): Promise<string> {
+  /** `signer` is the key whose receipts the `policy` contract accepts. */
+  async startStore(signer: Keypair, policyContractId: string): Promise<string> {
     const url = `http://127.0.0.1:${STORE_PORT}`;
-    const child = this.#start("apps/web", [
-      "node_modules/next/dist/bin/next",
-      "dev",
-      "-H",
-      "127.0.0.1",
-      "-p",
-      String(STORE_PORT),
-    ]);
+    const child = this.#start(
+      "apps/web",
+      [
+        "node_modules/next/dist/bin/next",
+        "dev",
+        "-H",
+        "127.0.0.1",
+        "-p",
+        String(STORE_PORT),
+      ],
+      {
+        STORE_SIGNING_SECRET: signer.secret(),
+        POLICY_CONTRACT_ID: policyContractId,
+      },
+    );
     await untilReady(child, `${url}/api/price/kb-7f3a`);
     return url;
   }

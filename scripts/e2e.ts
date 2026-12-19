@@ -3,20 +3,15 @@
 // makes no claim itself. Three watchers and two keepers run as separate
 // programs, and one keeper is killed and restarted halfway.
 //
-// SIMULATED: the store cannot change a price yet, so a small stand-in serves
-// the same price address and this script changes its price and signs its
-// receipt. DEVELOPMENT: every program runs on this computer.
+// SIMULATED: checkout takes no payment, and this script presses the demo
+// store's "Drop price" button. DEVELOPMENT: every program runs on this computer.
 import assert from "node:assert/strict";
-import { randomBytes } from "node:crypto";
-import { createServer } from "node:http";
-import type { AddressInfo } from "node:net";
 import { setTimeout as sleep } from "node:timers/promises";
 import { Client as Attest } from "@dropback/bindings/attest";
 import { Client as Claim } from "@dropback/bindings/claim";
 import { Client as Policy, PolicyStatus } from "@dropback/bindings/policy";
 import { Client as Pool } from "@dropback/bindings/pool";
-import { centsToStroops, priceBody } from "@dropback/shared";
-import { signReceipt } from "@dropback/shared/signing";
+import { centsToStroops } from "@dropback/shared";
 import { Asset, Keypair, Operation, rpc } from "@stellar/stellar-sdk";
 import { Client as TokenClient } from "@stellar/stellar-sdk/contract";
 import { readDeployment, writeDeployment } from "./lib/deployment.ts";
@@ -26,18 +21,30 @@ import {
   ensureFunded,
   explorer,
   keyFromEnv,
-  PASSPHRASE,
   send,
   sendOperations,
   server,
 } from "./lib/network.ts";
 
-const LISTING = `kb-${randomBytes(4).toString("hex")}`;
+const PRODUCT = "keyboard"; // $120.00, drops to $95.00
 const PAID_CENTS = 12_000n;
 const LOW_CENTS = 9_500n;
 const CAP_CENTS = 3_000n;
 const PAYOUT_CENTS = PAID_CENTS - LOW_CENTS;
 const PAYOUT_TIMEOUT_MS = 240_000;
+
+/** The store's answer; see apps/web/lib/store.ts. */
+interface SignedReceipt {
+  receipt: {
+    order_id: string;
+    owner: string;
+    listing_id: string;
+    price_paid_cents: number;
+    issued_at: number;
+    expires_at: number;
+  };
+  store_signature: string;
+}
 
 const deployment = readDeployment();
 const contractId = (name: string): string => {
@@ -51,9 +58,7 @@ function done(step: string, result: string, hash?: string, name?: string) {
   console.log(`${step}: ${result}${hash ? ` ${explorer("tx", hash)}` : ""}`);
   if (hash && name) deployment.transactions[name] = hash;
 }
-const unixNow = () => BigInt(Math.floor(Date.now() / 1000));
 
-const store = keyFromEnv("STORE_SIGNING_SECRET");
 const shopper = Keypair.random();
 // New accounts with no role in any contract.
 const keeperKeys = [Keypair.random(), Keypair.random()] as const;
@@ -82,19 +87,12 @@ const token = await TokenClient.from<{
 const balance = async () =>
   (await token.balance({ id: shopper.publicKey() })).result;
 
-// 1. Start the stand-in store, three watchers and two keepers.
-let price = PAID_CENTS;
-const standIn = createServer((request, response) => {
-  const found = request.url === `/api/price/${LISTING}`;
-  response
-    .writeHead(found ? 200 : 404, { "Cache-Control": "no-store" })
-    .end(found ? priceBody(LISTING, Number(price)) : "");
-});
-await new Promise<void>((ready) => standIn.listen(0, "127.0.0.1", ready));
-standIn.unref();
-const storeUrl = `http://127.0.0.1:${(standIn.address() as AddressInfo).port}`;
-
+// 1. Start the store, three watchers and two keepers.
 const services = new LocalServices();
+const storeUrl = await services.startStore(
+  keyFromEnv("STORE_SIGNING_SECRET"),
+  contractId("policy"),
+);
 const watcherUrls = await services.startWatchers(
   [1, 2, 3].map((n) => keyFromEnv(`WATCHER_${n}_SECRET`)),
   contractId("attest"),
@@ -105,32 +103,45 @@ const startKeeper = (name: string, key: Keypair) =>
 const keeperA = startKeeper("keeper A", keeperKeys[0]);
 startKeeper("keeper B", keeperKeys[1]);
 
-// 2. Protect the purchase.
-const issuedAt = unixNow();
-const receipt = {
-  orderId: new Uint8Array(randomBytes(32)),
-  owner: shopper.publicKey(),
-  listingId: LISTING,
-  pricePaidCents: PAID_CENTS,
-  issuedAt,
-  expiresAt: issuedAt + 600n,
-};
-const store_signature = signReceipt(
-  store,
-  { networkPassphrase: PASSPHRASE, contractId: contractId("policy") },
-  receipt,
+// 2. Buy as a browser would, then protect the purchase.
+let cookie = "";
+async function post(path: string, body: URLSearchParams | string) {
+  const response = await fetch(storeUrl + path, {
+    method: "POST",
+    headers: { cookie },
+    body,
+    redirect: "manual",
+  });
+  cookie ||= response.headers.get("set-cookie")?.split(";")[0] ?? "";
+  return response;
+}
+const bought = await post(
+  "/api/orders",
+  new URLSearchParams({ product: PRODUCT }),
 );
+assert.equal(bought.status, 303);
+const orderPage = bought.headers.get("location") ?? "";
+done("buy", `${PRODUCT} for $120.00, simulated checkout`);
+
+const signed = await post(
+  `/api${orderPage}/receipt`,
+  JSON.stringify({ owner: shopper.publicKey() }),
+);
+assert.equal(signed.status, 200);
+const { receipt, store_signature } = (await signed.json()) as SignedReceipt;
+assert.equal(BigInt(receipt.price_paid_cents), PAID_CENTS);
+const LISTING = receipt.listing_id;
 const create = (price_paid_cents: bigint) =>
   policy.create_policy({
     receipt: {
-      order_id: receipt.orderId,
+      order_id: Buffer.from(receipt.order_id, "hex"),
       owner: receipt.owner,
-      listing_id: receipt.listingId,
+      listing_id: receipt.listing_id,
       price_paid_cents,
-      issued_at: receipt.issuedAt,
-      expires_at: receipt.expiresAt,
+      issued_at: BigInt(receipt.issued_at),
+      expires_at: BigInt(receipt.expires_at),
     },
-    store_signature,
+    store_signature: Buffer.from(store_signature, "hex"),
   });
 await assert.rejects(
   async () => (await create(100_000n)).result,
@@ -165,9 +176,10 @@ async function until(what: string, ready: () => Promise<boolean>) {
   }
 }
 assert.equal((await readings()).length, 0);
-price = LOW_CENTS;
+const dropped = await post(`/api/products/${PRODUCT}/drop`, "");
+assert.equal(dropped.status, 303);
 const droppedAt = Date.now();
-done("price drop", "$120.00 to $95.00 in the stand-in store");
+done("price drop", "$120.00 to $95.00");
 
 await until("the first reading", async () => (await readings()).length > 0);
 services.kill(keeperA);
