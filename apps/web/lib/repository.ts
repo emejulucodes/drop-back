@@ -15,6 +15,18 @@ export interface Order {
   createdAt: number;
 }
 
+export interface ReceiptLimits {
+  /** Protected orders per session. */
+  perSession: number;
+  /** Days since 1 January 1970, in UTC. */
+  day: number;
+  /** The most that one day's receipts may promise, over all visitors. */
+  perDayCents: number;
+}
+
+export type ReceiptAnswer =
+  "allowed" | "order_not_found" | "protection_limit" | "daily_limit";
+
 export type NewOrder = Omit<Order, "product" | "pricePaidCents">;
 
 /**
@@ -38,12 +50,13 @@ export interface StoreRepository {
   /** Newest first. */
   orders(sessionId: string): Promise<Order[]>;
   /**
-   * Gives the order one of the session's `limit` protections. Returns true
-   * again for an order that already has one.
+   * Counts the order towards both limits, or refuses it. An order that was
+   * allowed before is allowed again and counts once.
    */
   allowReceipt(
     sessionId: string,
     orderId: string,
-    limit: number,
-  ): Promise<boolean>;
+    payoutCents: number,
+    limits: ReceiptLimits,
+  ): Promise<ReceiptAnswer>;
 }

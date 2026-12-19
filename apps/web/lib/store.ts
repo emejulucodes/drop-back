@@ -2,11 +2,18 @@ import { randomBytes } from "node:crypto";
 import { type SigningDomain, signReceipt } from "@dropback/shared/signing";
 import type { Keypair } from "@stellar/stellar-sdk";
 import { type Product, SAMPLE_LISTING } from "./catalogue.ts";
-import type { Listing, Order, StoreRepository } from "./repository.ts";
+import type {
+  Listing,
+  Order,
+  ReceiptAnswer,
+  StoreRepository,
+} from "./repository.ts";
 
 const PROTECTIONS_PER_SESSION = 3;
 const RECEIPT_LIFETIME_SECS = 600;
-const unixNow = () => Math.floor(Date.now() / 1_000);
+/** The `policy` contract pays at most 25% of the price paid. */
+const CAP_PERCENT = 25;
+const DAY_SECS = 86_400;
 
 /** A product as one visitor sees it. */
 export interface Offer {
@@ -28,7 +35,7 @@ export interface SignedReceipt {
 }
 
 export type ReceiptRefusal =
-  "order_not_found" | "price_already_lower" | "protection_limit";
+  Exclude<ReceiptAnswer, "allowed"> | "price_already_lower";
 
 export interface StoreOptions {
   repository: StoreRepository;
@@ -36,13 +43,20 @@ export interface StoreOptions {
   /** The key whose receipts the `policy` contract accepts. */
   signer: Keypair;
   domain: SigningDomain;
+  /** The most that one day's receipts may pay out, over all visitors. */
+  dailyLimitCents: number;
+  /** Unix time in seconds. Tests replace it. */
+  now?: () => number;
 }
 
 export class Store {
-  readonly #options: StoreOptions;
+  readonly #options: Required<StoreOptions>;
 
   constructor(options: StoreOptions) {
-    this.#options = options;
+    this.#options = {
+      now: () => Math.floor(Date.now() / 1_000),
+      ...options,
+    };
   }
 
   async offers(sessionId?: string): Promise<Offer[]> {
@@ -90,7 +104,7 @@ export class Store {
       id: randomId(),
       sessionId: session,
       listingId: listing.id,
-      createdAt: unixNow(),
+      createdAt: this.#options.now(),
     });
   }
 
@@ -127,14 +141,19 @@ export class Store {
     if (price === undefined || price < order.pricePaidCents) {
       return "price_already_lower";
     }
-    const allowed = await repository.allowReceipt(
+    const issuedAt = this.#options.now();
+    const answer = await repository.allowReceipt(
       order.sessionId,
       order.id,
-      PROTECTIONS_PER_SESSION,
+      Math.floor((order.pricePaidCents * CAP_PERCENT) / 100),
+      {
+        perSession: PROTECTIONS_PER_SESSION,
+        day: Math.floor(issuedAt / DAY_SECS),
+        perDayCents: this.#options.dailyLimitCents,
+      },
     );
-    if (!allowed) return "protection_limit";
+    if (answer !== "allowed") return answer;
 
-    const issuedAt = unixNow();
     const expiresAt = issuedAt + RECEIPT_LIFETIME_SECS;
     const signature = signReceipt(signer, domain, {
       orderId: Uint8Array.from(Buffer.from(order.id, "hex")),

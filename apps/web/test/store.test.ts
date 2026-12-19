@@ -8,11 +8,15 @@ import { POST as ordersRoute } from "../app/api/orders/route.ts";
 import { GET as priceRoute } from "../app/api/price/[listing_id]/route.ts";
 import { POST as dropRoute } from "../app/api/products/[product]/drop/route.ts";
 import { PRODUCTS } from "../lib/catalogue.ts";
+import { MemoryRepository } from "../lib/memory-repository.ts";
+import { parseDailyLimit } from "../lib/server.ts";
+import { Store } from "../lib/store.ts";
 
 const CONTRACT = "CA3EMXR6JOOTNP44T3OAJFMMMGKRRETDJKBLZP2RU3SIY4SDFAH54DU5";
 const store = Keypair.fromRawEd25519Seed(new Uint8Array(32).fill(7));
 process.env.STORE_SIGNING_SECRET = store.secret();
 process.env.POLICY_CONTRACT_ID = CONTRACT;
+process.env.DAILY_LIMIT_CENTS = "1000000";
 const OWNER = store.publicKey();
 
 const form = (fields: Record<string, string>, cookie = "") => ({
@@ -215,6 +219,39 @@ test("a refused receipt does not use up a protection", async () => {
   for (let i = 0; i < 3; i += 1) {
     const { orderId } = await visitor.buy();
     assert.equal((await visitor.receipt(orderId)).status, 200);
+  }
+});
+
+test("receipts stop at the daily limit, for every visitor", async () => {
+  let time = 1_900_000_000;
+  const shop = new Store({
+    repository: new MemoryRepository(),
+    products: [...PRODUCTS],
+    signer: store,
+    domain: { networkPassphrase: "test", contractId: CONTRACT },
+    dailyLimitCents: 599,
+    now: () => time,
+  });
+  // Each mug can pay out 25% of $8.00, so a third does not fit.
+  const ask = async () => {
+    const order = await shop.buy("mug");
+    assert(order);
+    return shop.receipt(order.id, OWNER, order.sessionId);
+  };
+  assert.equal(typeof (await ask()), "object");
+  assert.equal(typeof (await ask()), "object");
+  assert.equal(await ask(), "daily_limit");
+  time += 86_400;
+  assert.equal(typeof (await ask()), "object");
+});
+
+test("the daily limit is 20 USDC unless it is set", () => {
+  assert.equal(parseDailyLimit(undefined), 2_000);
+  assert.equal(parseDailyLimit(""), 2_000);
+  assert.equal(parseDailyLimit("3500"), 3_500);
+  assert.equal(parseDailyLimit("0"), 0);
+  for (const bad of ["-1", "20.5", "lots", "1e99"]) {
+    assert.throws(() => parseDailyLimit(bad), /DAILY_LIMIT_CENTS/);
   }
 });
 

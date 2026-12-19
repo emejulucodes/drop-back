@@ -2,6 +2,8 @@ import type {
   Listing,
   NewOrder,
   Order,
+  ReceiptAnswer,
+  ReceiptLimits,
   StoreRepository,
 } from "./repository.ts";
 
@@ -34,6 +36,11 @@ const SCHEMA = [
     sequence bigint GENERATED ALWAYS AS IDENTITY,
     protection integer,
     UNIQUE (session_id, protection)
+  )`,
+  // What each day's receipts could pay out in total.
+  `CREATE TABLE IF NOT EXISTS daily_promises (
+    day bigint PRIMARY KEY,
+    cents bigint NOT NULL
   )`,
 ];
 const UNIQUE_VIOLATION = "23505";
@@ -127,28 +134,81 @@ export class PostgresRepository implements StoreRepository {
     return rows.map(toOrder);
   }
 
-  async allowReceipt(sessionId: string, orderId: string, limit: number) {
+  async allowReceipt(
+    sessionId: string,
+    orderId: string,
+    payoutCents: number,
+    limits: ReceiptLimits,
+  ): Promise<ReceiptAnswer> {
     for (;;) {
+      const before = await this.#protections(sessionId, orderId);
+      if (!before) return "order_not_found";
+      if (before.protected) return "allowed";
+      if (before.used >= limits.perSession) return "protection_limit";
       try {
-        const rows = await this.#rows(
-          `UPDATE orders SET protection = coalesce(protection, (
-             SELECT min(free) FROM generate_series(1, $3::integer) AS free
-             WHERE free NOT IN (
-               SELECT protection FROM orders
-               WHERE session_id = $1 AND protection IS NOT NULL
-             )
-           ))
-           WHERE id = $2 AND session_id = $1 RETURNING protection`,
-          [sessionId, orderId, limit],
-        );
-        return typeof rows[0]?.protection === "number";
+        if (await this.#protect(sessionId, orderId, payoutCents, limits)) {
+          return "allowed";
+        }
+        // Refused. Another request may have changed the answer since `before`.
+        const after = await this.#protections(sessionId, orderId);
+        if (after?.protected) return "allowed";
+        const full = after && after.used >= limits.perSession;
+        return full ? "protection_limit" : "daily_limit";
       } catch (error) {
-        // Another request took that number first. Each time this happens one
-        // fewer is free, so it ends.
+        // Another of the visitor's orders took that number first, and the whole
+        // statement was undone. Look again; each time, one fewer is free.
         if ((error as { code?: unknown }).code !== UNIQUE_VIOLATION)
           throw error;
       }
     }
+  }
+
+  async #protections(sessionId: string, orderId: string) {
+    const [row] = await this.#rows(
+      `SELECT protection IS NOT NULL AS protected, (
+         SELECT count(*) FROM orders
+         WHERE session_id = $1 AND protection IS NOT NULL
+       ) AS used
+       FROM orders WHERE id = $2 AND session_id = $1`,
+      [sessionId, orderId],
+    );
+    return row && { protected: row.protected === true, used: Number(row.used) };
+  }
+
+  /**
+   * One statement, so the day's total and the order change together or not at
+   * all. Locking the order first means two requests for it count once.
+   */
+  async #protect(
+    sessionId: string,
+    orderId: string,
+    payoutCents: number,
+    { perSession, day, perDayCents }: ReceiptLimits,
+  ): Promise<boolean> {
+    const rows = await this.#rows(
+      `WITH own AS (
+         SELECT id FROM orders
+         WHERE id = $2 AND session_id = $1 AND protection IS NULL
+           AND $6::bigint > (
+             SELECT count(*) FROM orders
+             WHERE session_id = $1 AND protection IS NOT NULL
+           )
+         FOR UPDATE
+       ), promise AS (
+         INSERT INTO daily_promises AS total (day, cents)
+         SELECT $4::bigint, $3::bigint FROM own WHERE $3::bigint <= $5::bigint
+         ON CONFLICT (day) DO UPDATE SET cents = total.cents + excluded.cents
+           WHERE total.cents + excluded.cents <= $5::bigint
+         RETURNING day
+       )
+       UPDATE orders SET protection = (
+         SELECT count(*) + 1 FROM orders
+         WHERE session_id = $1 AND protection IS NOT NULL
+       )
+       FROM own, promise WHERE orders.id = own.id RETURNING orders.id`,
+      [sessionId, orderId, payoutCents, day, perDayCents, perSession],
+    );
+    return rows.length === 1;
   }
 }
 

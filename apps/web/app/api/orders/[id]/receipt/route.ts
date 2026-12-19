@@ -8,6 +8,7 @@ const STATUS: Record<ReceiptRefusal, number> = {
   order_not_found: 404,
   price_already_lower: 409,
   protection_limit: 429,
+  daily_limit: 429,
 };
 const json = (body: object, status = 200) =>
   Response.json(body, { status, headers: { "Cache-Control": "no-store" } });

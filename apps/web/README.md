@@ -17,6 +17,7 @@ The demo store, and later the dashboard. Products, checkout and delivery are sim
 - A first purchase starts a session with private copies of every product, each with a unique listing ID. One visitor's price drop never affects another.
 - A receipt is signed only for the visitor's own order, with the price the store recorded. The caller chooses only who gets paid.
 - No receipt once the price is below the price paid, and at most 3 protected orders per session.
+- One day's receipts (UTC) together promise at most `DAILY_LIMIT_CENTS`, over all visitors. A receipt counts with its largest possible payout, even if it is never used.
 
 ## Run it
 
@@ -32,6 +33,7 @@ pnpm dev
 |---|---|
 | `STORE_SIGNING_SECRET` | Signs receipts. The `policy` contract must know its public key |
 | `DATABASE_URL` | Postgres. Tables are created on first use. Without it, data is kept in memory and lost on restart; in production the store then refuses to run |
+| `DAILY_LIMIT_CENTS` | Default 2000, which is 20 USDC. `pnpm dev` uses 100000 |
 | `SHOW_VIDEO_ITEM` | `1` shows the $120.00 item in production |
 | `POLICY_CONTRACT_ID` | Default: the one in `deploy/testnet.json` |
 | `ALLOW_MEMORY_STORE` | `1` allows a production build without a database, for local demos only |

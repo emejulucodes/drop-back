@@ -28,12 +28,22 @@ async function createStore(): Promise<Store> {
   return new Store({
     repository: await openRepository(env),
     products: visibleProducts(env),
+    dailyLimitCents: parseDailyLimit(env.DAILY_LIMIT_CENTS),
     signer: Keypair.fromSecret(secret),
     domain: {
       networkPassphrase: env.STELLAR_NETWORK_PASSPHRASE || Networks.TESTNET,
       contractId: env.POLICY_CONTRACT_ID || deployment.contracts.policy.id,
     },
   });
+}
+
+/** In US cents. 20 USDC unless it is set. */
+export function parseDailyLimit(value: string | undefined): number {
+  const cents = Number(value || "2000");
+  if (!Number.isSafeInteger(cents) || cents < 0) {
+    throw new Error("DAILY_LIMIT_CENTS must be a whole number of cents");
+  }
+  return cents;
 }
 
 async function openRepository(

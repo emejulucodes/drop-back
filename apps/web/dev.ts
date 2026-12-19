@@ -9,11 +9,14 @@ const SETTINGS = [
   "POLICY_CONTRACT_ID",
   "DATABASE_URL",
   "SHOW_VIDEO_ITEM",
+  "DAILY_LIMIT_CENTS",
 ];
 const file = new URL("../../.env", import.meta.url);
 const saved = existsSync(file) ? parseEnv(readFileSync(file, "utf8")) : {};
 const env = { ...process.env };
 for (const name of SETTINGS) env[name] ??= saved[name];
+// The $120.00 item alone can pay out 30 USDC, more than the live site's limit.
+env.DAILY_LIMIT_CENTS ||= "100000";
 
 const next = spawn(
   process.execPath,

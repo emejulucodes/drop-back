@@ -22,6 +22,12 @@ if (url) {
 }
 
 const id = () => randomUUID();
+// Days far apart from any other test or earlier run on the same server.
+let day = Math.floor(Math.random() * 1_000_000_000);
+const nextDay = () => {
+  day += 1;
+  return day;
+};
 async function session(repository: StoreRepository) {
   const sessionId = id();
   const listing = { id: id(), product: "mug", priceCents: 800 };
@@ -104,31 +110,104 @@ for (const [name, open] of versions) {
     assert.deepEqual(await repository.orders(a.sessionId), [newer, order]);
   });
 
+  const roomy = { perSession: 3, day: nextDay(), perDayCents: 1_000_000 };
+
   test(`${name}: only some orders per session get a receipt`, async () => {
     const repository = await ready;
     const a = await session(repository);
     const b = await session(repository);
     const orders = await Promise.all([1, 2, 3, 4, 5].map(() => a.order()));
     const allow = (sessionId: string, index: number) =>
-      repository.allowReceipt(sessionId, orders[index]?.id ?? "", 3);
-    assert.equal(await allow(b.sessionId, 0), false);
+      repository.allowReceipt(sessionId, orders[index]?.id ?? "", 200, roomy);
+    assert.equal(await allow(b.sessionId, 0), "order_not_found");
     const results = await Promise.all(
-      [0, 0, 1, 2, 3, 4].map(async (i) => [i, await allow(a.sessionId, i)]),
+      [0, 0, 1, 2, 3, 4].map(
+        async (i) => [i, await allow(a.sessionId, i)] as const,
+      ),
     );
     const allowed = new Set(
-      results.filter(([, yes]) => yes).map(([index]) => index),
+      results.filter(([, answer]) => answer === "allowed").map(([i]) => i),
     );
     assert.equal(allowed.size, 3, "three different orders");
+    for (const [index, answer] of results) {
+      const expected = allowed.has(index) ? "allowed" : "protection_limit";
+      assert.equal(answer, expected);
+    }
     for (const index of [0, 1, 2, 3, 4]) {
       // The same order may ask again, for example after a receipt expired.
-      assert.equal(await allow(a.sessionId, index), allowed.has(index));
+      assert.equal(
+        await allow(a.sessionId, index),
+        allowed.has(index) ? "allowed" : "protection_limit",
+      );
     }
     const other = await b.order();
     assert(other);
     assert.equal(
-      await repository.allowReceipt(b.sessionId, other.id, 3),
-      true,
+      await repository.allowReceipt(b.sessionId, other.id, 200, roomy),
+      "allowed",
       "another session has its own limit",
     );
+  });
+
+  test(`${name}: a day's receipts promise at most the limit`, async () => {
+    const repository = await ready;
+    const sessions = await Promise.all(
+      Array.from({ length: 8 }, () => session(repository)),
+    );
+    const limits = { perSession: 3, day: nextDay(), perDayCents: 1_000 };
+    const asks = await Promise.all(
+      sessions.map(async ({ sessionId, order }) => ({
+        sessionId,
+        orderId: (await order())?.id ?? "",
+      })),
+    );
+    const ask = (
+      { sessionId, orderId }: { sessionId: string; orderId: string },
+      cents: number,
+      day = limits.day,
+    ) => repository.allowReceipt(sessionId, orderId, cents, { ...limits, day });
+
+    // Different visitors, twice each, all at once: 4 x 240 fits, 5 x 240 not.
+    const answers = await Promise.all(
+      asks
+        .flatMap((a) => [a, a])
+        .map(async (a) => [a, await ask(a, 240)] as const),
+    );
+    const allowed = new Set(
+      answers.filter(([, x]) => x === "allowed").map(([a]) => a),
+    );
+    assert.equal(allowed.size, 4);
+    for (const [a, answer] of answers) {
+      assert.equal(answer, allowed.has(a) ? "allowed" : "daily_limit");
+    }
+    for (const a of allowed) assert.equal(await ask(a, 240), "allowed");
+
+    const waiting = asks.filter((a) => !allowed.has(a));
+    const [first, second, third] = waiting;
+    assert(first && second && third);
+    assert.equal(await ask(first, 41), "daily_limit");
+    assert.equal(await ask(first, 40), "allowed", "exactly the limit");
+    assert.equal(await ask(second, 1), "daily_limit");
+    const tomorrow = nextDay();
+    assert.equal(await ask(second, 1_001, tomorrow), "daily_limit");
+    assert.equal(await ask(second, 1_000, tomorrow), "allowed");
+    assert.equal(await ask(third, 1, tomorrow), "daily_limit");
+  });
+
+  test(`${name}: a full session uses none of the day's limit`, async () => {
+    const repository = await ready;
+    const a = await session(repository);
+    const b = await session(repository);
+    const limits = { perSession: 1, day: nextDay(), perDayCents: 400 };
+    const ask = async (visitor: typeof a) =>
+      repository.allowReceipt(
+        visitor.sessionId,
+        (await visitor.order())?.id ?? "",
+        200,
+        limits,
+      );
+    assert.equal(await ask(a), "allowed");
+    assert.equal(await ask(a), "protection_limit");
+    assert.equal(await ask(b), "allowed");
   });
 }

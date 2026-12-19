@@ -2,6 +2,8 @@ import type {
   Listing,
   NewOrder,
   Order,
+  ReceiptAnswer,
+  ReceiptLimits,
   StoreRepository,
 } from "./repository.ts";
 
@@ -15,6 +17,7 @@ interface Session {
 export class MemoryRepository implements StoreRepository {
   readonly #sessions = new Map<string, Session>();
   readonly #listings = new Map<string, Listing>();
+  readonly #promised = new Map<number, number>();
 
   async createSession(sessionId: string, listings: Listing[]) {
     const own = new Map(listings.map((item) => [item.id, { ...item }]));
@@ -62,13 +65,21 @@ export class MemoryRepository implements StoreRepository {
     return [...orders].reverse();
   }
 
-  async allowReceipt(sessionId: string, orderId: string, limit: number) {
+  async allowReceipt(
+    sessionId: string,
+    orderId: string,
+    payoutCents: number,
+    limits: ReceiptLimits,
+  ): Promise<ReceiptAnswer> {
     const session = this.#sessions.get(sessionId);
-    if (!session?.orders.has(orderId)) return false;
+    if (!session?.orders.has(orderId)) return "order_not_found";
     const { protectedOrders } = session;
-    if (protectedOrders.has(orderId)) return true;
-    if (protectedOrders.size >= limit) return false;
+    if (protectedOrders.has(orderId)) return "allowed";
+    if (protectedOrders.size >= limits.perSession) return "protection_limit";
+    const promised = (this.#promised.get(limits.day) ?? 0) + payoutCents;
+    if (promised > limits.perDayCents) return "daily_limit";
+    this.#promised.set(limits.day, promised);
     protectedOrders.add(orderId);
-    return true;
+    return "allowed";
   }
 }
