@@ -2,7 +2,7 @@
 
 DropBack pays shoppers the difference in USDC when a price falls after they buy. The price drop must be proven to a smart contract on Stellar testnet.
 
-**Status: in development. All four contracts are on testnet and the keeper has paid out there by itself after a price drop. The store, watchers and keeper run on one computer so far. The wallet and the dashboard are not built yet.** See [BUILD_LOG.md](BUILD_LOG.md) for evidence.
+**Status: in development. All four contracts are on testnet and the keeper has paid out there by itself after a price drop. The store, watchers and keeper run on one computer so far. The dashboard works; the wallet and the live site are not built yet.** See [BUILD_LOG.md](BUILD_LOG.md) for evidence.
 
 ## See it work
 

@@ -1,11 +1,13 @@
 # Store
 
-The demo store, and later the dashboard. Products, checkout and delivery are simulated.
+The demo store and the dashboard. Products, checkout and delivery are simulated.
 
 | Address | Purpose |
 |---|---|
 | `/`, `/products/<id>`, `/checkout/<id>` | Browse and place an order. No payment is taken |
 | `/orders`, `/orders/<id>` | The visitor's own orders |
+| `/protections` | The visitor's protected orders: status timeline, proven prices, transaction links |
+| `/pool` | Pool balance, reserved, free and exposure; proof method; what is simulated |
 | `/admin` | The visitor also plays the store and can lower a price |
 | `GET /api/price/<listing_id>` | The public price that watchers read |
 | `POST /api/orders` | Places an order (form field `product`) |
@@ -18,6 +20,10 @@ The demo store, and later the dashboard. Products, checkout and delivery are sim
 - A receipt is signed only for the visitor's own order, with the price the store recorded. The caller chooses only who gets paid.
 - No receipt once the price is below the price paid, and at most 3 protected orders per session.
 - One day's receipts (UTC) together promise at most `DAILY_LIMIT_CENTS`, over all visitors. A receipt counts with its largest possible payout, even if it is never used.
+
+## Where the dashboard's figures come from
+
+Only from the contracts. `lib/event-index.ts` keeps the contracts' events in memory, shared by all visitors, and asks the network only for what is new. The store's database supplies just the visitor's order IDs. Testnet keeps 7 days of events, so an older protection disappears from this page after the store restarts; the contracts still hold it and can still pay it.
 
 ## Run it
 

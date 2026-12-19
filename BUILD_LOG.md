@@ -303,3 +303,34 @@ The store: private products per session, checkout, receipts and "drop price". Ga
 ### Next
 
 Hosting and the two gates once the VPS is ready; until then, the dashboard.
+
+## Dashboard, done Saturday 19 December 2026
+
+### Done
+
+- "My protections": a status timeline (protected, first price, waiting, second price, paid), every proven price with its method, and an explorer link for every transaction. It updates by itself.
+- "Pool": balance, reserved, free and exposure, each explained in one sentence; the proof method of this deployment; what is simulated; contract links.
+- Loading, empty and error states. All figures come from the contracts, not our database.
+- The order page says when an order is protected.
+
+### Evidence
+
+- The Demo workflow passed on clean Linux with Node.js 22.19: run 50502999892. CI for the daily limit, with Postgres 18, passed: run 50502998716.
+- Watched in a browser on testnet: an $8.00 mug was protected (`2562c781690398bf42e760f42fc34553bec1fb28d8a6bac472cf496df2f8ab53`), dropped to $6.40, and the page went through all steps without a reload. Claim: `ffef1df6aab192bdc2809ccad82fcff883d91f24d296a9ee4f2bc48dd2792103`, 1.60 tUSDC.
+- `pnpm e2e:testnet` now also checks that the dashboard shows the run's four transactions and the pool's exact figures, and that another visitor sees none of it.
+- 70 contract tests and 78 TypeScript tests pass. 18 deliberate faults in the dashboard's logic are all caught.
+
+### Problems
+
+- The order page told a protected shopper that the order "can no longer be protected" after a price drop. Fixed.
+- The amounts said USDC although the pool holds tUSDC. The name now comes from the token contract.
+
+### Open
+
+- Testnet keeps 7 days of events. After a restart, the dashboard cannot show older protections. The keeper does not depend on events.
+- `drop-back.app` points to the VPS (checked), but nothing is installed there yet and it has no certificate. The VPS also runs other live sites, so DropBack must stay separate from them.
+- The live site needs the watchers on separate hosts, held by three people. One VPS can hold only one of them.
+
+### Next
+
+Put the store on `https://drop-back.app`, then Gates 1 and 2.
