@@ -1,3 +1,3 @@
 # Deployments
 
-`testnet.json` and `wasm/` are added when the contracts are deployed. Nothing is deployed yet.
+`testnet.json` lists the current testnet contracts, settings and transactions. `wasm/` holds the built contracts. `claim` is an empty placeholder for now.
