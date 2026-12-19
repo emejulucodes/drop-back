@@ -81,6 +81,7 @@ To make your own deployment: `pnpm keys`, `pnpm deploy:testnet`, `pnpm e2e:testn
 - [AGENTS.md](AGENTS.md): specification
 - [BUILD_PLAN_AND_PROMPTS.md](BUILD_PLAN_AND_PROMPTS.md): daily plan
 - [deploy/live/README.md](deploy/live/README.md): how the live site is hosted
+- [docs/security-review.md](docs/security-review.md): attacks tried, remaining risks and the required tests
 - [docs/interfaces.md](docs/interfaces.md): contract functions, errors, events and signed messages
 
 ## What is simulated

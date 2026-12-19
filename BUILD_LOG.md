@@ -573,3 +573,30 @@ The totals vary because one relayer call took between 2 and 8 seconds. `scripts/
 
 - Not on the live site yet, so the gain there is not measured.
 - Today's tests used 19.45 of the live site's 20 USDC daily promise limit. New protections there work again from 00:00 UTC on 20 December.
+
+## Security review (the plan's day 7), Saturday 19 December 2026
+
+Report with every attack and the section 9 table: `docs/security-review.md`.
+
+### Done
+
+- No contract change was needed. Four attack tests were added: claims by strangers, floods of readings, many small policies, and used orders after their storage lifetime.
+- Each network address now gets 6 receipts and 24 sponsored transactions a day. Before, one visitor could use up the day's payout limit.
+- The keeper now closes unused policies after the grace period. Before, their money stayed reserved for ever. One older keeper test expected such a policy to stay active after its grace period; it now expects it to be closed, unpaid.
+
+### Evidence
+
+- 84 contract tests and 117 TypeScript tests pass. Clippy, formatting, lint and type checks are clean.
+- `pnpm demo` passed in 158 seconds (claim `a02023f18c6be53f640ccc723e4f3ee888982eed2a77b6c2bfee7c4370c0d640`).
+- Keeper expiry on testnet with temporary contracts: closed once by `6238ceea8cf8f6eb5e959f1d0e8ca1deba88d80988287b1a6153616d438e0414`.
+- Production build: the wallet test passed with 3 payouts. The seventh receipt and the 25th sponsored transaction from one address were refused.
+
+### Problems
+
+- My first version of the address limit also applied to a local store, because Next.js fills in `x-forwarded-for` itself. It would have limited `pnpm demo`. Fixed, with a test.
+
+### Open
+
+- Not on the live site yet.
+- Two watcher keys and the store's key are on one server. This is the largest remaining risk.
+- Test purchases on the live site now count towards the limit of 6 per address.

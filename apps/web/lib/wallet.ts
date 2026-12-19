@@ -164,6 +164,8 @@ const REFUSALS: Record<string, string> = {
   price_already_lower:
     "The price has already dropped, so this order can no longer be protected.",
   protection_limit: "Each visitor can protect 3 purchases in this demo.",
+  visitor_limit:
+    "This connection has protected as many purchases as the demo allows in a day. Please try again tomorrow.",
   daily_limit:
     "The demo has promised all the payouts it can for today. Please try again tomorrow.",
 };

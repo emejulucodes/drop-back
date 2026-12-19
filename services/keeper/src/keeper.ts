@@ -24,12 +24,16 @@ export interface Reading {
 
 export interface Chain {
   readonly minGapSecs: number;
+  /** How long after its end a policy can still be claimed. */
+  readonly claimGraceSecs: number;
   /** `undefined` if no policy has this ID yet. */
   policy(id: bigint): Promise<Policy | undefined>;
   /** The latest 20 proven readings. */
   readings(listingId: string): Promise<Reading[]>;
   /** Claims and returns the transaction hash. */
   claim(policyId: bigint, first: bigint, second: bigint): Promise<string>;
+  /** Closes an unused policy, which frees its money in the pool. */
+  expire(policyId: bigint): Promise<string>;
 }
 
 /** A proven price that has not been sent to the ledger yet. */
@@ -57,8 +61,6 @@ export interface KeeperOptions {
 }
 
 const BATCH = 10;
-/** Readings taken inside the period can still be claimed for a while after. */
-const FORGET_AFTER_SECS = 86_400;
 
 export class Keeper {
   readonly #options: Required<KeeperOptions>;
@@ -107,7 +109,7 @@ export class Keeper {
         if (price !== undefined) {
           await this.#takeReading(listingId, policies, price);
         }
-        for (const policy of policies) await this.#claim(policy);
+        for (const policy of policies) await this.#settle(policy);
       }
     }
   }
@@ -185,25 +187,23 @@ export class Keeper {
       .sort((a, b) => a.observedAt - b.observedAt);
   }
 
-  async #claim(policy: Policy): Promise<void> {
+  /** Pays the policy if it can be paid, or ends it if its time is over. */
+  async #settle(policy: Policy): Promise<void> {
     const { chain, log, now } = this.#options;
     const pair = bestPair(this.#usable(policy), chain.minGapSecs);
-    if (!pair) {
-      if (now() > policy.expiresAt + FORGET_AFTER_SECS) {
-        this.#active.delete(policy.id);
-      }
-      return;
-    }
-    const name = `claim of policy ${policy.id}`;
+    if (!pair && now() <= policy.expiresAt + chain.claimGraceSecs) return;
+    const name = `${pair ? "claim" : "expiry"} of policy ${policy.id}`;
     const hash = await this.#attempt(name, () =>
-      chain.claim(policy.id, pair[0].id, pair[1].id),
+      pair
+        ? chain.claim(policy.id, pair[0].id, pair[1].id)
+        : chain.expire(policy.id),
     );
     if (hash !== undefined) {
       log(`${name}: ${hash}`);
       this.#active.delete(policy.id);
       return;
     }
-    // Another keeper, or this one before a lost answer, may have claimed it.
+    // Another keeper, or this one before a lost answer, may have closed it.
     const current = await this.#attempt(`status of policy ${policy.id}`, () =>
       chain.policy(policy.id),
     );

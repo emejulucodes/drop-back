@@ -48,5 +48,6 @@ The keeper asks the contract which kind of reading it accepts, so it needs no ot
 ## Limits
 
 - nginx limits each address to 20 requests a second, 30 purchases or price drops a minute, 2 receipts a minute after the first 10, and 4 sponsored transactions a minute after the first 10.
+- The store gives each address 6 receipts and 24 sponsored transactions a day (UTC). The counts are in memory, so restarting the store clears them.
 - There is no backup of the database. Losing it loses the visitors' orders and listings; protections and money are on the network.
 - The certificate renews by itself through the server's Certbot timer.

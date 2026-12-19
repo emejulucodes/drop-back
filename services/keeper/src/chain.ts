@@ -29,6 +29,7 @@ interface Call<T> {
 /** The contracts on Stellar, found through the `claim` contract's settings. */
 export class StellarChain implements Chain {
   readonly minGapSecs: number;
+  readonly claimGraceSecs: number;
   readonly attestContractId: string;
   /** How `attest` accepts prices. */
   readonly methods: { watchers: boolean; zktls: boolean };
@@ -49,21 +50,19 @@ export class StellarChain implements Chain {
     const claim = new Claim({ ...shared, contractId: options.claimContractId });
     const config = (await claim.config()).result;
     const attest = new Attest({ ...shared, contractId: config.attest });
+    const policies = new Policies({ ...shared, contractId: config.policy });
     const { watchers, methods } = (await attest.config()).result;
-    return new StellarChain(
-      claim,
-      attest,
-      new Policies({ ...shared, contractId: config.policy }),
-      {
-        minGapSecs: Number(config.min_gap_secs),
-        attestContractId: config.attest,
-        methods: {
-          watchers: methods.includes(Method.Watchers),
-          zktls: methods.includes(Method.ZkTls),
-        },
-        watcherKeys: watchers.map((k) => Buffer.from(k).toString("hex")),
+    const { claim_grace_secs } = (await policies.config()).result;
+    return new StellarChain(claim, attest, policies, {
+      minGapSecs: Number(config.min_gap_secs),
+      claimGraceSecs: Number(claim_grace_secs),
+      attestContractId: config.attest,
+      methods: {
+        watchers: methods.includes(Method.Watchers),
+        zktls: methods.includes(Method.ZkTls),
       },
-    );
+      watcherKeys: watchers.map((k) => Buffer.from(k).toString("hex")),
+    });
   }
 
   private constructor(
@@ -72,6 +71,7 @@ export class StellarChain implements Chain {
     policies: Policies,
     settings: {
       minGapSecs: number;
+      claimGraceSecs: number;
       attestContractId: string;
       methods: StellarChain["methods"];
       watcherKeys: string[];
@@ -81,6 +81,7 @@ export class StellarChain implements Chain {
     this.#attest = attest;
     this.#policies = policies;
     this.minGapSecs = settings.minGapSecs;
+    this.claimGraceSecs = settings.claimGraceSecs;
     this.attestContractId = settings.attestContractId;
     this.methods = settings.methods;
     this.watcherKeys = settings.watcherKeys;
@@ -145,6 +146,10 @@ export class StellarChain implements Chain {
         second_reading: second,
       }),
     );
+  }
+
+  async expire(policyId: bigint) {
+    return send(await this.#policies.expire({ id: policyId }));
   }
 }
 

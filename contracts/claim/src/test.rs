@@ -492,3 +492,59 @@ fn random_actions_never_break_the_pool() {
         "paid, expired, full, refused: {reached:?}"
     );
 }
+
+// Attacks from the review in docs/security-review.md.
+
+/// Anyone may claim for a shopper, so a stranger may choose the readings. That
+/// can settle the policy for a smaller proven drop, but it never pays anyone
+/// else or more than was proven. AGENTS.md accepts this: a policy pays once.
+#[test]
+fn a_stranger_who_claims_can_only_pay_the_owner_a_proven_drop() {
+    let w = world(1_000 * USDC);
+    let (policy, owner) = w.protect(12_000);
+    let small = w.read_at(LISTING, START + 10, 11_900);
+    let large = w.read_at(LISTING, START + 70, 9_500);
+    let larger = w.read_at(LISTING, START + 130, 9_500);
+
+    w.env.set_auths(&[]); // nobody signs anything
+    assert_eq!(w.claim.claim(&policy, &small, &large), 100 * CENT);
+    assert_eq!(w.token.balance(&owner), 100 * CENT);
+    w.env.mock_all_auths();
+    w.refused(policy, large, larger, ClaimError::PolicyNotActive);
+}
+
+/// Pushing a reading out of the latest 20 does not stop a claim that uses it.
+#[test]
+fn flooding_a_listing_with_readings_does_not_block_its_claims() {
+    let w = world(1_000 * USDC);
+    let (policy, owner) = w.protect(12_000);
+    let first = w.read_at(LISTING, START + 1, 9_500);
+    for second in 2..=40 {
+        w.read_at(LISTING, START + second, 9_500);
+    }
+    let recent = w.attest.readings_for(&String::from_str(&w.env, LISTING));
+    assert!(recent.iter().all(|reading| reading.id != first));
+    let second = w.read_at(LISTING, START + 61, 9_500);
+    assert_eq!(w.claim.claim(&policy, &first, &second), 25 * USDC);
+    assert_eq!(w.token.balance(&owner), 25 * USDC);
+}
+
+/// However many small policies there are, and however they are claimed, the pool
+/// never owes more than it set aside.
+#[test]
+fn many_small_policies_cannot_drain_more_than_their_reservations() {
+    let w = world(USDC);
+    let mut policies = std::vec![];
+    while let Some(policy) = w.try_protect(LISTING, 7) {
+        policies.push(policy); // 25% of 7 cents is 1 cent
+    }
+    assert_eq!(policies.len(), 80); // 80% of the pool
+    let first = w.read_at(LISTING, START + 1, 1);
+    let second = w.read_at(LISTING, START + 61, 1);
+    for (policy, owner) in &policies {
+        assert_eq!(w.claim.claim(policy, &first, &second), CENT);
+        assert_eq!(w.token.balance(owner), CENT);
+    }
+    let pool = w.pool.exposure();
+    assert_eq!((pool.balance, pool.reserved), (20 * CENT, 0));
+}

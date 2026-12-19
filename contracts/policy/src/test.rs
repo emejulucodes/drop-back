@@ -386,3 +386,26 @@ fn policies_and_used_orders_live_at_least_45_days() {
         }
     });
 }
+
+/// Data that is not extended is archived, not deleted, and the network restores
+/// it when it is needed again. So a used order never becomes usable again.
+#[test]
+fn an_order_stays_used_after_its_storage_lifetime() {
+    let s = setup(100 * USDC);
+    let mut receipt = s.receipt(1);
+    receipt.expires_at = u64::MAX; // so that only the used order can stop it
+    let signature = s.sign(&receipt);
+    s.policy.create_policy(&receipt, &signature);
+    let sequence = s.env.ledger().sequence();
+    s.env
+        .ledger()
+        .set_sequence_number(sequence + dropback_shared::ttl::EXTEND_TO + 1);
+
+    assert_eq!(
+        s.policy.try_create_policy(&receipt, &signature),
+        Err(Ok(PolicyError::OrderAlreadyUsed))
+    );
+    let mut fresh = s.receipt(2);
+    fresh.expires_at = u64::MAX;
+    assert_eq!(s.policy.create_policy(&fresh, &s.sign(&fresh)), 2);
+}

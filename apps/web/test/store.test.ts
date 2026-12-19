@@ -349,3 +349,27 @@ test("a drop counts only for orders placed before it at a higher price", async (
   assert.deepEqual([...drops], [[before.id, 2_000]]);
   assert.equal((await shop.drops([before], "someone else")).size, 0);
 });
+
+test("one address cannot use up the day's payouts with new sessions", async () => {
+  const ask = async (address: string) => {
+    const visitor = new Visitor(); // a new session each time
+    const { orderId } = await visitor.buy("socks");
+    const response = await receiptRoute(
+      new Request("http://localhost/", {
+        method: "POST",
+        headers: { cookie: visitor.cookie, "x-forwarded-for": address },
+        body: JSON.stringify({ owner: OWNER }),
+      }),
+      { params: Promise.resolve({ id: orderId }) },
+    );
+    return { status: response.status, body: await response.json() };
+  };
+  for (let i = 0; i < 6; i += 1) {
+    assert.equal((await ask("203.0.113.9")).status, 200);
+  }
+  assert.deepEqual(await ask("203.0.113.9"), {
+    status: 429,
+    body: { error: "visitor_limit" },
+  });
+  assert.equal((await ask("203.0.113.10")).status, 200);
+});

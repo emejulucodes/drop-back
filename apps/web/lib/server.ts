@@ -8,6 +8,7 @@ import { MemoryRepository } from "./memory-repository.ts";
 import { PostgresRepository } from "./postgres-repository.ts";
 import type { StoreRepository } from "./repository.ts";
 import { Store } from "./store.ts";
+import { VisitorLimit } from "./visitor-limit.ts";
 
 // Next.js may load this file more than once in one process, so the store is
 // kept where every copy finds the same one.
@@ -15,7 +16,23 @@ const shared = globalThis as {
   dropbackStore?: Promise<Store>;
   dropbackChain?: Promise<Chain>;
   dropbackFeePayer?: FeePayer;
+  dropbackReceiptLimit?: VisitorLimit;
+  dropbackRelayLimit?: VisitorLimit;
 };
+
+const RECEIPTS_PER_ADDRESS = 6;
+/** A protection needs one, or two with a new wallet. The rest is for retries. */
+const RELAYS_PER_ADDRESS = 24;
+
+export function getReceiptLimit(): VisitorLimit {
+  shared.dropbackReceiptLimit ??= new VisitorLimit(RECEIPTS_PER_ADDRESS);
+  return shared.dropbackReceiptLimit;
+}
+
+export function getRelayLimit(): VisitorLimit {
+  shared.dropbackRelayLimit ??= new VisitorLimit(RELAYS_PER_ADDRESS);
+  return shared.dropbackRelayLimit;
+}
 
 export function getStore(): Promise<Store> {
   shared.dropbackStore ??= createStore().catch((error) => {

@@ -12,6 +12,7 @@ const START = 1_800_000_000;
 const WINDOW = 2_592_000;
 const GAP = 60;
 const CAP = 3_000;
+const GRACE = 120;
 
 /**
  * TEST DOUBLE for the four contracts. It applies the same claim rules, so a
@@ -21,6 +22,7 @@ const CAP = 3_000;
 class FakeNetwork implements Chain, ProofSource {
   time = START;
   readonly minGapSecs = GAP;
+  readonly claimGraceSecs = GRACE;
   readonly policies: (Policy & { paidCents: number })[] = [];
   readonly stored: (Reading & { listingId: string })[] = [];
   readonly prices = new Map<string, number>();
@@ -94,6 +96,19 @@ class FakeNetwork implements Chain, ProofSource {
     policy.active = false;
     policy.paidCents += Math.min(policy.pricePaidCents - highest, CAP);
     this.#fail(this.failAfter, "claim");
+    return "hash";
+  }
+
+  expired = 0;
+
+  async expire(policyId: bigint) {
+    await null;
+    this.#fail(this.failBefore, "expire");
+    const policy = this.policies[Number(policyId) - 1];
+    assert(policy?.active, "only an active policy can expire");
+    assert(this.time > policy.expiresAt + GRACE, "too early to expire");
+    policy.active = false;
+    this.expired += 1;
     return "hash";
   }
 
@@ -331,7 +346,8 @@ test("takes no reading outside the protection period", async () => {
   assert.equal(net.stored.length, 1);
   await net.run(300, () => [keeper]);
   assert.equal(net.stored.length, 1);
-  assert.equal(policy.active, true);
+  assert.equal(policy.paidCents, 0);
+  assert.equal(net.expired, 1, "one reading cannot pay, so it is closed");
 });
 
 test("never claims with a reading from after the period", async () => {
@@ -399,4 +415,39 @@ test("a proof clock further behind than assumed wastes one proof, not many", asy
   const network = await runWithSlowClock(300, 120);
   assert.equal(network.proofsAsked, 3);
   assert.equal(network.stored.length, 2, "the useless one is not submitted");
+});
+
+test("an unused protection is closed after its grace period, once", async () => {
+  const network = new FakeNetwork();
+  const policy = network.protect("a", 12_000);
+  network.prices.set("a", 12_000);
+  const keepers = [network.keeper(), network.keeper()];
+  await network.run(60, () => keepers);
+  network.time = policy.expiresAt + GRACE - 15;
+  await network.run(15, () => keepers);
+  assert.equal(policy.active, true, "a claim is still possible now");
+  network.failBefore.add("expire");
+  await network.run(60, () => keepers);
+  assert.equal(policy.active, false, "its money stays reserved for ever");
+  assert.equal(network.expired, 1);
+  assert.equal(policy.paidCents, 0);
+});
+
+test("a payout that is still possible comes before closing", async () => {
+  const network = new FakeNetwork();
+  const policy = network.protect("a", 12_000);
+  for (const secondsBefore of [100, 10]) {
+    network.stored.push({
+      id: BigInt(network.stored.length + 1),
+      listingId: "a",
+      priceCents: 9_500,
+      observedAt: policy.expiresAt - secondsBefore,
+    });
+  }
+  network.prices.set("a", 9_500);
+  network.time = policy.expiresAt + GRACE + 60;
+  const keepers = [network.keeper()];
+  await network.run(30, () => keepers);
+  assert.equal(policy.paidCents, 2_500);
+  assert.equal(network.expired, 0);
 });

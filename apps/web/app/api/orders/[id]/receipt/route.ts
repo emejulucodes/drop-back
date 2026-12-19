@@ -1,7 +1,8 @@
 import { StrKey } from "@stellar/stellar-sdk";
-import { getStore } from "../../../../../lib/server.ts";
+import { getReceiptLimit, getStore } from "../../../../../lib/server.ts";
 import { sessionFrom } from "../../../../../lib/session.ts";
 import type { ReceiptRefusal } from "../../../../../lib/store.ts";
+import { addressOf } from "../../../../../lib/visitor-limit.ts";
 
 const MAX_BODY_LENGTH = 1_024;
 const STATUS: Record<ReceiptRefusal, number> = {
@@ -25,7 +26,13 @@ export async function POST(
   if (!owner) return json({ error: "invalid_request" }, 400);
   const { id } = await params;
   const sessionId = sessionFrom(request.headers.get("cookie"));
-  const result = await (await getStore()).receipt(id, owner, sessionId);
+  const store = await getStore();
+  const isOwnOrder = (await store.order(id, sessionId)) !== undefined;
+  const now = Date.now() / 1_000;
+  if (isOwnOrder && !getReceiptLimit().allow(addressOf(request), id, now)) {
+    return json({ error: "visitor_limit" }, 429);
+  }
+  const result = await store.receipt(id, owner, sessionId);
   return typeof result === "string"
     ? json({ error: result }, STATUS[result])
     : json(result);
