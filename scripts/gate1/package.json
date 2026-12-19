@@ -1,0 +1,12 @@
+{
+  "name": "dropback-gate1",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Experiment: is zkTLS usable for us? Not part of the workspace, so the demo does not install it.",
+  "dependencies": {
+    "@reclaimprotocol/zk-fetch": "2.2.0",
+    "@stellar/stellar-sdk": "17.5.0",
+    "ethers": "5.8.0"
+  }
+}

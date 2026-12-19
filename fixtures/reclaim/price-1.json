@@ -1,0 +1,24 @@
+{
+  "identifier": "0x04b3950b09e99f212305e88d43ecb825d3b2eab73d1f6bd93646c0db2b82bd0f",
+  "claimData": {
+    "provider": "http",
+    "parameters": "{\"url\":\"https://drop-back.app/api/price/kb-7f3a\",\"method\":\"GET\",\"responseMatches\":[{\"value\":\"\\\\{\\\"listing_id\\\":\\\"kb-7f3a\\\",\\\"currency\\\":\\\"USD\\\",\\\"price_cents\\\":(?<price_cents>[0-9]+)\\\\}\",\"type\":\"regex\"}],\"responseRedactions\":[{\"regex\":\"\\\\{\\\"listing_id\\\":\\\"kb-7f3a\\\",\\\"currency\\\":\\\"USD\\\",\\\"price_cents\\\":(?<price_cents>[0-9]+)\\\\}\"}]}",
+    "owner": "0x512ce0076a1f6b2534a604892a8a217cc98c66b4",
+    "timestampS": 1797694574,
+    "context": "{\"extractedParameters\":{\"price_cents\":\"12000\"},\"pcr0_k\":\"snp-app:fea68464dbb5df34d81f3358c1ad116f67f06d7d337b3bfe5ba0438eab4b9e2a\",\"pcr0_t\":\"snp-app:e5322a755449176e6926cdd281dbd864b4d854b07bcbc3fceac16272e20a82c1\",\"providerHash\":\"0xa56986a37b868c5d038fed9ef2d4545bea875c2ffd8559b9dc8ee94c0bc4d728\",\"tee_session_id\":\"8ab7e4e4-4723-4f81-ba3d-720102f5ef36\"}",
+    "identifier": "0x04b3950b09e99f212305e88d43ecb825d3b2eab73d1f6bd93646c0db2b82bd0f",
+    "epoch": 1
+  },
+  "signatures": [
+    "0x4436fbf08395f78eb7d2c83a55e2da34b964ea1327041b04a1967553680e0c4734872eb33f3ae913d86e4b581333774fbc4d9a38a6b0b1613c112d5ec6bd7b811c"
+  ],
+  "witnesses": [
+    {
+      "id": "0x244897572368eadf65bfbc5aec98d8e5443a9072",
+      "url": "wss://attestor.reclaimprotocol.org:444/ws"
+    }
+  ],
+  "extractedParameterValues": {
+    "price_cents": "12000"
+  }
+}
