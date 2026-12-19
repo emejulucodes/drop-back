@@ -437,7 +437,7 @@ On a local store, with the contracts on testnet:
 
 ### Open
 
-- The live site does not pay out by itself: its keeper is off until a second watcher runs.
+- The live site does not pay out by itself: its keeper is off until a second watcher runs. (Solved below.)
 - A wallet belongs to the browser that made it. Opening it in another browser is not supported.
 - The page cannot send the USDC in the wallet anywhere yet.
 - The fee payer has no daily limit of its own.
@@ -445,3 +445,20 @@ On a local store, with the contracts on testnet:
 ### Problem
 
 The first update of the live site could not create wallets, for about ten minutes. A production build gives pages and API routes their own copies of the Stellar library, and the shared fee payer mixed their objects. The development server does not show this. Fixed by passing text instead of parsed XDR. The same test now also passes on a local production build, payouts included (claims `99ccff22216085339a43be5803f366b12095a7272ae481180d42c814c109736c`, `88fa38ac5ba7b32cd1d343bd2c47e646c0d127f5ccc715b923ad56f8a1c3a437`, `1df29ab6f33245fcffa018f2471e07598d15b3d031674b174794ffce9fa37251`).
+
+## Automatic payouts on the live site, done Saturday 19 December 2026
+
+### Done
+
+- The live site runs a second watcher and the keeper. Both watchers are on the same server as the store, so **they are not independent**: whoever controls the server could sign a false price. The pool page, the README and `deploy/live/README.md` say so.
+- The watchers and the keeper share one private network and listen on `127.0.0.1` only.
+
+### Evidence
+
+- `node --env-file=.env scripts/wallet.ts https://drop-back.app`: a $6.00 notebook was bought and protected (`792631650b4ea616b1ea2e0c766c75734a906ae74661044c4499282ad43372fc`), and its price lowered. 82 seconds later, 1.20 tUSDC had arrived in the passkey wallet (`2e42ca209eb036f143682385db054e1145902daf351343fb8db7b634499a4d58`). The programs on the server did this alone; the laptop only acted as the shopper, with a **simulated** authenticator.
+- The keeper also paid two purchases made with a real passkey in the gate 2 test, whose price a visitor had lowered: `221d0a54113cfb987f6a5da2587d960a00221f527597c3d10f2148926a3c3229`, `f2c104d5a77e8fef44f4600a0c71326c6ff3918993e0ec320c71ebfcc7d1e742`.
+
+### Open
+
+- Three watchers held by three people on separate servers.
+- The keeper asks for the price of every active policy on the contract, including those of local test stores, and logs a 404 for each until they expire.

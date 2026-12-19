@@ -6,7 +6,8 @@
 //
 // On the store of `pnpm dev -p 3200` it also tries what can go wrong, then starts
 // three watchers and a keeper and waits for the payouts. On any other site it
-// makes one purchase only, because each uses up part of the day's payout limit.
+// makes one purchase only, because each uses up part of the day's payout limit,
+// and waits for that site's own watchers and keeper to pay it.
 import assert from "node:assert/strict";
 import { Client as Policy } from "@dropback/bindings/policy";
 import { Keypair, scValToNative } from "@stellar/stellar-sdk";
@@ -87,8 +88,29 @@ async function balanceOf(id: string): Promise<bigint> {
   return (await token.balance({ id })).result;
 }
 
-/** Lowers the price, and waits for the keeper to pay all three purchases. */
-async function expectPayouts(wallet: string) {
+/** Lowers the price, and waits for a keeper to pay every purchase. */
+async function expectPayouts(wallet: string, count: number) {
+  assert.equal(await balanceOf(wallet), 0n);
+  await chrome.open(`${SITE}/admin`);
+  await chrome.evaluate(
+    `document.querySelector('form[action*="/${PRODUCT}/"]').requestSubmit()`,
+  );
+  await chrome.until("document.body.innerText.includes('Price dropped')");
+  const dropped = Date.now();
+  if (isLocal) await startWatchersAndKeeper();
+  await chrome.open(`${SITE}/protections`);
+  await chrome.until(
+    `document.querySelector('main').innerText.split('1.20 tUSDC paid').length === ${count + 1}`,
+    180,
+  );
+  assert.equal(await balanceOf(wallet), 12_000_000n * BigInt(count));
+  const seconds = Math.round((Date.now() - dropped) / 1_000);
+  console.log(
+    `✓ 1.20 tUSDC for each purchase reached ${wallet} after ${seconds} s`,
+  );
+}
+
+async function startWatchersAndKeeper() {
   const keeper = Keypair.random();
   await server.fundAddress(keeper.publicKey());
   const services = new LocalServices();
@@ -97,26 +119,8 @@ async function expectPayouts(wallet: string) {
     deployment.contracts.attest.id,
     SITE,
   );
-  assert.equal(await balanceOf(wallet), 0n);
-  await chrome.open(`${SITE}/admin`);
-  await chrome.evaluate(
-    `document.querySelector('form[action*="/${PRODUCT}/"]').requestSubmit()`,
-  );
-  await chrome.until("document.body.innerText.includes('Price dropped')");
-  services.startKeeper(
-    "keeper",
-    keeper,
-    deployment.contracts.claim.id,
-    SITE,
-    watchers,
-  );
-  await chrome.open(`${SITE}/protections`);
-  await chrome.until(
-    "document.querySelector('main').innerText.split('1.20 tUSDC paid').length === 4",
-    150,
-  );
-  assert.equal(await balanceOf(wallet), 36_000_000n);
-  console.log(`✓ 3 payouts of 1.20 tUSDC arrived in the wallet ${wallet}`);
+  const { claim } = deployment.contracts;
+  services.startKeeper("keeper", keeper, claim.id, SITE, watchers);
 }
 
 let wallet = "";
@@ -148,7 +152,7 @@ if (isLocal) {
   await buy();
   await expectRefused("a fourth purchase", /3 purchases/);
 } else {
-  await expectProtected("a first purchase");
+  wallet = await ownerOf(await expectProtected("a first purchase"));
 }
 assert.equal(await chrome.passkeyCount(), 1);
 await chrome.open(`${SITE}/protections`);
@@ -156,5 +160,5 @@ const cards = "document.querySelectorAll('main section.card').length";
 const expected = isLocal ? 3 : 1;
 await chrome.until(`${cards} === ${expected}`);
 console.log(`✓ the dashboard shows ${expected} protected`);
-if (isLocal) await expectPayouts(wallet);
+await expectPayouts(wallet, expected);
 process.exit(0);

@@ -36,8 +36,7 @@ services:
     working_dir: /app/services/watcher
     command: node src/main.ts
     env_file: ../../../secrets/watcher.env
-    environment:
-      HOST: 0.0.0.0
+    environment: &watcher-settings
       STORE_URL: https://drop-back.app
       ATTEST_CONTRACT_ID: CCI5N46SOMVXINE3KNI2XZHKB7VFRFKQSGXC7IUKYNN63G4QTC4RNNPT
     mem_limit: 256m
@@ -46,9 +45,14 @@ services:
   watcher2:
     <<: *watcher
     env_file: ../../../secrets/watcher2.env
+    environment: { <<: *watcher-settings, PORT: 8081 }
+    network_mode: service:watcher
+  # The keeper accepts watchers without https only on its own machine, so these
+  # three share one network, which nothing outside them can reach.
   keeper:
     <<: *service
     depends_on: [watcher, watcher2]
+    network_mode: service:watcher
     working_dir: /app/services/keeper
     command: node src/main.ts
     env_file: ../../../secrets/keeper.env # KEEPER_SECRET and WATCHER_URLS
