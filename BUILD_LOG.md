@@ -134,3 +134,43 @@ Started early on the owner's instruction, while the day 1 accounts are being arr
 
 - `claim`, then the watcher service.
 - Gate 1 is still open: it needs the site live at `drop-back.app`. Gate 2 needs it too.
+
+## Day 4 contract work, done Saturday 19 December 2026
+
+### Done
+
+- `claim`, written tests first, using all four real contracts and Stellar's real token contract.
+- The complete set deployed to testnet with the demo settings. Earlier addresses in this log are superseded.
+- `pnpm e2e:testnet`: protect, two readings, claim, and a refused second claim.
+
+### Evidence
+
+- 70 contract tests pass: `pool` 19, `policy` 16, `attest` 17, `claim` 15, shared 3.
+- 13 deliberate faults were introduced one at a time in scratch copies. The tests caught all 13; the random test alone caught two of them.
+- `pool`: `CCASNRY3QO446IRPEPARSJ6GJ6ICLMD2FWYR7Z62P4XTOBY4QI4NYVNA`
+- `policy`: `CCCMTC22FOGEBKR22TUHQVELSW6YPLSWBH7EQLS5QTCSGZGKP5RFT7NG`
+- `attest`: `CCI5N46SOMVXINE3KNI2XZHKB7VFRFKQSGXC7IUKYNN63G4QTC4RNNPT`
+- `claim`: `CDIVD67XYSKWDRHO3SIYBW67ATBLD4J6CSA3ISSTFJ4HI3UZL3PF5WKK`
+- Payout: `c8d51323e3935b2558c125c5f6af07084b537e1617a969ca662163c95c1d62b8`. Horizon shows 25.0000000 tUSDC leaving the pool contract and credited to the shopper.
+- The claim was sent by a new account with no role in any contract.
+
+| Section 9 test | State |
+|---|---|
+| 1 to 16, 19, 20 | Pass |
+| 17, 18 (zkTLS) | Only if Gate 1 passes |
+
+### Problems
+
+- The random test first reached only 2 payouts in 960 steps, so it barely tested paying. Its choice of actions was changed, and it now fails unless payouts, expiries, full pools and refused claims each happen more than 10 times.
+
+### Day 4 "Done when": met for the contracts
+
+One command pays exactly 25 for a $120 to $95 drop. It is paid in tUSDC, not Circle USDC. The keeper, the other day 4 task, is not started.
+
+### Still simulated
+
+Prices and the receipt are signed by a script. One developer holds every key.
+
+### Next
+
+Watcher service, then keeper. Gates 1 and 2 are still waiting for `drop-back.app` to be online.

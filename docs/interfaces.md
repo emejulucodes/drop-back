@@ -2,7 +2,7 @@
 
 The team codes against this file. It matches `contracts/shared/src`; change both together. To be frozen on the night of day 2.
 
-**Status:** `pool`, `policy` and `attest` are implemented and tested. `claim` is a signature only.
+**Status:** all four contracts are implemented, tested and on testnet.
 
 ## Conventions
 
@@ -99,6 +99,10 @@ Constructor: `(policy: Address, attest: Address, pool: Address, min_gap_secs: u6
 - `second.observed_at >= first.observed_at + min_gap_secs`. Readings in the wrong order fail with `GapTooShort`.
 - `payout_cents = min(price_paid - max(first, second), cap_cents)`.
 - Order of effects: `policy.mark_paid`, then `pool.settle`.
+- `min_gap_secs` must be above 0; otherwise one reading could be used as both.
+- An unknown policy fails with 207 and an unknown reading with 310, the codes of the contracts that raise them.
+- A claim still works after `expires_at`, with readings from inside the period, until someone calls `policy.expire`.
+- An ordinary `G-` address needs a trustline for the token. Without one the payout fails, the policy stays active and the claim can be repeated.
 
 ## Signed messages
 
