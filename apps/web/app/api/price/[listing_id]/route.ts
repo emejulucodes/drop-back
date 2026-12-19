@@ -1,5 +1,5 @@
 import { isListingId, priceBody } from "@dropback/shared";
-import { currentPriceCents } from "../../../../lib/catalogue.ts";
+import { getStore } from "../../../../lib/server.ts";
 
 const HEADERS = {
   "Content-Type": "application/json",
@@ -17,7 +17,7 @@ export async function GET(
       headers: HEADERS,
     });
   }
-  const price = currentPriceCents(listing_id);
+  const price = await (await getStore()).price(listing_id);
   if (price === undefined) {
     return new Response('{"error":"listing_not_found"}', {
       status: 404,

@@ -1,0 +1,39 @@
+# Store
+
+The demo store, and later the dashboard. Products, checkout and delivery are simulated.
+
+| Address | Purpose |
+|---|---|
+| `/`, `/products/<id>`, `/checkout/<id>` | Browse and place an order. No payment is taken |
+| `/orders`, `/orders/<id>` | The visitor's own orders |
+| `/admin` | The visitor also plays the store and can lower a price |
+| `GET /api/price/<listing_id>` | The public price that watchers read |
+| `POST /api/orders` | Places an order (form field `product`) |
+| `POST /api/products/<id>/drop` | Lowers the visitor's own copy of a product |
+| `POST /api/orders/<id>/receipt` | Signs a receipt; the body is `{"owner":"<address>"}` |
+
+## Rules it keeps
+
+- A first purchase starts a session with private copies of every product, each with a unique listing ID. One visitor's price drop never affects another.
+- A receipt is signed only for the visitor's own order, with the price the store recorded. The caller chooses only who gets paid.
+- No receipt once the price is below the price paid, and at most 3 protected orders per session.
+
+## Run it
+
+```bash
+pnpm keys
+```
+
+```bash
+pnpm dev
+```
+
+| Setting | Meaning |
+|---|---|
+| `STORE_SIGNING_SECRET` | Signs receipts. The `policy` contract must know its public key |
+| `DATABASE_URL` | Postgres. Tables are created on first use. Without it, data is kept in memory and lost on restart; in production the store then refuses to run |
+| `SHOW_VIDEO_ITEM` | `1` shows the $120.00 item in production |
+| `POLICY_CONTRACT_ID` | Default: the one in `deploy/testnet.json` |
+| `ALLOW_MEMORY_STORE` | `1` allows a production build without a database, for local demos only |
+
+Set `TEST_DATABASE_URL` to run the storage tests against a Postgres server as well, as CI does.

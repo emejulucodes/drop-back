@@ -1,0 +1,168 @@
+import { randomBytes } from "node:crypto";
+import { type SigningDomain, signReceipt } from "@dropback/shared/signing";
+import type { Keypair } from "@stellar/stellar-sdk";
+import { type Product, SAMPLE_LISTING } from "./catalogue.ts";
+import type { Listing, Order, StoreRepository } from "./repository.ts";
+
+const PROTECTIONS_PER_SESSION = 3;
+const RECEIPT_LIFETIME_SECS = 600;
+const unixNow = () => Math.floor(Date.now() / 1_000);
+
+/** A product as one visitor sees it. */
+export interface Offer {
+  product: Product;
+  priceCents: number;
+}
+
+/** The receipt of AGENTS.md section 5.4, ready to send as JSON. */
+export interface SignedReceipt {
+  receipt: {
+    order_id: string;
+    owner: string;
+    listing_id: string;
+    price_paid_cents: number;
+    issued_at: number;
+    expires_at: number;
+  };
+  store_signature: string;
+}
+
+export type ReceiptRefusal =
+  "order_not_found" | "price_already_lower" | "protection_limit";
+
+export interface StoreOptions {
+  repository: StoreRepository;
+  products: Product[];
+  /** The key whose receipts the `policy` contract accepts. */
+  signer: Keypair;
+  domain: SigningDomain;
+}
+
+export class Store {
+  readonly #options: StoreOptions;
+
+  constructor(options: StoreOptions) {
+    this.#options = options;
+  }
+
+  async offers(sessionId?: string): Promise<Offer[]> {
+    const listings = await this.#listings(sessionId);
+    return this.#options.products.map((product) => ({
+      product,
+      priceCents:
+        findListing(listings, product)?.priceCents ?? product.priceCents,
+    }));
+  }
+
+  async offer(productId: string, sessionId?: string) {
+    const offers = await this.offers(sessionId);
+    return offers.find(({ product }) => product.id === productId);
+  }
+
+  /** The public price, which watchers read. */
+  async price(listingId: string): Promise<number | undefined> {
+    if (listingId === SAMPLE_LISTING.id) return SAMPLE_LISTING.priceCents;
+    return this.#options.repository.price(listingId);
+  }
+
+  /**
+   * SIMULATED checkout: no payment is taken. A first purchase starts the
+   * visitor's session with private copies of all products.
+   */
+  async buy(productId: string, sessionId?: string): Promise<Order | undefined> {
+    const { products, repository } = this.#options;
+    const product = products.find(({ id }) => id === productId);
+    if (!product) return undefined;
+    let session = sessionId;
+    let listings = await this.#listings(session);
+    if (!session || listings.length === 0) {
+      session = randomId();
+      listings = products.map(({ id, priceCents }) => ({
+        id: `${id}-${randomBytes(8).toString("hex")}`,
+        product: id,
+        priceCents,
+      }));
+      await repository.createSession(session, listings);
+    }
+    const listing = findListing(listings, product);
+    if (!listing) return undefined;
+    return repository.createOrder({
+      id: randomId(),
+      sessionId: session,
+      listingId: listing.id,
+      createdAt: unixNow(),
+    });
+  }
+
+  /** Returns false if the visitor has no such listing. */
+  async dropPrice(productId: string, sessionId?: string): Promise<boolean> {
+    const { products, repository } = this.#options;
+    const product = products.find(({ id }) => id === productId);
+    const listings = await this.#listings(sessionId);
+    const listing = product && findListing(listings, product);
+    if (!sessionId || !listing) return false;
+    await repository.dropPrice(sessionId, listing.id, product.lowPriceCents);
+    return true;
+  }
+
+  async order(orderId: string, sessionId?: string) {
+    if (!sessionId) return undefined;
+    return this.#options.repository.order(sessionId, orderId);
+  }
+
+  async orders(sessionId?: string): Promise<Order[]> {
+    return sessionId ? this.#options.repository.orders(sessionId) : [];
+  }
+
+  /** Signs what the shopper paid, so the contract need not trust the shopper. */
+  async receipt(
+    orderId: string,
+    owner: string,
+    sessionId?: string,
+  ): Promise<SignedReceipt | ReceiptRefusal> {
+    const { domain, repository, signer } = this.#options;
+    const order = await this.order(orderId, sessionId);
+    if (!order) return "order_not_found";
+    const price = await repository.price(order.listingId);
+    if (price === undefined || price < order.pricePaidCents) {
+      return "price_already_lower";
+    }
+    const allowed = await repository.allowReceipt(
+      order.sessionId,
+      order.id,
+      PROTECTIONS_PER_SESSION,
+    );
+    if (!allowed) return "protection_limit";
+
+    const issuedAt = unixNow();
+    const expiresAt = issuedAt + RECEIPT_LIFETIME_SECS;
+    const signature = signReceipt(signer, domain, {
+      orderId: Uint8Array.from(Buffer.from(order.id, "hex")),
+      owner,
+      listingId: order.listingId,
+      pricePaidCents: BigInt(order.pricePaidCents),
+      issuedAt: BigInt(issuedAt),
+      expiresAt: BigInt(expiresAt),
+    });
+    return {
+      receipt: {
+        order_id: order.id,
+        owner,
+        listing_id: order.listingId,
+        price_paid_cents: order.pricePaidCents,
+        issued_at: issuedAt,
+        expires_at: expiresAt,
+      },
+      store_signature: Buffer.from(signature).toString("hex"),
+    };
+  }
+
+  async #listings(sessionId?: string): Promise<Listing[]> {
+    return sessionId ? this.#options.repository.listings(sessionId) : [];
+  }
+}
+
+const randomId = () => randomBytes(32).toString("hex");
+
+const findListing = (listings: Listing[], product: Product) =>
+  listings.find((listing) => listing.product === product.id);

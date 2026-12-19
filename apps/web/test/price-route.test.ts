@@ -1,6 +1,9 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
+import { Keypair } from "@stellar/stellar-sdk";
 import { GET } from "../app/api/price/[listing_id]/route.ts";
+
+process.env.STORE_SIGNING_SECRET = Keypair.random().secret();
 
 const get = (listing_id: string) =>
   GET(new Request("http://localhost/"), {
