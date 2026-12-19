@@ -608,6 +608,11 @@ dependencies = [
 name = "dropback-claim"
 version = "0.1.0"
 dependencies = [
+ "dropback-attest",
+ "dropback-policy",
+ "dropback-pool",
+ "dropback-shared",
+ "ed25519-dalek",
  "soroban-sdk",
 ]
 
