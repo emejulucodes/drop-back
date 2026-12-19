@@ -17,7 +17,8 @@
     "keys": "pnpm --filter @dropback/scripts keys",
     "bindings": "pnpm --filter @dropback/scripts bindings && pnpm --filter @dropback/bindings prepare",
     "deploy:testnet": "pnpm --filter @dropback/scripts deploy:testnet",
-    "policy:testnet": "pnpm --filter @dropback/scripts policy:testnet"
+    "policy:testnet": "pnpm --filter @dropback/scripts policy:testnet",
+    "reading:testnet": "pnpm --filter @dropback/scripts reading:testnet"
   },
   "devDependencies": {
     "@biomejs/biome": "2.6.11",

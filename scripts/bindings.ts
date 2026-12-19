@@ -17,7 +17,7 @@ const generator = join(
   "scripts/node_modules/@stellar/stellar-sdk/bin/stellar-js",
 );
 
-for (const name of ["pool", "policy"]) {
+for (const name of ["pool", "policy", "attest"]) {
   const work = mkdtempSync(join(tmpdir(), "dropback-bindings-"));
   execFileSync(process.execPath, [
     generator,

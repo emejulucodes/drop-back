@@ -4,7 +4,14 @@ import { chmodSync, existsSync, readFileSync, writeFileSync } from "node:fs";
 import { Keypair } from "@stellar/stellar-sdk";
 
 const ENV = new URL("../.env", import.meta.url);
-const NAMES = ["ADMIN_SECRET", "TOKEN_ISSUER_SECRET", "STORE_SIGNING_SECRET"];
+const NAMES = [
+  "ADMIN_SECRET",
+  "TOKEN_ISSUER_SECRET",
+  "STORE_SIGNING_SECRET",
+  "WATCHER_1_SECRET",
+  "WATCHER_2_SECRET",
+  "WATCHER_3_SECRET",
+];
 
 let text = existsSync(ENV) ? readFileSync(ENV, "utf8") : "";
 for (const name of NAMES) {

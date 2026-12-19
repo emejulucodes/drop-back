@@ -1,10 +1,11 @@
-// Deploys pool and policy to testnet, wires them and funds the pool.
+// Deploys attest, pool and policy to testnet, wires them and funds the pool.
 //
 // SIMULATED: the token is tUSDC, our own test asset, not Circle's USDC.
 // PLACEHOLDER: `claim` is an empty contract until day 4. `wire` can be called
 // only once, so the finished `claim` needs a new deployment of the whole set.
 import { createHash, randomBytes } from "node:crypto";
 import { readFileSync } from "node:fs";
+import { Client as Attest, Method } from "@dropback/bindings/attest";
 import { Client as Policy } from "@dropback/bindings/policy";
 import { Client as Pool } from "@dropback/bindings/pool";
 import { Address, Asset, type Keypair, Operation } from "@stellar/stellar-sdk";
@@ -50,6 +51,7 @@ async function upload(name: string, payer: Keypair): Promise<string> {
 const admin = keyFromEnv("ADMIN_SECRET");
 const issuer = keyFromEnv("TOKEN_ISSUER_SECRET");
 const store = keyFromEnv("STORE_SIGNING_SECRET");
+const watchers = [1, 2, 3].map((n) => keyFromEnv(`WATCHER_${n}_SECRET`));
 const options = clientOptions(admin);
 
 await ensureFunded(admin.publicKey());
@@ -83,9 +85,22 @@ try {
   console.log(`token contract already deployed: ${token}`);
 }
 
+const attestWasm = await upload("attest", admin);
 const poolWasm = await upload("pool", admin);
 const policyWasm = await upload("policy", admin);
 const claimWasm = await upload("claim", admin);
+
+const attestDeploy = await Attest.deploy<Attest>(
+  {
+    watchers: watchers.map((key) => key.rawPublicKey()),
+    methods: [Method.Watchers],
+    max_reading_age_secs: BigInt(DEMO_CONFIG.max_reading_age_secs),
+    max_future_skew_secs: BigInt(DEMO_CONFIG.max_future_skew_secs),
+  },
+  { ...options, wasmHash: attestWasm, format: "hex" },
+);
+const attest = attestDeploy.result;
+record("deploy_attest", await send(attestDeploy));
 
 const poolDeploy = await Pool.deploy<Pool>(
   {
@@ -143,11 +158,14 @@ record(
 
 writeDeployment({
   network: "testnet",
-  note: "Partial deployment: claim is an empty placeholder and attest is not deployed. The token is tUSDC, a test asset, not Circle USDC.",
+  note: "Partial deployment: claim is an empty placeholder. All three watcher keys are held by one developer. The token is tUSDC, a test asset, not Circle USDC.",
   deployed_at: new Date().toISOString(),
   token: { label: "tUSDC", issuer: issuer.publicKey(), contract: token },
   store_public_key: store.publicKey(),
+  watcher_public_keys: watchers.map((key) => key.publicKey()),
+  enabled_methods: ["Watchers"],
   contracts: {
+    attest: { id: attest.options.contractId, wasm_hash: attestWasm },
     pool: { id: pool.options.contractId, wasm_hash: poolWasm },
     policy: { id: policyId, wasm_hash: policyWasm },
     claim_placeholder: { id: claim, wasm_hash: claimWasm },

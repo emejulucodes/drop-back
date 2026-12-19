@@ -1,24 +1,36 @@
 {
   "network": "testnet",
-  "note": "Partial deployment: claim is an empty placeholder and attest is not deployed. The token is tUSDC, a test asset, not Circle USDC.",
-  "deployed_at": "2026-12-19T13:48:43.268Z",
+  "note": "Partial deployment: claim is an empty placeholder. All three watcher keys are held by one developer. The token is tUSDC, a test asset, not Circle USDC.",
+  "deployed_at": "2026-12-19T14:07:57.264Z",
   "token": {
     "label": "tUSDC",
     "issuer": "GAWDBVU3V6OVOLHFERE4QMGEB563VDFBNQV6CHEKR3LLHC5ZATFFLKEE",
     "contract": "CAA76TVVXJETBGI43UUGGNEEBJNUJAEAZOI33SNMGDWBB6S44NCUUWG6"
   },
   "store_public_key": "GCMMO7XBJB5V37DHP22V23B24NBX22CWPRNZZRCGR4F6LUACR42K6R35",
+  "watcher_public_keys": [
+    "GCE6GKXHJ2GPXTIMYHOXLXUDJJLWO4CNTIJY27TVJL46IWFJTO4XBDG2",
+    "GD34R7IMKAQF7BLCIM5CYMN4DEMTQBHG6WWH7SP73XFUSU36D2MTDX5R",
+    "GDZEUBXJFPY57I44RF7EH5CI6UE5IL74S445O3XVFWTGDFY6DSPZV3FZ"
+  ],
+  "enabled_methods": [
+    "Watchers"
+  ],
   "contracts": {
+    "attest": {
+      "id": "CBNNYL7KTZRAFNIVIDTYU5GX6PRRPW6OWZRWN2TG54UCDBYSA4TJ4JF7",
+      "wasm_hash": "971f11d213961869376b6038f6e339b77b180b53c85e3e6384d64d34f2dedbbd"
+    },
     "pool": {
-      "id": "CB42SOVFG7VAY2T23ZL3YB5KPRTMJ32DCLOMNAWZZWBTMG5AQTVUX42W",
+      "id": "CDVYJ3ROJH7V22YJF3O5JISGPO6CSPGJPARPP6GAFKT57NP3P74BZWXR",
       "wasm_hash": "464973d79700e32030b53d1aab6d4999f81a226cdf2fd50d7bfd1009044b1691"
     },
     "policy": {
-      "id": "CD43FEONIXDRHUM2A3AKPBTXJKR7BMEHS7YPIXLL5PNATVSZF36M2UDV",
-      "wasm_hash": "6b92d022d4d6a94cf0d0866d7a09ac3680f37c975adeb38de24b12edb202945a"
+      "id": "CC6PHXGSVZ6GBKMHGLPKDJKSAQ63723VJMCZYAP22DM7TXVRFD7MDIBK",
+      "wasm_hash": "f3a1c244a7ca0797d02f4de3ecf07f8221d3ae37e84726bdfeb56ef57c462822"
     },
     "claim_placeholder": {
-      "id": "CD6ONBYVKTLGRAYIAP2OURMT352UVDWKL5V2B26MLX6JUG6XZONVR2OU",
+      "id": "CDASP4X2BIQTOBQRJFWF63A7D3EBC56MTP7I6R4MJ7UGHQOKUS3TWRWF",
       "wasm_hash": "515b18145a9f5f08d3ccb9192c552275820cf4f1cf7ccd1999da07dde421de64"
     }
   },
@@ -26,16 +38,23 @@
     "window_secs": 2592000,
     "claim_grace_secs": 120,
     "cap_bps": 2500,
-    "max_exposure_bps": 8000
+    "max_exposure_bps": 8000,
+    "max_reading_age_secs": 900,
+    "max_future_skew_secs": 60
   },
   "transactions": {
-    "mint_tusdc": "2bc109a2b1768619134608ab21c539b604e0caf3ce1a2d44828fb4cf156a015f",
-    "deploy_pool": "bdb429339b0b68dbb27252f6dfda6449420a94d713aeb47b41bd54acc2269c1f",
-    "deploy_policy": "d47547aea587f7b19b1534c63792ae18ce2078b1671eb474846ade55a32a3b92",
-    "deploy_claim_placeholder": "0b0d35f6c27a7c7b2c4aa1bcdf4e29b66d34519412699afb02e9c2f7b124ae6c",
-    "wire_pool": "463bc6dadcee0a45d5c85dade1835ed9ecc2799c56b2296edec9e15e98720c0b",
-    "wire_policy": "e7cdc0b9e72379efa9b3fe098c946b59208e302eb9d619c0ec2656776424cc05",
-    "fund_pool": "f4a39653db95dd81ee332aef422c923709a19d466b81887396a4c96546daa49a",
-    "sample_create_policy": "8e77bb1cc86a7275dfa5ed8c49d0df7f897ef41561b0b26b3b33d1e407f2ce40"
+    "mint_tusdc": "3c7de7f1a16cba3cfc665339d8fba1085c9c1649d3c960d5aa5d6202d97eb81f",
+    "upload_attest": "5c3af92f9c4c7f75e251509562835b09dea12296b2dab4747527f8a98c056e28",
+    "upload_policy": "550b171da57ae5df65e490c73d355bde6a7ea25d3800225bc1fc55e5c048cb39",
+    "deploy_attest": "0cc93b3a9a2cf23eeb8b54d1761edb1de5f338307280eb66e59d5b50a90a6ddf",
+    "deploy_pool": "05155ceeeca21dc8469ad43db8da13328b55b2ef482bcfcdee75f89914ff49af",
+    "deploy_policy": "0dc086f3ccb92815d0a04b4831b04897fc499a131a3d6d4ca13c734dad91d250",
+    "deploy_claim_placeholder": "ac2578a425043caec3dfb0788b7618e62711e51d9bbbb982875a56dd08abe007",
+    "wire_pool": "e9c7123935c8c216284ea32b07541fc6e629694893b1de38deb62342d7b19956",
+    "wire_policy": "3e3efeb2bee4f9fd2388b1c6cf8d9c02a22b2cabac2c7912cc627a26a7f71271",
+    "fund_pool": "c60ce617444e4e907e1e1ae9f465846dcba401dc0e3344e9a82c8e5c4e638f1f",
+    "sample_create_policy": "3d04f379def5710ad7ba185c9a7c10d6762df96b1735316e988aaf208e688456",
+    "sample_forged_reading_failed": "7beb658e97f7dfb95abcb4b24458b01a7de7ea60ed6f15e1f1e7d4fc6cc28814",
+    "sample_genuine_reading": "7343f4805ae4776bed59e8823290c0815a26b99cdf6bb2cf0944fa297cd2c09b"
   }
 }
