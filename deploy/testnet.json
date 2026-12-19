@@ -1,7 +1,7 @@
 {
   "network": "testnet",
-  "note": "Partial deployment: claim is an empty placeholder. All three watcher keys are held by one developer. The token is tUSDC, a test asset, not Circle USDC.",
-  "deployed_at": "2026-12-19T14:07:57.264Z",
+  "note": "Development deployment. All three watcher keys are held by one developer. The token is tUSDC, a test asset, not Circle USDC.",
+  "deployed_at": "2026-12-19T14:15:21.667Z",
   "token": {
     "label": "tUSDC",
     "issuer": "GAWDBVU3V6OVOLHFERE4QMGEB563VDFBNQV6CHEKR3LLHC5ZATFFLKEE",
@@ -18,24 +18,25 @@
   ],
   "contracts": {
     "attest": {
-      "id": "CBNNYL7KTZRAFNIVIDTYU5GX6PRRPW6OWZRWN2TG54UCDBYSA4TJ4JF7",
+      "id": "CCI5N46SOMVXINE3KNI2XZHKB7VFRFKQSGXC7IUKYNN63G4QTC4RNNPT",
       "wasm_hash": "971f11d213961869376b6038f6e339b77b180b53c85e3e6384d64d34f2dedbbd"
     },
     "pool": {
-      "id": "CDVYJ3ROJH7V22YJF3O5JISGPO6CSPGJPARPP6GAFKT57NP3P74BZWXR",
+      "id": "CCASNRY3QO446IRPEPARSJ6GJ6ICLMD2FWYR7Z62P4XTOBY4QI4NYVNA",
       "wasm_hash": "464973d79700e32030b53d1aab6d4999f81a226cdf2fd50d7bfd1009044b1691"
     },
     "policy": {
-      "id": "CC6PHXGSVZ6GBKMHGLPKDJKSAQ63723VJMCZYAP22DM7TXVRFD7MDIBK",
+      "id": "CCCMTC22FOGEBKR22TUHQVELSW6YPLSWBH7EQLS5QTCSGZGKP5RFT7NG",
       "wasm_hash": "f3a1c244a7ca0797d02f4de3ecf07f8221d3ae37e84726bdfeb56ef57c462822"
     },
-    "claim_placeholder": {
-      "id": "CDASP4X2BIQTOBQRJFWF63A7D3EBC56MTP7I6R4MJ7UGHQOKUS3TWRWF",
-      "wasm_hash": "515b18145a9f5f08d3ccb9192c552275820cf4f1cf7ccd1999da07dde421de64"
+    "claim": {
+      "id": "CDIVD67XYSKWDRHO3SIYBW67ATBLD4J6CSA3ISSTFJ4HI3UZL3PF5WKK",
+      "wasm_hash": "abb08483970b8f779f5beb9421b2f247fecc1ebc59d8f30f35ca07bfa6b6c38a"
     }
   },
   "config": {
     "window_secs": 2592000,
+    "min_gap_secs": 60,
     "claim_grace_secs": 120,
     "cap_bps": 2500,
     "max_exposure_bps": 8000,
@@ -43,18 +44,20 @@
     "max_future_skew_secs": 60
   },
   "transactions": {
-    "mint_tusdc": "3c7de7f1a16cba3cfc665339d8fba1085c9c1649d3c960d5aa5d6202d97eb81f",
-    "upload_attest": "5c3af92f9c4c7f75e251509562835b09dea12296b2dab4747527f8a98c056e28",
-    "upload_policy": "550b171da57ae5df65e490c73d355bde6a7ea25d3800225bc1fc55e5c048cb39",
-    "deploy_attest": "0cc93b3a9a2cf23eeb8b54d1761edb1de5f338307280eb66e59d5b50a90a6ddf",
-    "deploy_pool": "05155ceeeca21dc8469ad43db8da13328b55b2ef482bcfcdee75f89914ff49af",
-    "deploy_policy": "0dc086f3ccb92815d0a04b4831b04897fc499a131a3d6d4ca13c734dad91d250",
-    "deploy_claim_placeholder": "ac2578a425043caec3dfb0788b7618e62711e51d9bbbb982875a56dd08abe007",
-    "wire_pool": "e9c7123935c8c216284ea32b07541fc6e629694893b1de38deb62342d7b19956",
-    "wire_policy": "3e3efeb2bee4f9fd2388b1c6cf8d9c02a22b2cabac2c7912cc627a26a7f71271",
-    "fund_pool": "c60ce617444e4e907e1e1ae9f465846dcba401dc0e3344e9a82c8e5c4e638f1f",
-    "sample_create_policy": "3d04f379def5710ad7ba185c9a7c10d6762df96b1735316e988aaf208e688456",
-    "sample_forged_reading_failed": "7beb658e97f7dfb95abcb4b24458b01a7de7ea60ed6f15e1f1e7d4fc6cc28814",
-    "sample_genuine_reading": "7343f4805ae4776bed59e8823290c0815a26b99cdf6bb2cf0944fa297cd2c09b"
+    "mint_tusdc": "2a07af36ba02e340afedbfcc67ff1654c0f62689c473edd0f1a1d2c0278f512a",
+    "upload_claim": "04a3121b50672a6141d580aa20da6c1daf5a6ae89b80bd0dd5d9ddcf07809cdb",
+    "deploy_attest": "2a2b73971b41afb5afe1237d4268b5041197127ef146900beddb3772b2e6d694",
+    "deploy_pool": "47c53d57d49c88a51c23b5f97484500512358622a7936ef5851937e4eb0e582e",
+    "deploy_policy": "c7b91734f882074dca91580b0ba83f6cfde2a612eec227823d84de365329b836",
+    "deploy_claim": "04b270b44d09e9be1d2a701a0670064b09e02781947b44c00491cb72c2464778",
+    "wire_pool": "6c5754244f2e1bd6efb981c1558aeaac9948c08e63a5466cfc156631b6afe72a",
+    "wire_policy": "5bed783dd36b7b98beebe80e7c50b38ddd4b1b35fd7e5adf2ecdb992d83d292f",
+    "fund_pool": "d0486d920a93e318f55a57db9c108b2e55d7e7533acbefe5c44ea04b562daada",
+    "sample_create_policy": "131747fd4274e40957ff07f760e220193dba5df8c53d7e989a57f683cada0ba6",
+    "sample_first_reading": "e8b3defb592b1e73a8c9cfbcec50064ee965bd49b93901ad0355dfb30e8034af",
+    "sample_second_reading": "c08044f2698a52bb9f9094bdc5eea7f18cf051f4456f5c212f5a90d49d2590aa",
+    "sample_claim_payout": "c8d51323e3935b2558c125c5f6af07084b537e1617a969ca662163c95c1d62b8",
+    "sample_forged_reading_failed": "27a3922e44d85f3676999ecf947e2bcf029365db1ea8cec934bc4ed6fac60030",
+    "sample_genuine_reading": "7dd8f2a78fcce8465274b1b45d4ded439ac7af630109bb7aa75aa2fe065bc651"
   }
 }

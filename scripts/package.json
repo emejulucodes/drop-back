@@ -8,8 +8,8 @@
     "keys": "node keys.ts",
     "bindings": "node bindings.ts",
     "deploy:testnet": "node --env-file=../.env deploy.ts",
-    "policy:testnet": "node --env-file=../.env create-policy.ts",
-    "reading:testnet": "node --env-file=../.env submit-reading.ts"
+    "reading:testnet": "node --env-file=../.env submit-reading.ts",
+    "e2e:testnet": "node --env-file=../.env e2e.ts"
   },
   "dependencies": {
     "@dropback/bindings": "workspace:*",

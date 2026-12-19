@@ -2,9 +2,10 @@ import { readFileSync, writeFileSync } from "node:fs";
 
 const FILE = new URL("../../deploy/testnet.json", import.meta.url);
 
-/** The demo column of AGENTS.md section 5.2, for the contracts built so far. */
+/** The demo column of AGENTS.md section 5.2. */
 export const DEMO_CONFIG = {
   window_secs: 2_592_000,
+  min_gap_secs: 60,
   claim_grace_secs: 120,
   cap_bps: 2_500,
   max_exposure_bps: 8_000,
