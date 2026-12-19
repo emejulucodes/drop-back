@@ -1,0 +1,56 @@
+# The live site on one server. See README.md in this folder.
+name: dropback
+x-service: &service
+  image: dropback
+  init: true
+  restart: unless-stopped
+  cap_drop: [ALL]
+  security_opt: [no-new-privileges:true]
+  logging:
+    options: { max-size: 10m, max-file: "3" }
+services:
+  db:
+    image: postgres:18
+    restart: unless-stopped
+    env_file: ../../../secrets/db.env
+    volumes: [db:/var/lib/postgresql]
+    mem_limit: 512m
+    healthcheck:
+      test: pg_isready -U postgres
+      interval: 5s
+      retries: 12
+    logging:
+      options: { max-size: 10m, max-file: "3" }
+  store:
+    <<: *service
+    build: { context: ../.., dockerfile: deploy/live/Dockerfile }
+    working_dir: /app/apps/web
+    command: node node_modules/next/dist/bin/next start -H 0.0.0.0 -p 3000
+    env_file: ../../../secrets/store.env
+    ports: ["127.0.0.1:3300:3000"] # only nginx on this server can reach it
+    depends_on:
+      db: { condition: service_healthy }
+    mem_limit: 768m
+  watcher:
+    <<: *service
+    working_dir: /app/services/watcher
+    command: node src/main.ts
+    env_file: ../../../secrets/watcher.env
+    environment:
+      HOST: 0.0.0.0
+      STORE_URL: https://drop-back.app
+      ATTEST_CONTRACT_ID: CCI5N46SOMVXINE3KNI2XZHKB7VFRFKQSGXC7IUKYNN63G4QTC4RNNPT
+    mem_limit: 256m
+  # Needs at least two watchers, so it starts only with `--profile keeper`.
+  keeper:
+    <<: *service
+    profiles: [keeper]
+    working_dir: /app/services/keeper
+    command: node src/main.ts
+    env_file: ../../../secrets/keeper.env # KEEPER_SECRET and WATCHER_URLS
+    environment:
+      STORE_URL: https://drop-back.app
+      CLAIM_CONTRACT_ID: CDIVD67XYSKWDRHO3SIYBW67ATBLD4J6CSA3ISSTFJ4HI3UZL3PF5WKK
+    mem_limit: 256m
+volumes:
+  db:

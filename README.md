@@ -2,7 +2,7 @@
 
 DropBack pays shoppers the difference in USDC when a price falls after they buy. The price drop must be proven to a smart contract on Stellar testnet.
 
-**Status: in development. All four contracts are on testnet and the keeper has paid out there by itself after a price drop. The store, watchers and keeper run on one computer so far. The dashboard works; the wallet and the live site are not built yet.** See [BUILD_LOG.md](BUILD_LOG.md) for evidence.
+**Status: in development. All four contracts are on testnet and the keeper has paid out there by itself after a price drop. The store and dashboard are live at [drop-back.app](https://drop-back.app), but purchases cannot be protected there yet: the wallet is not built.** See [BUILD_LOG.md](BUILD_LOG.md) for evidence.
 
 ## See it work
 
@@ -67,6 +67,7 @@ To make your own deployment: `pnpm keys`, `pnpm deploy:testnet`, `pnpm e2e:testn
 
 - [AGENTS.md](AGENTS.md): specification
 - [BUILD_PLAN_AND_PROMPTS.md](BUILD_PLAN_AND_PROMPTS.md): daily plan
+- [deploy/live/README.md](deploy/live/README.md): how the live site is hosted
 - [docs/interfaces.md](docs/interfaces.md): contract functions, errors, events and signed messages
 
 ## What is simulated

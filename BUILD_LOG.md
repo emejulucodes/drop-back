@@ -334,3 +334,27 @@ Hosting and the two gates once the VPS is ready; until then, the dashboard.
 ### Next
 
 Put the store on `https://drop-back.app`, then Gates 1 and 2.
+
+## Live site, done Saturday 19 December 2026
+
+### Done
+
+- `https://drop-back.app` serves the store and dashboard from the VPS, with Postgres 18 and one watcher, each in its own container. See `deploy/live/README.md`.
+- Request limits per address in nginx, with a strict one for receipts.
+
+### Evidence
+
+- A full run through the public site: an $8.00 mug was bought, protected (`ca94f83bb36d68e9481a8f2e533e96370b77e4233cf11e5f3daabbf1e0d1a5e3`), dropped to $6.40 and paid 1.60 tUSDC (`f666cddb7096a4777020b6d4b034b6d154927f2483cbbe134ef422222db9503d`). One watcher ran on the VPS and one on a laptop. A script acted as the wallet, and the keeper ran on the laptop.
+- The store was restarted between purchase and payout. The order survived.
+- Valid certificate until 19 March 2027, with automatic renewal. HTTP redirects to HTTPS. Ports 3300, 5432 and 8080 are closed from outside.
+- The $120.00 item is hidden and cannot be bought. The eleventh receipt request in a row was the last one allowed; later ones got 429.
+- The server's 16 other sites gave the same answers before and after.
+
+### Open
+
+- Payouts are not automatic on the live site. The keeper needs a second watcher, and the product needs three, held by three people on separate hosts.
+- The database has no backup.
+
+### Next
+
+Gate 1 (zkTLS) and gate 2 (passkeys) on the real domain.
