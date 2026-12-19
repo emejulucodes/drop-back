@@ -1,18 +1,13 @@
-// Sends one forged and one genuine reading to testnet, and records both.
+// Starts the demo store and three watchers, has them read and sign the store's
+// price, then sends one forged and one genuine reading to testnet.
 //
-// SIMULATED: the watcher service does not exist yet, so this script signs a
-// made-up $95.00 price with the development watcher keys. It tests what the
-// contract accepts, not whether a price is real.
+// DEVELOPMENT: all three watchers run on this computer. On the live site, three
+// people run them on separate hosts.
 import assert from "node:assert/strict";
 import { Client as Attest } from "@dropback/bindings/attest";
-import { signReading } from "@dropback/shared/signing";
-import {
-  type Keypair,
-  Operation,
-  rpc,
-  TransactionBuilder,
-} from "@stellar/stellar-sdk";
+import { Operation, rpc, TransactionBuilder } from "@stellar/stellar-sdk";
 import { readDeployment, writeDeployment } from "./lib/deployment.ts";
+import { observe, type SignedPrice, startLocalServices } from "./lib/local.ts";
 import {
   clientOptions,
   explorer,
@@ -22,7 +17,7 @@ import {
   server,
 } from "./lib/network.ts";
 
-const GENUINE_CENTS = 9_500n;
+const LISTING = "kb-7f3a";
 const FORGED_CENTS = 100n;
 
 const deployment = readDeployment();
@@ -31,25 +26,32 @@ assert(contractId, "run pnpm deploy:testnet first");
 const payer = keyFromEnv("ADMIN_SECRET");
 const attest = new Attest({ ...clientOptions(payer), contractId });
 
-const message = {
-  listingId: "kb-7f3a",
-  priceCents: GENUINE_CENTS,
-  observedAt: BigInt(Math.floor(Date.now() / 1000)),
-};
-const domain = { networkPassphrase: PASSPHRASE, contractId };
-const signedBy = (watcher: Keypair) => ({
-  public_key: watcher.rawPublicKey(),
-  signature: signReading(watcher, domain, message),
-});
-const submission = (price_cents: bigint, watchers: Keypair[]) => ({
-  listing_id: message.listingId,
+const services = await startLocalServices(
+  [1, 2, 3].map((n) => keyFromEnv(`WATCHER_${n}_SECRET`)),
+  contractId,
+);
+const observedAt = Math.floor(Date.now() / 1000);
+const [first, second, third] = (await Promise.all(
+  services.watcherUrls.map((url) => observe(url, LISTING, observedAt)),
+)) as [SignedPrice, SignedPrice, SignedPrice];
+services.stop();
+assert.equal(second.price_cents, first.price_cents);
+assert.equal(third.price_cents, first.price_cents);
+
+const genuineCents = BigInt(first.price_cents);
+const dollars = (cents: bigint) => `$${(Number(cents) / 100).toFixed(2)}`;
+console.log(`three watchers each read ${dollars(genuineCents)} from the store`);
+
+const bytes = (hex: string) => Buffer.from(hex, "hex");
+const submission = (price_cents: bigint, signed: SignedPrice[]) => ({
+  listing_id: LISTING,
   price_cents,
-  observed_at: message.observedAt,
-  signatures: watchers.map(signedBy),
+  observed_at: BigInt(observedAt),
+  signatures: signed.map(({ public_key, signature }) => ({
+    public_key: bytes(public_key),
+    signature: bytes(signature),
+  })),
 });
-const [first, second, third] = [1, 2, 3].map((n) =>
-  keyFromEnv(`WATCHER_${n}_SECRET`),
-) as [Keypair, Keypair, Keypair];
 
 /**
  * Puts a forged reading on the ledger as a failed transaction. Wallets refuse
@@ -58,7 +60,7 @@ const [first, second, third] = [1, 2, 3].map((n) =>
  */
 async function sendForged(): Promise<string> {
   const genuine = await attest.submit_watcher_reading(
-    submission(GENUINE_CENTS, [first, second]),
+    submission(genuineCents, [first, second]),
   );
   const simulation = genuine.simulation;
   assert(simulation && rpc.Api.isSimulationSuccess(simulation));
@@ -90,9 +92,10 @@ async function sendForged(): Promise<string> {
   return hash;
 }
 
-const before = (await attest.readings_for({ listing_id: message.listingId }))
-  .result.length;
+const before = (await attest.readings_for({ listing_id: LISTING })).result
+  .length;
 
+// The watchers' real signatures, with the price changed afterwards.
 await assert.rejects(
   async () =>
     (
@@ -103,32 +106,33 @@ await assert.rejects(
   /Error\(Crypto, InvalidInput\)/,
 );
 const forgedHash = await sendForged();
-console.log(`forged $1.00 reading: FAILED ${explorer("tx", forgedHash)}`);
+console.log(
+  `forged ${dollars(FORGED_CENTS)} reading: FAILED ${explorer("tx", forgedHash)}`,
+);
 
 const call = await attest.submit_watcher_reading(
-  submission(GENUINE_CENTS, [first, second]),
+  submission(genuineCents, [first, second]),
 );
 const id = call.result.unwrap();
 const genuineHash = await send(call);
 console.log(
-  `genuine $95.00 reading ${id}: accepted ${explorer("tx", genuineHash)}`,
+  `genuine ${dollars(genuineCents)} reading ${id}: accepted ${explorer("tx", genuineHash)}`,
 );
 
 // The same observation signed by a different pair must not count again. The
 // client returns typed contract errors instead of throwing them.
 const reuse = await attest.submit_watcher_reading(
-  submission(GENUINE_CENTS, [first, third]),
+  submission(genuineCents, [first, third]),
 );
 assert(reuse.result.isErr(), "a reused observation must be refused");
 assert(reuse.simulation && rpc.Api.isSimulationError(reuse.simulation));
 assert.match(reuse.simulation.error, /Error\(Contract, #306\)/);
 console.log("same observation, different watchers: rejected as already used");
 
-const readings = (await attest.readings_for({ listing_id: message.listingId }))
-  .result;
-assert.equal(readings.length, before + 1);
+const readings = (await attest.readings_for({ listing_id: LISTING })).result;
+assert.equal(readings.length, Math.min(before + 1, 20));
 assert.equal(readings[0]?.id, id);
-assert.equal(readings[0]?.price_cents, GENUINE_CENTS);
+assert.equal(readings[0]?.price_cents, genuineCents);
 
 deployment.transactions.sample_forged_reading_failed = forgedHash;
 deployment.transactions.sample_genuine_reading = genuineHash;

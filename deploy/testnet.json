@@ -57,7 +57,7 @@
     "sample_first_reading": "e8b3defb592b1e73a8c9cfbcec50064ee965bd49b93901ad0355dfb30e8034af",
     "sample_second_reading": "c08044f2698a52bb9f9094bdc5eea7f18cf051f4456f5c212f5a90d49d2590aa",
     "sample_claim_payout": "c8d51323e3935b2558c125c5f6af07084b537e1617a969ca662163c95c1d62b8",
-    "sample_forged_reading_failed": "27a3922e44d85f3676999ecf947e2bcf029365db1ea8cec934bc4ed6fac60030",
-    "sample_genuine_reading": "7dd8f2a78fcce8465274b1b45d4ded439ac7af630109bb7aa75aa2fe065bc651"
+    "sample_forged_reading_failed": "8de568c428263bf41a31c286adc351fbadf11b039e71df755d0ea18d68b8ee4d",
+    "sample_genuine_reading": "a10d3bab3615396ece13b8199fa87173c86f25251984318360cdd51e441db4c4"
   }
 }
