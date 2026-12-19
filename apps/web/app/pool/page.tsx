@@ -6,7 +6,7 @@ import { ExplorerLink } from "../explorer-link.tsx";
 const percent = (bps: number) => `${(bps / 100).toFixed(2)}%`;
 const PROOFS: Record<string, string> = {
   Watchers:
-    "Two of three independent keys must agree on the price. Each watcher reads the store's public price itself and signs what it saw.",
+    "Two of three keys must agree on the price. Each watcher reads the store's public price itself and signs what it saw. In this demo, our team runs the watchers on the same computer as the store, so they are not independent yet. The product needs three operators on separate servers.",
   ZkTls:
     "zkTLS proves what the store's server returned; we trust Reclaim's attestor signature for that.",
 };

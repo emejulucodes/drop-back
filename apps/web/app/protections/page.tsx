@@ -38,7 +38,8 @@ export default async function ProtectionsPage() {
       <p className="muted">
         A payout needs two proven readings of a lower price. Demo gap between
         them: {formatDuration(minGapSecs)}; product rule:{" "}
-        {formatDuration(PRODUCT_RULE_SECS)}.
+        {formatDuration(PRODUCT_RULE_SECS)}. In this demo, our own team runs the
+        watchers that prove prices. <Link href="/pool">How it works</Link>
       </p>
       {protections.length === 0 && (
         <div className="card">

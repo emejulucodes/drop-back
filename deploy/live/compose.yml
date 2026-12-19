@@ -31,7 +31,7 @@ services:
     depends_on:
       db: { condition: service_healthy }
     mem_limit: 768m
-  watcher:
+  watcher: &watcher
     <<: *service
     working_dir: /app/services/watcher
     command: node src/main.ts
@@ -41,10 +41,14 @@ services:
       STORE_URL: https://drop-back.app
       ATTEST_CONTRACT_ID: CCI5N46SOMVXINE3KNI2XZHKB7VFRFKQSGXC7IUKYNN63G4QTC4RNNPT
     mem_limit: 256m
-  # Needs at least two watchers, so it starts only with `--profile keeper`.
+  # DEMO ONLY: a second key on the same server, so that payouts work before other
+  # people run watchers. Whoever controls this server controls both keys.
+  watcher2:
+    <<: *watcher
+    env_file: ../../../secrets/watcher2.env
   keeper:
     <<: *service
-    profiles: [keeper]
+    depends_on: [watcher, watcher2]
     working_dir: /app/services/keeper
     command: node src/main.ts
     env_file: ../../../secrets/keeper.env # KEEPER_SECRET and WATCHER_URLS

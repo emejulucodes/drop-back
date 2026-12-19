@@ -7,13 +7,15 @@
 | nginx site | `/etc/nginx/sites-available/drop-back.app`, a copy of `nginx.conf` | The internet |
 | `store` | Container, `127.0.0.1:3300` | nginx only |
 | `db` | Container, Postgres 18, volume `dropback_db` | Containers only |
-| `watcher` | Container. One of the three watchers | Containers only |
-| `keeper` | Not started: it needs two watchers | – |
+| `watcher`, `watcher2` | Containers. Two of the three watchers | Containers only |
+| `keeper` | Container | Nothing; it only makes requests |
 | Secrets | `/opt/dropback/secrets/*.env`, readable by root only | Each container gets its own file |
 
 `store.env` also holds `RELAYER_SECRET`, the testnet account that pays shoppers' network fees. It has no role in any contract. When its balance runs low, fund it from Friendbot or replace it with a new funded account.
 
-Only the store's signing key, the fee payer's key and one watcher key are on the server. The admin and token issuer keys are not.
+Only the store's signing key, the fee payer's key, the keeper's key and two watcher keys are on the server. The admin and token issuer keys are not.
+
+**The two watchers are not independent.** They are on one server, next to the store, so whoever controls it could sign a false price. This is for the demo, and the site says so. When another person runs a watcher, put its address in `WATCHER_URLS` and remove `watcher2`.
 
 ## Update
 
@@ -25,12 +27,12 @@ git archive HEAD | ssh root@158.220.74.246 'tar -x -C /opt/dropback/src && cd /o
 
 If `nginx.conf` changed, copy it to the path above, run `nginx -t`, and reload only if that passes.
 
-## Start the keeper
+## Keeper
 
-Create `/opt/dropback/secrets/keeper.env` with `KEEPER_SECRET` (a new, funded testnet account with no role in any contract) and `WATCHER_URLS` (`http://watcher:8080` and the address of at least one other watcher), then:
+`/opt/dropback/secrets/keeper.env` holds `KEEPER_SECRET`, a funded testnet account with no role in any contract, and `WATCHER_URLS`. See what it does with:
 
 ```bash
-docker compose --profile keeper up -d
+docker compose logs --tail 50 keeper
 ```
 
 ## Limits
