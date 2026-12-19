@@ -95,3 +95,42 @@ Started early on the owner's instruction, while the day 1 accounts are being arr
 ### Next
 
 `attest` with watcher readings. Interfaces freeze on the night of day 2.
+
+## Day 3 work, started Saturday 19 December 2026
+
+### Done
+
+- `attest` with watcher readings, written tests first.
+- All contracts redeployed to testnet with `attest` included. The addresses in the day 2 section are superseded.
+- GitHub repository connected; the first CI run passed: `https://github.com/emejulucodes/drob-back/actions/runs/50495980514`.
+- Reclaim organisation token obtained. The plan allows 100 zkFetches until 19 January 2027.
+
+### Evidence
+
+- 17 contract tests for `attest`. 12 deliberate faults were introduced one at a time in a scratch copy; the tests caught all 12.
+- `attest`: `CBNNYL7KTZRAFNIVIDTYU5GX6PRRPW6OWZRWN2TG54UCDBYSA4TJ4JF7`
+- `pool`: `CDVYJ3ROJH7V22YJF3O5JISGPO6CSPGJPARPP6GAFKT57NP3P74BZWXR`
+- `policy`: `CC6PHXGSVZ6GBKMHGLPKDJKSAQ63723VJMCZYAP22DM7TXVRFD7MDIBK`
+- Genuine $95.00 reading accepted: `7343f4805ae4776bed59e8823290c0815a26b99cdf6bb2cf0944fa297cd2c09b`
+- Forged $1.00 reading, a failed transaction on the ledger: `7beb658e97f7dfb95abcb4b24458b01a7de7ea60ed6f15e1f1e7d4fc6cc28814`
+- The same observation signed by watchers 1 and 3 instead of 1 and 2 was refused with error 306 during simulation.
+
+| Section 9 test | State |
+|---|---|
+| 6. One signature, same key twice, unknown key | Pass |
+| 7. Signature for another contract or network | Pass for receipts and readings |
+| 8. Stale, future or reused reading | Pass |
+
+### Problems
+
+- The first run of the reading script failed at its last check. The contract had refused the reuse correctly; the script expected an exception, but the generated client returns typed errors as values. Fixed and run again in full.
+
+### Still simulated
+
+- The $95.00 price was made up and signed by a script. No watcher has read a real price yet.
+- One developer holds all three watcher keys. For the live site, three people must each create their own.
+
+### Next
+
+- `claim`, then the watcher service.
+- Gate 1 is still open: it needs the site live at `drop-back.app`. Gate 2 needs it too.

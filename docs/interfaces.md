@@ -2,7 +2,7 @@
 
 The team codes against this file. It matches `contracts/shared/src`; change both together. To be frozen on the night of day 2.
 
-**Status:** `pool` and `policy` are implemented and tested. `attest` and `claim` are signatures only.
+**Status:** `pool`, `policy` and `attest` are implemented and tested. `claim` is a signature only.
 
 ## Conventions
 
@@ -77,13 +77,14 @@ Constructor: `(watchers: Vec<BytesN<32>>, methods: Vec<Method>, max_reading_age_
 |---|---|---|---|---|
 | `submit_watcher_reading(listing_id, price_cents, observed_at, signatures)` | Anyone | `u64` reading ID | `MethodDisabled`, `InvalidListingId`, `InvalidPrice`, `ReadingTooOld`, `ReadingInFuture`, `ReadingAlreadyUsed`, `UnknownWatcher`, `DuplicateWatcher`, `NotEnoughSignatures`, `Overflow`; a bad signature aborts | `ReadingAccepted` |
 | `get_reading(id)` | Anyone | `Reading` | `ReadingNotFound` | – |
-| `readings_for(listing_id)` | Anyone | `Vec<Reading>`, newest 20 | – | – |
+| `readings_for(listing_id)` | Anyone | `Vec<Reading>`, latest 20, newest first | – | – |
 | `config()` | Anyone | `AttestConfig` | – | – |
 
 - Too old: `now - observed_at > max_reading_age_secs`. In the future: `observed_at - now > max_future_skew_secs`.
 - "Already used" is judged by the signed digest, not the signatures. Otherwise watchers A+B and then A+C could turn one observation into two readings.
 - One reading may support several policies on the same listing. Each policy still pays once.
-- `submit_zktls_reading` is deliberately absent. If Gate 1 passes, it adds one function and constructor settings to this contract.
+- `submit_zktls_reading` is deliberately absent. If Gate 1 passes, it adds one function and constructor settings to this contract. Until then the constructor refuses `Method::ZkTls`, so no deployment can claim a method it lacks.
+- "Newest" means last submitted, not last observed. A reading that leaves the latest 20 can still be used by ID.
 
 ## `claim`
 
@@ -117,6 +118,8 @@ The 32-byte digest is the message given to ed25519. Use `packages/shared/src/sig
 Each contract has its own range, so a code identifies its contract: `pool` 100–109, `policy` 200–210, `attest` 300–311, `claim` 400–407. `InvalidConfig` (102, 202, 300, 400) is raised only by constructors. Numbers are in `contracts/shared/src/errors.rs`.
 
 **A wrong signature has no DropBack error code.** Soroban's `ed25519_verify` aborts the whole transaction rather than returning a result. The transaction is still rejected, but clients must treat that host error, `Error(Crypto, InvalidInput)`, as "invalid signature".
+
+**Reading errors in TypeScript.** The generated clients return a typed contract error as a value: check `call.result.isErr()`, then read the code from `call.simulation.error`. Only host errors, such as a wrong signature, are thrown.
 
 ## Events
 
