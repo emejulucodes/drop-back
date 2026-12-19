@@ -11,7 +11,9 @@
 | `keeper` | Not started: it needs two watchers | – |
 | Secrets | `/opt/dropback/secrets/*.env`, readable by root only | Each container gets its own file |
 
-Only the store's signing key and one watcher key are on the server. The admin and token issuer keys are not.
+`store.env` also holds `RELAYER_SECRET`, the testnet account that pays shoppers' network fees. It has no role in any contract. When its balance runs low, fund it from Friendbot or replace it with a new funded account.
+
+Only the store's signing key, the fee payer's key and one watcher key are on the server. The admin and token issuer keys are not.
 
 ## Update
 
@@ -33,6 +35,6 @@ docker compose --profile keeper up -d
 
 ## Limits
 
-- nginx limits each address to 20 requests a second, 30 purchases or price drops a minute, and 2 receipts a minute after the first 10.
+- nginx limits each address to 20 requests a second, 30 purchases or price drops a minute, 2 receipts a minute after the first 10, and 4 sponsored transactions a minute after the first 10.
 - There is no backup of the database. Losing it loses the visitors' orders and listings; protections and money are on the network.
 - The certificate renews by itself through the server's Certbot timer.

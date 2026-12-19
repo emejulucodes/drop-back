@@ -358,3 +358,54 @@ Put the store on `https://drop-back.app`, then Gates 1 and 2.
 ### Next
 
 Gate 1 (zkTLS) and gate 2 (passkeys) on the real domain.
+
+## Gate 1 (zkTLS), done Saturday 19 December 2026: PASS
+
+`scripts/gate1/` proved `https://drop-back.app/api/price/kb-7f3a` three times with zkFetch 2.2.0 in its default (TEE) mode and sent each proof to Reclaim's verifier on testnet. The limit was 90 seconds.
+
+| Proof | Mode | Signer | Seconds | Accepted | Transaction |
+|---|---|---|---|---|---|
+| 1 | TEE | `0x244897572368eadf65bfbc5aec98d8e5443a9072` | 13.1 | Yes | `df12ee4b7143b250aae22ff016ffa24be7d803d75854fe0d543048039270da09` |
+| 2 | TEE | same | 12.8 | Yes | `e04485273002724fe0a45808b8b10c2f78fc3257de41497e9a97042654c930c8` |
+| 3 | TEE | same | 12.0 | Yes | `f47cfb5ec5eaf10086804db708b3aa60e8edde6a2cca19c97bf29bf84745dd09` |
+
+- We rebuilt the digest with the formula in `AGENTS.md` section 6. It recovers the attestor's address for all three proofs.
+- With one bit of the digest changed, the verifier refuses each proof with error 5, `SignatureMismatch`.
+- Three proofs used three of the quota. zkFetch repeats failed attempts by itself, so the script blocks a second paid attempt.
+
+### What this changes for `submit_zktls_reading`
+
+- The signed `context` holds more than the price: two TEE measurements (`pcr0_k`, `pcr0_t`), a `providerHash`, and a `tee_session_id` that is different in every proof. The contract must take the session ID from the caller and check that it is a UUID. Everything else can be pinned.
+- If Reclaim updates its TEE software, the two measurements change and pinned values stop matching.
+- `providerHash` did not change between proofs of one listing. It is a hash of the parameters, which contain the listing ID, so it will differ for each listing. How the contract gets it is still open.
+- zkFetch is AGPL-3.0 and downloads a native library. It stays outside the workspace, so `pnpm demo` does not install it.
+
+## Gate 2 (passkeys), started Saturday 19 December 2026: NOT DECIDED YET
+
+`https://drop-back.app/passkey-test` creates a passkey wallet with smart-account-kit 0.11.1, places a simulated order and protects it with one `create_policy` call.
+
+### Evidence so far
+
+With Chrome's **simulated** authenticator, which approves without a fingerprint (`scripts/gate2/virtual-passkey.ts`), on the live domain:
+
+| Step | Seconds | Transaction |
+|---|---|---|
+| Wallet created | 6.7 | `a7b4c33b9d10f150ad7bdc8879477941b886a3de157dacba5204f9c6543e20a5` |
+| Purchase protected | 10.9 | `f90e70aebf041216f20384c64ba0af7bbf216d046316e5589fa464613ec4b9d3` |
+
+Both were sent and paid for by our relayer, so the wallet held no XLM. There was no seed phrase.
+
+### Still needed for a PASS
+
+A real passkey in desktop Chrome and on one real phone.
+
+### Relayer
+
+- The library's shared relayer answers our domain with 403, "Origin is not allowed".
+- Its proxy runs only on Cloudflare and needs an API key for another company's service. So we wrote our own, `POST /api/relay`, in the store. It pays only for creating this exact wallet and for `create_policy` on our contract, at most 1 XLM each, and never signs a call for its own account.
+- It sends one transaction at a time, so shoppers who act together wait about 5 seconds for each other. It has no daily limit of its own, only nginx's limit per address.
+- smart-account-kit and its contracts have not had an independent audit. Testnet only.
+
+### Next
+
+Test on real devices. Then connect the wallet to the order page and remove the test page.
