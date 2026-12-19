@@ -10,9 +10,12 @@ doctest = false
 
 [dependencies]
 soroban-sdk = { workspace = true }
+dropback-shared = { workspace = true }
 
 [dev-dependencies]
 soroban-sdk = { workspace = true, features = ["testutils"] }
+dropback-pool = { workspace = true }
+ed25519-dalek = { workspace = true }
 
 [lints]
 workspace = true

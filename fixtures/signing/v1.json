@@ -1,0 +1,38 @@
+{
+  "note": "Shared by the Rust and TypeScript tests. The seed is a public test value, not a secret.",
+  "network_passphrase": "Test SDF Network ; September 2015",
+  "contract_id": "CBIELTK6YBZJU5UP2WWQEUCYKLPU6AUNZ2BQ4WWFEIE3USCIHMXQDAMA",
+  "signer_seed": "0707070707070707070707070707070707070707070707070707070707070707",
+  "signer_public_key": "ea4a6c63e29c520abef5507b132ec5f9954776aebebe7b92421eea691446d22c",
+  "receipts": [
+    {
+      "order_id": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+      "owner": "GBBD47IF6LWK7P7MDEVSCWR7DPUWV3NY3DTQEVFL4NAT4AQH3ZLLFLA5",
+      "listing_id": "kb-7f3a",
+      "price_paid_cents": 12000,
+      "issued_at": 1800000000,
+      "expires_at": 1800000600,
+      "digest": "895c2b29baf9cace739277bd6e64f263751b056d08e68548f347376ce8c724ad",
+      "signature": "63aff3431ccebd9902576e5a87b07e0401bf1c6ff163efb48c5bbf72fd5b6a6845d8c11198bde1464c15944e1a7324ea5b3bfe82c0866c12d6a2e5dfcb20d500"
+    },
+    {
+      "order_id": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+      "owner": "CA3EMXR6JOOTNP44T3OAJFMMMGKRRETDJKBLZP2RU3SIY4SDFAH54DU5",
+      "listing_id": "kb-7f3a",
+      "price_paid_cents": 12000,
+      "issued_at": 1800000000,
+      "expires_at": 1800000600,
+      "digest": "7b80eeb65074f8d7e2c4d9fb03d952371a482422ebc47d7f6aa32fba24589f3e",
+      "signature": "6a202b685f2b008738d6a90fba1316a024a992eb7a83059024c4f78bc063bd7eba4e5ea5d8c6eedf3d2dd6f85bba59ffc675e58eb85b8ff164cb726d776b7404"
+    }
+  ],
+  "readings": [
+    {
+      "listing_id": "kb-7f3a",
+      "price_cents": 9500,
+      "observed_at": 1800000100,
+      "digest": "bbe3615aa23d9817ba767eac4642ed3c05e3c4472fcae86d1f42f07890fdc01a",
+      "signature": "b97d361ff17d7cb2c6b66398b768e2ab4455b622ea400e1f5d8720306331a332e45efca9abf651e49818d4b8b0ead5f9cc3813ea05c7a5e899353f7213665300"
+    }
+  ]
+}
