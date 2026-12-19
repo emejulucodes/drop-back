@@ -597,6 +597,13 @@ Report with every attack and the section 9 table: `docs/security-review.md`.
 
 ### Open
 
-- Not on the live site yet.
 - Two watcher keys and the store's key are on one server. This is the largest remaining risk.
 - Test purchases on the live site now count towards the limit of 6 per address.
+
+### Live site, same day
+
+Updated to commit `061cb92`, after a database backup (`/opt/dropback/backups/20261219T202215Z.sql.gz`, on the same server). CI passed for the same commit.
+
+- The main pages answer 200, and all five services run without a restart.
+- After six receipt requests from one address, a seventh from a new session with a faked `X-Forwarded-For` was refused with `visitor_limit`. The six were refused with `daily_limit`, because the day's payouts were already used up, so nothing was promised.
+- Not checked on the live site: a full protection and payout with this version, because of the same daily limit. The keeper's expiry cannot be seen there before the first protections end, in January 2027.
