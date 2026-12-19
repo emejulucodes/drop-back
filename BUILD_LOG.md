@@ -269,3 +269,37 @@ The store: private products per session, checkout, receipts and "drop price". Ga
 ### Next
 
 `pnpm demo`, or hosting and the two gates once the VPS is ready.
+
+## `pnpm demo` and the daily limit, done Saturday 19 December 2026
+
+### Done
+
+- `pnpm install && pnpm demo` runs the whole product on testnet from a fresh copy: own accounts, own contracts, purchase, price drop, two readings, claim, a forged reading and a double claim.
+- The store promises at most 20 USDC of payouts per UTC day over all visitors. Approved by the project owner. Both limits hold when requests arrive together.
+- Deploying, shopping and sending a transaction that must fail are now shared by the demo and the other scripts.
+- `.github/workflows/demo.yml` runs the judges' command on clean Linux with Node.js 22.19. It is started by hand, because testnet must not decide whether a commit passes.
+
+### Evidence
+
+- Two fresh copies without `.env`, Rust or Stellar CLI ran at the same time. Both passed, in 139 and 133 seconds. The target is 240.
+- From the first: payout of exactly 25 tUSDC `6c797d7beaf4929248f837a600fe56137fd3cfe3d8835912d2dbf99116225b53`; forged reading, failed, `3ab50ba999e3a4f59d548558f77f34c77b76b39269a717f845a7fcacf5c1eec7`; second claim, failed, `10d7daa018d1fec74fb83393effb762b701210baf342204023d3678b40b91100`. Looked up on Horizon as well.
+- `pnpm e2e:testnet` and `pnpm reading:testnet` pass with the shared code.
+- 70 contract tests and 71 TypeScript tests pass. 39 deliberate faults in the store are all caught.
+- The store's storage tests passed on a real Postgres 18 server in CI run 50501006186. That run was before the daily limit.
+
+### Problems
+
+- The first demo run failed. The forged transaction came from the same account as a genuine one that was already prepared, so the genuine one had a used sequence number. Another account sends it now.
+- A test found that simultaneous requests in one session could pass the limit of 3 in Postgres. The limit is now checked inside the same statement.
+
+### Not verified yet
+
+- The demo on Linux and on Node.js 22.19. Start the Demo workflow after the next push. Windows is untested.
+
+### Open
+
+- A receipt uses up the day's limit even if it is never turned into a protection, so one visitor can block new protections until the next UTC day. The pool stays safe. Add a request limit at the proxy when hosting.
+
+### Next
+
+Hosting and the two gates once the VPS is ready; until then, the dashboard.

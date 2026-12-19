@@ -2,7 +2,25 @@
 
 DropBack pays shoppers the difference in USDC when a price falls after they buy. The price drop must be proven to a smart contract on Stellar testnet.
 
-**Status: in development. All four contracts are on testnet and the keeper has paid out there by itself after a price drop. The store, watchers and keeper run on one computer so far. The wallet, the dashboard and `pnpm demo` are not built yet.** See [BUILD_LOG.md](BUILD_LOG.md) for evidence.
+**Status: in development. All four contracts are on testnet and the keeper has paid out there by itself after a price drop. The store, watchers and keeper run on one computer so far. The wallet and the dashboard are not built yet.** See [BUILD_LOG.md](BUILD_LOG.md) for evidence.
+
+## See it work
+
+Needs only Node.js 22.19+ and pnpm. No Rust, keys, wallet or account.
+
+```bash
+pnpm install && pnpm demo
+```
+
+In two to three minutes, on Stellar testnet, it:
+
+1. creates temporary accounts and deploys its own copy of the four contracts;
+2. buys a $120.00 item in a local demo store and protects the purchase;
+3. drops the price to $95.00, and has three watchers read and sign it twice;
+4. claims, and checks that the shopper received exactly 25 tUSDC;
+5. tries a forged $1.00 reading and a second claim, and shows both fail on the ledger.
+
+Every step prints a link to its transaction. The exit code is 0 only if every check passed. Checkout is simulated, the token is our own test asset, and all three watchers run on your computer.
 
 ## Develop
 
@@ -11,7 +29,7 @@ Needs Node.js 22.19+, pnpm, rustup and Stellar CLI 30.1.0. `rust-toolchain.toml`
 | Task | Command |
 |---|---|
 | Install | `pnpm install` |
-| Run the site | `pnpm dev`, then open `/api/price/kb-7f3a` |
+| Run the site | `pnpm keys` once, then `pnpm dev` |
 | Check TypeScript | `pnpm lint && pnpm typecheck && pnpm test && pnpm build` |
 | Check contracts | `cargo fmt --all --check && cargo clippy --workspace --all-targets -- -D warnings && cargo test --workspace` |
 | Build contracts | `stellar contract build --locked --out-dir target/contracts` |
