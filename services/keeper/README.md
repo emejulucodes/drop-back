@@ -10,7 +10,7 @@ Everything it needs to carry on is on the ledger, so it can stop at any point an
 
 ## Proofs
 
-The source of proofs is one interface, `ProofSource` in `src/keeper.ts`. `src/watchers.ts` asks every watcher, checks each signature, and submits two that agree. One broken or dishonest watcher cannot stop it. If Gate 1 passes, zkTLS becomes a second implementation.
+The source of proofs is one interface, `ProofSource` in `src/keeper.ts`. `src/watchers.ts` asks every watcher, checks each signature, and submits two that agree. One broken or dishonest watcher cannot stop it. `src/zktls.ts` asks our prover for a Reclaim proof instead. The `attest` contract's enabled method decides which one is used.
 
 ## Run one
 
@@ -20,6 +20,7 @@ The source of proofs is one interface, `ProofSource` in `src/keeper.ts`. `src/wa
 | `CLAIM_CONTRACT_ID` | `contracts.claim.id` in `deploy/testnet.json`. The other contracts are found through it |
 | `STORE_URL` | `https://drop-back.app` |
 | `WATCHER_URLS` | Addresses of at least two watchers, separated by commas |
+| `PROVER_URL` | Instead of `WATCHER_URLS`, if `attest` accepts zkTLS readings |
 | `STELLAR_RPC_URL` | Default `https://soroban-testnet.stellar.org` |
 
 ```bash

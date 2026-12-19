@@ -27,6 +27,9 @@ class FakeNetwork implements Chain, ProofSource {
   /** What the watchers see, if it differs from the store's answer. */
   provenPrice?: number;
   refusedClaims = 0;
+  /** How far the proofs' clock is behind, and what the source believes. */
+  lag = 0;
+  assumedLag = 0;
   proofsAsked = 0;
   /** Names of calls that throw, once each, before or after taking effect. */
   readonly failBefore = new Set<string>();
@@ -101,13 +104,19 @@ class FakeNetwork implements Chain, ProofSource {
     return price;
   };
 
+  clock() {
+    return this.time - this.assumedLag;
+  }
+
   async prove(listingId: string) {
     this.proofsAsked += 1;
     this.#fail(this.failBefore, "prove");
     const priceCents = this.provenPrice ?? (await this.price(listingId));
-    const observedAt = this.time;
+    const observedAt = this.time - this.lag;
+    this.assumedLag = this.lag; // measured by the prover
     return {
       priceCents,
+      observedAt,
       submit: async () => {
         await null;
         this.#fail(this.failBefore, "submit");
@@ -364,4 +373,30 @@ test("remembers a first reading that left the latest 20", async () => {
   }
   await net.run(60, () => [keeper]);
   assert.equal(policy.paidCents, 2_500);
+});
+
+/** As with Reclaim: proofs carry a time behind ours, and each one costs quota. */
+async function runWithSlowClock(lag: number, assumed: number) {
+  const network = new FakeNetwork();
+  network.lag = lag;
+  network.assumedLag = assumed;
+  const policy = network.protect("a", 12_000);
+  network.prices.set("a", 9_500);
+  const keepers = [network.keeper()];
+  await network.run(600, () => keepers);
+  assert.equal(policy.paidCents, 2_500);
+  return network;
+}
+
+test("with a proof clock that runs behind, two proofs are enough", async () => {
+  const network = await runWithSlowClock(105, 120);
+  assert.equal(network.proofsAsked, 2);
+  assert.equal(network.stored.length, 2);
+  assert.equal(network.refusedClaims, 0);
+});
+
+test("a proof clock further behind than assumed wastes one proof, not many", async () => {
+  const network = await runWithSlowClock(300, 120);
+  assert.equal(network.proofsAsked, 3);
+  assert.equal(network.stored.length, 2, "the useless one is not submitted");
 });

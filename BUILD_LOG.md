@@ -487,3 +487,24 @@ The first trial's three refused transactions had failed for the wrong reason: th
 - The live site still uses watcher readings and the older `attest`. Switching needs the prover, a keeper that uses it, and a new deployment of all four contracts.
 - Not yet tried: a fresh proof within the real 15-minute limit. Each proof uses Reclaim quota.
 - Reclaim has updated its enclave software several times since August. An update stops new readings until we deploy again, so check the fingerprints before the video and on submission day.
+
+## Prover and zkTLS keeper, Saturday 19 December 2026: built, payout NOT yet shown
+
+### Done
+
+- `services/prover` makes Reclaim proofs with a daily limit; the keeper can use it instead of watchers. `pnpm zktls:e2e` runs the flow on a temporary deployment.
+
+### Evidence
+
+- `attest` accepted three fresh proofs of a live price under the real 15-minute limit: `2bcf3a2f5be76ebbce512a3af8e17aa098981a56fb5d0ca14ee5616bd7925657`, `090e7eafbbd01a8a555a73480aa268163886b517a15fb536555157338377c923`, `b35befac56bb0013ed805a3ec7d5417bc8f52a3c4ed38b0d2d965b0690b15960`.
+- Tests: shared 11, watcher 12, keeper 29, prover 13, web 42. `pnpm e2e:testnet` with watchers still pays exactly 25 tUSDC.
+
+### Problem
+
+`pnpm zktls:e2e` FAILED: no payout. Reclaim's clock is 104 to 106 seconds behind (all six proofs so far), so the readings were dated before the purchase was protected, and the keeper kept buying proofs until the limit of three stopped it. The keeper now works out what time a proof would carry before asking, and does not submit one that cannot help. This is tested with a simulated slow clock only.
+
+### Open
+
+- Run `pnpm zktls:e2e` again. It needs two proofs. The local limit of three a day frees up at about 17:49 Lagos on 20 December.
+- Six proofs used in total, of 100 until 19 January 2027. Each payout needs two.
+- The prover is not in `deploy/live` yet, and the live site still uses watchers.

@@ -1,6 +1,7 @@
-import { Client as Attest } from "@dropback/bindings/attest";
+import { Client as Attest, Method } from "@dropback/bindings/attest";
 import { Client as Claim } from "@dropback/bindings/claim";
 import { Client as Policies, PolicyStatus } from "@dropback/bindings/policy";
+import { type ZkTlsReading, zktlsSubmission } from "@dropback/shared/zktls";
 import { type Keypair, rpc } from "@stellar/stellar-sdk";
 import { basicNodeSigner } from "@stellar/stellar-sdk/contract";
 import type { Chain, Policy, Reading } from "./keeper.ts";
@@ -29,6 +30,8 @@ interface Call<T> {
 export class StellarChain implements Chain {
   readonly minGapSecs: number;
   readonly attestContractId: string;
+  /** How `attest` accepts prices. */
+  readonly methods: { watchers: boolean; zktls: boolean };
   /** Watcher keys that `attest` accepts, in hexadecimal. */
   readonly watcherKeys: string[];
   readonly #policies: Policies;
@@ -46,7 +49,7 @@ export class StellarChain implements Chain {
     const claim = new Claim({ ...shared, contractId: options.claimContractId });
     const config = (await claim.config()).result;
     const attest = new Attest({ ...shared, contractId: config.attest });
-    const { watchers } = (await attest.config()).result;
+    const { watchers, methods } = (await attest.config()).result;
     return new StellarChain(
       claim,
       attest,
@@ -54,6 +57,10 @@ export class StellarChain implements Chain {
       {
         minGapSecs: Number(config.min_gap_secs),
         attestContractId: config.attest,
+        methods: {
+          watchers: methods.includes(Method.Watchers),
+          zktls: methods.includes(Method.ZkTls),
+        },
         watcherKeys: watchers.map((k) => Buffer.from(k).toString("hex")),
       },
     );
@@ -66,6 +73,7 @@ export class StellarChain implements Chain {
     settings: {
       minGapSecs: number;
       attestContractId: string;
+      methods: StellarChain["methods"];
       watcherKeys: string[];
     },
   ) {
@@ -74,6 +82,7 @@ export class StellarChain implements Chain {
     this.#policies = policies;
     this.minGapSecs = settings.minGapSecs;
     this.attestContractId = settings.attestContractId;
+    this.methods = settings.methods;
     this.watcherKeys = settings.watcherKeys;
   }
 
@@ -119,6 +128,12 @@ export class StellarChain implements Chain {
           signature: Buffer.from(signature, "hex"),
         })),
       }),
+    );
+  }
+
+  async submitProof(reading: ZkTlsReading): Promise<string> {
+    return send(
+      await this.#attest.submit_zktls_reading(zktlsSubmission(reading)),
     );
   }
 

@@ -8,6 +8,11 @@ import assert from "node:assert/strict";
 import { readFileSync, writeFileSync } from "node:fs";
 import { Client as Attest, Method } from "@dropback/bindings/attest";
 import {
+  type ReclaimProof,
+  readReclaimProof,
+  zktlsSubmission,
+} from "@dropback/shared/zktls";
+import {
   Address,
   Keypair,
   rpc,
@@ -23,7 +28,7 @@ import {
   send,
   sendExpectingFailure,
 } from "./lib/network.ts";
-import { type SavedProof, submissionOf, zktlsSettings } from "./lib/zktls.ts";
+import { zktlsSettings } from "./lib/zktls.ts";
 
 const THIRTY_DAYS = 2_592_000n;
 const read = (path: string) =>
@@ -53,10 +58,12 @@ const deployment = await Attest.deploy<Attest>(
 const attest = deployment.result;
 record("deploy_attest", await send(deployment));
 
-const proofs: SavedProof[] = [1, 2, 3].map((n) =>
+const proofs: ReclaimProof[] = [1, 2, 3].map((n) =>
   read(`fixtures/reclaim/price-${n}.json`),
 );
-const [first, second] = proofs.map((proof) => submissionOf(proof));
+const [first, second] = proofs.map((proof) =>
+  zktlsSubmission(readReclaimProof(proof, "kb-7f3a")),
+);
 assert(first && second);
 const call = await attest.submit_zktls_reading(first);
 /** The digests that the contract rebuilt and showed to Reclaim's verifier. */

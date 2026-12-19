@@ -87,20 +87,37 @@ export class LocalServices {
     key: Keypair,
     claimContractId: string,
     storeUrl: string,
-    watcherUrls: string[],
+    proofs: string[] | { proverUrl: string },
   ): ChildProcess {
     const child = this.#start("services/keeper", ["src/main.ts"], {
       KEEPER_SECRET: key.secret(),
       CLAIM_CONTRACT_ID: claimContractId,
       STORE_URL: storeUrl,
-      WATCHER_URLS: watcherUrls.join(","),
+      ...(Array.isArray(proofs)
+        ? { WATCHER_URLS: proofs.join(",") }
+        : { PROVER_URL: proofs.proverUrl }),
     });
-    child.stdout?.on("data", (text) => {
-      for (const line of String(text).trim().split("\n")) {
-        console.log(`  [${name}] ${line}`);
-      }
-    });
+    echo(name, child);
     return child;
+  }
+
+  /** Starts the prover. Each proof it makes uses Reclaim quota. */
+  async startProver(
+    token: string,
+    proofsPerDay: number,
+    usageFile: string,
+  ): Promise<string> {
+    const port = await freePort();
+    const url = `http://127.0.0.1:${port}`;
+    const child = this.#start("services/prover", ["src/main.ts"], {
+      RECLAIM_ORG_TOKEN: token,
+      PROOFS_PER_DAY: String(proofsPerDay),
+      PROOF_USAGE_FILE: usageFile,
+      PORT: String(port),
+    });
+    echo("prover", child);
+    await untilReady(child, `${url}/health`);
+    return url;
   }
 
   /** Ends one program at once, as a crash would. */
@@ -134,6 +151,15 @@ export class LocalServices {
       // It ended by itself in the meantime.
     }
   }
+}
+
+/** Shows a program's output here, marked with `name`. */
+function echo(name: string, child: ChildProcess) {
+  child.stdout?.on("data", (text) => {
+    for (const line of String(text).trim().split("\n")) {
+      console.log(`  [${name}] ${line}`);
+    }
+  });
 }
 
 /** A port that no program uses, so nothing has to be closed first. */

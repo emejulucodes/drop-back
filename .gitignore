@@ -10,3 +10,4 @@ test_snapshots/
 !.env.example
 .DS_Store
 .env.backup
+.proof-usage.json*

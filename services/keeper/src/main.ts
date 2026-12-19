@@ -2,8 +2,9 @@ import { setTimeout as sleep } from "node:timers/promises";
 import { parsePriceBody } from "@dropback/shared";
 import { StellarChain } from "./chain.ts";
 import { loadConfig } from "./config.ts";
-import { Keeper } from "./keeper.ts";
+import { Keeper, type ProofSource } from "./keeper.ts";
 import { WatcherSource } from "./watchers.ts";
+import { ZkTlsSource } from "./zktls.ts";
 
 const ROUND_MS = 15_000;
 
@@ -21,18 +22,37 @@ async function storePrice(listingId: string): Promise<number> {
   return price;
 }
 
+/** The contract decides which proofs count; the settings say where to ask. */
+function proofSource(): ProofSource {
+  const { proverUrl, watcherUrls } = config;
+  if (chain.methods.zktls && proverUrl) {
+    return new ZkTlsSource({
+      proverUrl,
+      submit: (reading) => chain.submitProof(reading),
+    });
+  }
+  if (chain.methods.watchers && watcherUrls.length > 0) {
+    return new WatcherSource({
+      urls: watcherUrls,
+      domain: {
+        networkPassphrase: config.networkPassphrase,
+        contractId: chain.attestContractId,
+      },
+      allowedKeys: chain.watcherKeys,
+      submit: (signed) => chain.submitReading(signed),
+    });
+  }
+  throw new Error(
+    chain.methods.zktls
+      ? "this attest contract needs PROVER_URL"
+      : "this attest contract needs WATCHER_URLS",
+  );
+}
+
 const keeper = new Keeper({
   chain,
   price: storePrice,
-  proofs: new WatcherSource({
-    urls: config.watcherUrls,
-    domain: {
-      networkPassphrase: config.networkPassphrase,
-      contractId: chain.attestContractId,
-    },
-    allowedKeys: chain.watcherKeys,
-    submit: (signed) => chain.submitReading(signed),
-  }),
+  proofs: proofSource(),
 });
 
 // Finishes the round it is in, so a normal stop never cuts off a transaction.

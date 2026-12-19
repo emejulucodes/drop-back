@@ -35,8 +35,13 @@ export class WatcherSource implements ProofSource {
     };
   }
 
+  /** Watchers sign the time that this keeper gives them. */
+  clock(): number {
+    return this.#options.now();
+  }
+
   async prove(listingId: string): Promise<Proof> {
-    const observedAt = this.#options.now();
+    const observedAt = this.clock();
     const answers = await Promise.allSettled(
       this.#options.urls.map((url) =>
         this.#observe(url, listingId, observedAt),
@@ -53,7 +58,11 @@ export class WatcherSource implements ProofSource {
     for (const [priceCents, agreeing] of byPrice) {
       if (agreeing.size < MIN_SIGNATURES) continue;
       const signed = [...agreeing.values()].slice(0, MIN_SIGNATURES);
-      return { priceCents, submit: () => this.#options.submit(signed) };
+      return {
+        priceCents,
+        observedAt,
+        submit: () => this.#options.submit(signed),
+      };
     }
     const problems = answers.map((answer) =>
       answer.status === "rejected"

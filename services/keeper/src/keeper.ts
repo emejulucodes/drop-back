@@ -35,12 +35,15 @@ export interface Chain {
 /** A proven price that has not been sent to the ledger yet. */
 export interface Proof {
   priceCents: number;
+  observedAt: number;
   /** Sends it to `attest` and returns the transaction hash. */
   submit(): Promise<string>;
 }
 
-/** Where proofs come from: the watchers now, zkTLS if Gate 1 passes. */
+/** Where proofs come from: the watchers, or Reclaim through our prover. */
 export interface ProofSource {
+  /** The earliest time that a proof asked for now would carry. */
+  clock(): number;
   prove(listingId: string): Promise<Proof>;
 }
 
@@ -138,12 +141,19 @@ export class Keeper {
 
   /** Takes one reading if any policy on this listing needs it now. */
   async #takeReading(listingId: string, policies: Policy[], price: number) {
-    const waiting = policies.filter((policy) => this.#needsReading(policy));
+    const waiting = policies.filter((policy) =>
+      this.#needsReading(policy, this.#options.proofs.clock()),
+    );
     const highest = Math.max(...waiting.map((p) => p.pricePaidCents));
     if (price >= highest) return; // also when nothing is waiting
     await this.#attempt(`reading of ${listingId}`, async () => {
       const proof = await this.#options.proofs.prove(listingId);
       if (proof.priceCents >= highest) return;
+      if (!waiting.some((p) => this.#needsReading(p, proof.observedAt))) {
+        throw new Error(
+          `its time, ${proof.observedAt}, is too early for every policy`,
+        );
+      }
       const hash = await proof.submit();
       this.#options.log(
         `reading of ${listingId} at ${proof.priceCents} cents: ${hash}`,
@@ -154,13 +164,13 @@ export class Keeper {
     await this.#refresh(listingId);
   }
 
-  #needsReading(policy: Policy): boolean {
-    const now = this.#options.now();
-    if (now <= policy.createdAt || now > policy.expiresAt) return false;
+  /** Whether a reading observed at `time` would help this policy. */
+  #needsReading(policy: Policy, time: number): boolean {
+    if (time <= policy.createdAt || time > policy.expiresAt) return false;
     const usable = this.#usable(policy);
     if (bestPair(usable, this.#options.chain.minGapSecs)) return false;
     const first = usable[0];
-    return !first || now - first.observedAt >= this.#options.chain.minGapSecs;
+    return !first || time - first.observedAt >= this.#options.chain.minGapSecs;
   }
 
   /** Readings that the claim contract would accept for this policy, in order. */

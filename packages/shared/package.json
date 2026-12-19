@@ -5,7 +5,10 @@
   "type": "module",
   "exports": {
     ".": "./src/index.ts",
-    "./signing": "./src/signing.ts"
+    "./json-server": "./src/json-server.ts",
+    "./signing": "./src/signing.ts",
+    "./store-price": "./src/store-price.ts",
+    "./zktls": "./src/zktls.ts"
   },
   "scripts": {
     "typecheck": "tsc -p .",

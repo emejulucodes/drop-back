@@ -9,6 +9,7 @@
     "bindings": "node bindings.ts",
     "deploy:testnet": "node --env-file=../.env deploy.ts",
     "reading:testnet": "node --env-file=../.env submit-reading.ts",
+    "zktls:e2e": "node --env-file=../.env zktls-e2e.ts",
     "zktls:testnet": "node zktls.ts",
     "demo": "node demo.ts",
     "wallet:testnet": "node --env-file=../.env wallet.ts",

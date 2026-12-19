@@ -18,6 +18,7 @@ import {
   send,
   sendOperations,
 } from "./network.ts";
+import { zktlsSettings } from "./zktls.ts";
 
 const POOL_FUNDING_TUSDC = "1000";
 const STROOPS_PER_TOKEN = 10_000_000n;
@@ -26,7 +27,8 @@ export interface DeploymentKeys {
   admin: Keypair;
   issuer: Keypair;
   store: Keypair;
-  watchers: Keypair[];
+  /** Not needed for `ZkTls`. */
+  watchers?: Keypair[];
 }
 
 /** Puts a contract's code on the network. `tx` is unset if it was there. */
@@ -48,8 +50,10 @@ export async function uploadContract(
 }
 
 export async function deploy(
-  { admin, issuer, store, watchers }: DeploymentKeys,
+  { admin, issuer, store, watchers = [] }: DeploymentKeys,
   note: string,
+  /** A deployment enables one method, as AGENTS.md section 5.5 says. */
+  method: "Watchers" | "ZkTls" = "Watchers",
 ): Promise<Deployment> {
   const transactions: Record<string, string> = {};
   function record(step: string, hash: string) {
@@ -109,10 +113,10 @@ export async function deploy(
       const attestDeploy = await Attest.deploy<Attest>(
         {
           watchers: watchers.map((key) => key.rawPublicKey()),
-          methods: [Method.Watchers],
+          methods: [Method[method]],
           max_reading_age_secs: BigInt(DEMO_CONFIG.max_reading_age_secs),
           max_future_skew_secs: BigInt(DEMO_CONFIG.max_future_skew_secs),
-          zktls: null,
+          zktls: method === "ZkTls" ? zktlsSettings() : null,
         },
         { ...clientOptions(issuer), wasmHash: attestWasm, format: "hex" },
       );
@@ -181,7 +185,7 @@ export async function deploy(
     token: { label: "tUSDC", issuer: issuer.publicKey(), contract: token },
     store_public_key: store.publicKey(),
     watcher_public_keys: watchers.map((key) => key.publicKey()),
-    enabled_methods: ["Watchers"],
+    enabled_methods: [method],
     contracts: {
       attest: { id: attestId, wasm_hash: attestWasm },
       pool: { id: poolId, wasm_hash: poolWasm },

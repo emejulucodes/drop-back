@@ -1,0 +1,9 @@
+# Makes this folder its own project, apart from the repository's workspace.
+# Only zkFetch may run an install script: it downloads Reclaim's native library
+# and checks its SHA-256. The others work without theirs.
+allowBuilds:
+  "@reclaimprotocol/zk-fetch": true
+  "@swc/core": false
+  cbor-extract: false
+  koffi: false
+  re2: false

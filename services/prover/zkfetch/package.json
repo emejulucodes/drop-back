@@ -1,0 +1,10 @@
+{
+  "name": "dropback-zkfetch",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Runs Reclaim's zkFetch once. Outside the workspace: it is AGPL-3.0 and downloads a native library, so the demo must not install it.",
+  "dependencies": {
+    "@reclaimprotocol/zk-fetch": "2.2.0"
+  }
+}
