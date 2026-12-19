@@ -202,3 +202,37 @@ Watcher service, then keeper. Gates 1 and 2 are still waiting for `drop-back.app
 ### Next
 
 Keeper. Gates 1 and 2 are still waiting for `drop-back.app` to be online.
+
+## Day 4 keeper, done Saturday 19 December 2026
+
+### Done
+
+- Watcher clock limit lowered from 30 to 5 seconds, in AGENTS.md section 7 and in the code. Approved by the project owner.
+- `services/keeper`, written tests first, with the proof source behind one interface.
+- `pnpm e2e:testnet` now runs three watchers and two keepers as separate programs. The script only protects the purchase, lowers the price and watches.
+
+### Evidence
+
+- Payout: `4ee916bd809ebbe3e3fb5befaeec41c7289c29c7e914d027da10d0522d283baf`. 25 tUSDC, 84 seconds after the price drop, with a 60-second gap between the readings.
+- Keeper A was killed after the first reading and restarted 5 seconds later. Two more rounds brought no second payout.
+- Both keepers sent a claim. The second failed on the ledger with error 401, policy already paid: `39925037665fba84491cfe6275aa3f819e9026b6c6cd3b201a604a30632768b7`
+- Both also sent each reading. The copies failed with error 306, already used: `6d86afcea1ea830f6ab2710e77336ce428a3362610ff05b59a65983f0aa2098b`, `cae97aadd675c0afbedd6d4bf7c5975b8056812103c2e8b7e64239ac82a29d86`
+- 20 keeper tests pass. 21 deliberate faults were introduced one at a time; the tests caught 15 at first and all 21 after six gaps were closed. The watcher's 16 faults are still all caught after the clock change and after moving shared checks to `packages/shared`.
+
+### Gate 3 (one command runs the full flow)
+
+Met for the contracts, watchers and keeper. `pnpm demo` is not written yet.
+
+### Still simulated
+
+The store in that run was a stand-in with a price the script could change. The payout was in tUSDC. All programs and keys are on one computer.
+
+### Open
+
+- `claim` can be called by anyone, and a policy pays once. After a small early drop, someone could claim a few cents before a larger drop arrives. Our own keeper also claims at the first chance, as AGENTS.md says. Decide whether to change this or explain it in the interface.
+- The keeper asks the network about every active listing each round. That is fine for a demo, but not for thousands of policies.
+- A health address for the keeper is planned for day 5.
+
+### Next
+
+The store: private products per session, checkout, receipts and "drop price". Gates 1 and 2 are still waiting for `drop-back.app` to be online.
