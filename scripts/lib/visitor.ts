@@ -56,6 +56,15 @@ export class StoreVisitor {
     await this.#post(`/api/products/${product}/drop`, "", 303);
   }
 
+  /** The HTML of a page, as this visitor sees it. */
+  async page(path: string): Promise<string> {
+    const response = await fetch(this.#storeUrl + path, {
+      headers: { cookie: this.#cookie },
+    });
+    assert.equal(response.status, 200, `${path}: ${response.status}`);
+    return response.text();
+  }
+
   async #post(path: string, body: URLSearchParams | string, expected: number) {
     const response = await fetch(this.#storeUrl + path, {
       method: "POST",

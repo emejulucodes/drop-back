@@ -158,6 +158,9 @@ done("payout", `25 tUSDC, ${seconds} seconds after the price drop`);
 
 // 4. Let both keepers run two more rounds, then check nothing paid twice.
 await sleep(35_000);
+const dashboard = await visitor.page("/protections");
+const stranger = await new StoreVisitor(storeUrl).page("/protections");
+const poolPage = await visitor.page("/pool");
 services.stop();
 assert.equal(await balance(), centsToStroops(PAYOUT_CENTS));
 const after = (await pool.exposure()).result.unwrap();
@@ -216,6 +219,27 @@ for (const [index, which] of (["first", "second"] as const).entries()) {
 }
 done("claim", `gap ${gap} seconds`, paid[0]?.txHash, "sample_claim_payout");
 done("readings taken", String(taken.length));
+
+// The dashboard must show this run, and only to this visitor.
+const { sample_create_policy, sample_first_reading, sample_second_reading } =
+  deployment.transactions;
+for (const hash of [
+  sample_create_policy,
+  sample_first_reading,
+  sample_second_reading,
+  paid[0]?.txHash,
+]) {
+  assert(hash && dashboard.includes(hash), `the dashboard lacks ${hash}`);
+  assert(!stranger.includes(hash), "another visitor sees this protection");
+}
+assert.match(dashboard, /25\.00 tUSDC paid/);
+const figure = (name: string) =>
+  new RegExp(`<h2>${name}</h2><p class="price">([\\d,.]+) tUSDC`)
+    .exec(poolPage)?.[1]
+    ?.replaceAll(",", "");
+assert.equal(Number(figure("Balance")) * 1e7, Number(after.balance));
+assert.equal(Number(figure("Reserved")) * 1e7, Number(after.reserved));
+done("dashboard", "shows the run to this visitor only");
 
 const again = await claim.claim({
   policy_id,
