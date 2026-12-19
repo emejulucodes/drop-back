@@ -2,7 +2,7 @@
 // 15-minute limit: protect a $6.00 purchase, lower the price, and wait for two
 // keepers and the prover to pay.
 //
-// USES QUOTA: two Reclaim proofs. The prover stops at three a day, also across
+// USES QUOTA: two Reclaim proofs. The prover stops at two a day, also across
 // repeated runs on this computer.
 //
 // The price is read from the live store, because the contract accepts no other
