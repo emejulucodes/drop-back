@@ -1,3 +1,4 @@
+import type { CSSProperties } from "react";
 import {
   explorer,
   formatDuration,
@@ -28,7 +29,7 @@ export function ProgressLine({
 }) {
   return (
     <ol className={styles.line}>
-      {steps.map((step) => {
+      {steps.map((step, index) => {
         const [title, icon] = LOOK[step.name];
         return (
           <li
@@ -36,6 +37,7 @@ export function ProgressLine({
             data-state={step.state}
             data-step={step.name}
             key={step.name}
+            style={{ "--step": index } as CSSProperties}
           >
             <span className={styles.dot}>
               <Icon name={step.state === "done" ? "check" : icon} size={20} />

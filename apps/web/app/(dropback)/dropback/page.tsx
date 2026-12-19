@@ -6,13 +6,14 @@ import { Suspense } from "react";
 import { PRODUCTS } from "../../../lib/catalogue.ts";
 import { formatUsd } from "../../../lib/format.ts";
 import { PriceExample } from "../../ui/example.tsx";
-import { Icon } from "../../ui/icons.tsx";
-import styles from "../dropback.module.css";
+import { Cheat } from "../cheat.tsx";
+import shared from "../dropback.module.css";
+import styles from "../landing.module.css";
 import { PoolFigures, PoolLoading } from "../pool-figures.tsx";
 import { RecentPayouts } from "../recent.tsx";
 
 export const metadata: Metadata = {
-  title: { absolute: "DropBack: the price fell, so here is your money" },
+  title: { absolute: "DropBack: the price fell, the difference is yours" },
   description:
     "Protect what you buy for 30 days. If the shop's price falls, DropBack sends you the difference without being asked.",
 };
@@ -21,26 +22,27 @@ const SMALL = PRODUCTS.filter(({ id }) =>
   ["plant", "mug", "notebook"].includes(id),
 );
 
+/** An example month. */
 const STORY = [
   {
     when: "Day 1",
-    title: "You buy something and protect it",
-    text: "One touch of your fingerprint, face or screen lock. The most we could owe you is set aside at once, so the money is there if you need it.",
+    title: "You buy it and protect it",
+    text: "One touch of your fingerprint, face or screen lock. The most we could owe you is set aside at once.",
   },
   {
-    when: "Any day after",
-    title: "The shop lowers its price",
-    text: "You do not have to notice. Three watchers read the shop's price, and two of them must sign the same number.",
+    when: "Day 11",
+    title: "The price falls",
+    text: "You do not have to notice. Watchers read the shop's price, and two must sign the same number.",
   },
   {
-    when: "24 hours later",
+    when: "Day 12",
     title: "We look again",
-    text: "A typing mistake that lasts an hour should not empty the pool. So a lower price counts only when a second check, a day later, finds it too.",
+    text: "A mistake that lasts an hour does not count. If the second check finds a lower price too, we pay at once.",
   },
   {
-    when: "Seconds after that",
-    title: "The difference is yours",
-    text: "It goes straight to your wallet. There is no form, no email and nobody to persuade.",
+    when: "Day 30",
+    title: "Your cover ends",
+    text: "We pay once. There is no form, no email and nobody to persuade.",
   },
 ];
 
@@ -49,106 +51,82 @@ export default async function DropBackPage() {
   return (
     <>
       <section className={styles.hero}>
-        <div>
-          <h1>The price fell after you paid. Here is the difference.</h1>
-          <p className={styles.lead}>
-            DropBack watches what you bought for 30 days. If the shop gets
-            cheaper, the money comes back on its own.
-          </p>
-          <div className={styles.actions}>
-            <Link className={styles.button} href="/shop?sort=price">
-              Buy something and protect it
-            </Link>
-            <Link className={styles.plain} href="/protections">
-              My protections
-            </Link>
-          </div>
+        <h1>
+          The price fell.
+          <br /> The difference is yours.
+        </h1>
+        <p className={shared.lead}>
+          Buy something and protect it. If the shop gets cheaper within 30 days,
+          we send you the difference on our own.
+        </p>
+        <div className={shared.actions}>
+          <Link className={shared.button} href="/shop?sort=price">
+            Buy something small
+          </Link>
+          <Link className={shared.plain} href="/protections">
+            My protections
+          </Link>
         </div>
         <PriceExample />
       </section>
 
-      <section className={styles.story}>
-        <h2>Thirty days, and you do one thing.</h2>
+      <section className={styles.days}>
+        <h2>Thirty days. You do one thing.</h2>
         <ol>
           {STORY.map(({ text, title, when }) => (
             <li key={title}>
-              <span className={styles.when}>{when}</span>
-              <div>
-                <h3>{title}</h3>
-                <p>{text}</p>
-              </div>
+              <strong>{when}</strong>
+              <h3>{title}</h3>
+              <p>{text}</p>
             </li>
           ))}
         </ol>
-        <p className={styles.aside}>
-          <Icon name="clock" size={22} />
-          <span>
-            In this demonstration the second check comes after 60 seconds, so
-            that you can see it happen. The normal wait is 24 hours.
-          </span>
+        <p className={shared.small}>
+          An example month. In this demonstration the second check comes after
+          60 seconds, so that you can see it happen. The normal wait is 24
+          hours.
         </p>
       </section>
 
-      <section className={styles.night}>
+      <section className={styles.trick}>
         <div>
-          <h2>Nobody can just say a price fell. Not even us.</h2>
-          <p className={styles.lead}>
-            The money sits in a contract, a program on the Stellar network that
-            nobody can talk round. It pays only against proof.
+          <h2>Go on, try to cheat.</h2>
+          <p className={shared.lead}>
+            The money sits in a contract, a program on the Stellar network. It
+            does not take anyone's word for a price, not even ours. Decide what
+            each watcher tells it.
           </p>
         </div>
-        <div className={styles.proofs}>
-          {[
-            ["Watcher 1", "$95.00", true],
-            ["Watcher 2", "$95.00", true],
-            ["Watcher 3", "No answer", false],
-          ].map(([name, says, agrees]) => (
-            <p className={agrees ? styles.agrees : ""} key={String(name)}>
-              <Icon name="eye" size={26} />
-              <span>{name}</span>
-              <strong>{says}</strong>
-              <Icon name={agrees ? "check" : "close"} size={22} />
-            </p>
-          ))}
-          <p className={styles.verdict}>
-            <Icon name="lock" size={26} />
-            <span>Two of three agree. The check counts.</span>
-          </p>
-          <small>
-            An example. Today our own team runs all three watchers, so they are
-            not independent yet.
-          </small>
-        </div>
+        <Cheat />
       </section>
 
       <section className={styles.live}>
-        <div>
-          <h2>The money is already there.</h2>
-          <p>
-            Every protection sets aside its largest possible payout. These
-            figures come from the contract as you read this.{" "}
-            <Link href="/pool">More about the pool</Link>
-          </p>
-          <Suspense fallback={<PoolLoading />}>
-            <PoolFigures />
-          </Suspense>
-        </div>
-        <div>
-          <h2>Latest payouts.</h2>
-          <Suspense fallback={<p role="status">Reading the network…</p>}>
-            <RecentPayouts />
-          </Suspense>
-        </div>
+        <h2>The money is already there.</h2>
+        <p className={shared.lead}>
+          Every protection sets aside its largest possible payout. These figures
+          come from the contract as you read this.{" "}
+          <Link href="/pool">More about the pool</Link>
+        </p>
+        <Suspense fallback={<PoolLoading />}>
+          <PoolFigures />
+        </Suspense>
+      </section>
+
+      <section className={styles.payouts}>
+        <h2>Just paid.</h2>
+        <Suspense fallback={<p role="status">Reading the network…</p>}>
+          <RecentPayouts />
+        </Suspense>
       </section>
 
       <section className={styles.close}>
         <div>
-          <h2>See it happen in about two minutes.</h2>
-          <p>
-            Buy something small, protect it, then lower the price yourself. You
-            also run this copy of the shop.
+          <h2>Now do it for real.</h2>
+          <p className={shared.lead}>
+            Choose something small, protect it, then lower the price yourself:
+            you also run this copy of the shop. It takes about two minutes.
           </p>
-          <Link className={styles.button} href="/shop?sort=price">
+          <Link className={shared.button} href="/shop?sort=price">
             See the whole shop
           </Link>
         </div>
@@ -157,7 +135,7 @@ export default async function DropBackPage() {
             <li key={id}>
               <Link href={`/products/${id}`}>
                 {photo && (
-                  <span className={styles.closePhoto}>
+                  <span className={styles.photo}>
                     <Image
                       alt=""
                       fill
@@ -167,8 +145,8 @@ export default async function DropBackPage() {
                     />
                   </span>
                 )}
+                <strong>{formatUsd(priceCents).replace(".00", "")}</strong>
                 {name}
-                <strong>{formatUsd(priceCents)}</strong>
               </Link>
             </li>
           ))}

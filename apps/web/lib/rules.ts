@@ -12,3 +12,9 @@ export const capCents = (paidCents: number) =>
 /** What DropBack pays when the price falls from `paid` to `now`. */
 export const payoutCents = (paidCents: number, nowCents: number) =>
   Math.max(0, Math.min(paidCents - nowCents, capCents(paidCents)));
+
+/** 1 cent is 100,000 stroops, the smallest unit of USDC on Stellar. */
+export const STROOPS_PER_CENT = 100_000n;
+
+/** The deepest fall that our drawings show, as a share of the price paid. */
+export const MOST_FALL = 0.4;

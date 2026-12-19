@@ -1,11 +1,12 @@
 .cover {
   align-self: start;
-  border: 2px solid var(--ink);
+  overflow: hidden;
+  border-radius: 36px;
   background: #ffffff;
-  box-shadow: 0 30px 60px -36px rgb(20 33 58 / 45%);
+  box-shadow: var(--lift);
   color: var(--ink);
   font:
-    400 16px / 24px "Archivo Variable",
+    400 16px / 24px "Figtree Variable",
     sans-serif;
 }
 .cover.cover > * {
@@ -20,11 +21,11 @@
   align-items: center;
   gap: 8px;
   margin: 0;
-  padding: 10px 22px;
-  background: var(--yellow);
-  font-size: 22px;
-  font-stretch: 70%;
-  font-weight: 800;
+  padding: 14px 22px;
+  background: #fff3b8;
+  font-size: 20px;
+  font-weight: 750;
+  letter-spacing: -0.03em;
   line-height: 28px;
 }
 .cover.cover > h2 {
@@ -49,7 +50,6 @@
 .facts dd {
   margin: 0;
   font-size: 22px;
-  font-stretch: 75%;
   font-weight: 700;
   font-variant-numeric: tabular-nums;
 }
@@ -67,7 +67,7 @@
   margin-bottom: 18px;
   padding: 8px 20px;
   border: 0;
-  border-radius: 4px;
+  border-radius: 28px;
   background: var(--ink);
   color: #ffffff;
   font-size: 18px;
@@ -84,7 +84,8 @@
   cursor: progress;
 }
 .progress {
-  height: 4px;
+  height: 8px;
+  border-radius: 4px;
   margin-bottom: 18px;
   overflow: hidden;
   background: var(--grey);
@@ -97,6 +98,6 @@
 }
 .cover > .alert {
   padding: 12px 14px;
-  border-left: 4px solid var(--ink);
+  border-radius: 18px;
   background: var(--grey);
 }

@@ -17,9 +17,7 @@ export default function DropBackLayout({ children }: { children: ReactNode }) {
         Skip to the page
       </a>
       <header className={styles.header}>
-        <Link className={styles.logo} href="/dropback">
-          DropBack
-        </Link>
+        <Logo />
         <nav aria-label="DropBack" className={styles.links}>
           {LINKS.map(({ href, name }) => (
             <Link href={href} key={href}>
@@ -34,9 +32,7 @@ export default function DropBackLayout({ children }: { children: ReactNode }) {
       <main id="content">{children}</main>
       <footer className={styles.footer}>
         <div>
-          <Link className={styles.logo} href="/dropback">
-            DropBack
-          </Link>
+          <Logo />
           <p>
             Price protection for shops, running on the Stellar test network. All
             money here is test money and has no value.
@@ -52,5 +48,25 @@ export default function DropBackLayout({ children }: { children: ReactNode }) {
         </nav>
       </footer>
     </div>
+  );
+}
+
+/** The mark is the curve in small: a price that falls, and what comes back. */
+function Logo() {
+  return (
+    <Link className={styles.logo} href="/dropback">
+      <svg aria-hidden="true" height="34" viewBox="0 0 32 32" width="34">
+        <rect fill="var(--yellow)" height="32" rx="10" width="32" />
+        <path
+          d="M6 10h5c7 0 4 12 11 12h4"
+          fill="none"
+          stroke="var(--ink)"
+          strokeLinecap="round"
+          strokeWidth="4"
+        />
+        <circle cx="23.5" cy="10.5" fill="var(--paid)" r="3.5" />
+      </svg>
+      DropBack
+    </Link>
   );
 }

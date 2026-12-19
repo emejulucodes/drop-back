@@ -1,3 +1,4 @@
+/* Six points on one line, which fills up. */
 .line {
   display: grid;
   margin: 0;
@@ -7,56 +8,52 @@
 .line li {
   position: relative;
   display: flex;
-  gap: 16px;
-  min-height: 72px;
+  gap: 18px;
+  min-height: 78px;
 }
-/* The piece of line that leads to the next step. */
-.line li::before {
+.line li:not(:last-child)::after {
   position: absolute;
-  top: 40px;
-  bottom: 0;
+  top: 48px;
+  bottom: 4px;
   left: 19px;
-  width: 3px;
-  background: var(--line);
+  width: 6px;
+  border-radius: 3px;
+  background: var(--grey);
   content: "";
 }
-.line li:last-child::before {
-  content: none;
-}
-.line .done::before {
+.line .done:not(:last-child)::after {
   background: var(--ink);
 }
 .dot {
-  display: grid;
+  display: flex;
   flex: none;
-  width: 40px;
-  height: 40px;
-  place-items: center;
-  border: 2px solid var(--line);
-  background: #ffffff;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  background: var(--grey);
   color: var(--ink-quiet);
+  transition: background 500ms;
 }
 .done .dot {
-  border-color: var(--ink);
   background: var(--ink);
   color: #ffffff;
 }
 .current .dot {
-  border-color: var(--ink);
   background: var(--yellow);
   color: var(--ink);
 }
 .done:last-child .dot {
-  border-color: var(--paid);
   background: var(--paid);
 }
 .text {
   display: flex;
   flex-direction: column;
-  padding-top: 7px;
+  padding-top: 2px;
 }
 .text strong {
-  font-size: 17px;
+  font-size: 18px;
   font-weight: 650;
   line-height: 24px;
 }
@@ -77,28 +74,33 @@
   }
   .line li {
     flex-direction: column;
-    gap: 8px;
-    min-height: 0;
+    align-items: center;
+    gap: 12px;
+    text-align: center;
   }
-  .line li::before {
-    top: 19px;
-    right: 0;
+  .dot {
+    width: 56px;
+    height: 56px;
+  }
+  .line li:not(:last-child)::after {
+    top: 25px;
+    right: calc(-50% + 36px);
     bottom: auto;
-    left: 40px;
+    left: calc(50% + 36px);
     width: auto;
-    height: 3px;
-  }
-  .text {
-    padding-right: 12px;
+    height: 6px;
   }
 }
 @media (prefers-reduced-motion: no-preference) {
   .current .dot {
-    animation: wait 1.8s ease-in-out infinite;
+    animation: wait 2s ease-out infinite;
   }
 }
 @keyframes wait {
-  50% {
-    box-shadow: 0 0 0 6px rgb(255 210 31 / 45%);
+  from {
+    box-shadow: 0 0 0 0 rgb(255 210 31 / 70%);
+  }
+  to {
+    box-shadow: 0 0 0 20px rgb(255 210 31 / 0%);
   }
 }

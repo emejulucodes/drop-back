@@ -24,6 +24,6 @@ All photographs come from [Unsplash](https://unsplash.com) under the [Unsplash L
 | `pencil` | [dyaxQ-aoGWY](https://unsplash.com/photos/dyaxQ-aoGWY) | [Yoann Siloine](https://unsplash.com/@siloine) | none |
 | `desk` | [xqh-RlfJVx4](https://unsplash.com/photos/xqh-RlfJVx4) | [Faizur Rehman](https://unsplash.com/@fazurrehman) | none |
 
-Fonts: [Archivo](https://github.com/Omnibus-Type/Archivo) and [Geist](https://github.com/vercel/geist-font), both SIL Open Font License 1.1, through the `@fontsource-variable` packages. The icons are our own.
+Fonts: [Figtree](https://github.com/erikdkennedy/figtree) and [Geist](https://github.com/vercel/geist-font), both SIL Open Font License 1.1, through the `@fontsource-variable` packages. The icons are our own.
 
 Halfwatt, its products and their brands are invented. The photographs show other makers' products, and those makers have nothing to do with this project.

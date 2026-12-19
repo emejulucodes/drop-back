@@ -9,6 +9,9 @@
   --old-price: #c8201a;
   --paid: #0b7a4b;
   --edge: max(20px, calc((100vw - 1280px) / 2));
+  /* DropBack's soft corners. The shop has its own. */
+  --round: 28px;
+  --lift: 0 1px 2px rgb(20 33 58 / 6%), 0 18px 44px -22px rgb(20 33 58 / 28%);
   --ease: cubic-bezier(0.2, 0.7, 0.2, 1);
 }
 *,
@@ -33,7 +36,7 @@ input {
   background: var(--ink);
   color: #ffffff;
   font:
-    500 14px / 20px "Archivo Variable",
+    500 14px / 20px "Figtree Variable",
     sans-serif;
   text-align: center;
 }

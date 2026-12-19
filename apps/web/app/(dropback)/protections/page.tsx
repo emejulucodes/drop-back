@@ -38,28 +38,26 @@ export default async function ProtectionsPage() {
   );
   if (items.length === 0) {
     return (
-      <section className={styles.hero}>
-        <div>
-          <h1>Nothing is protected yet.</h1>
-          <p className={styles.lead}>
-            {orders.length > 0
-              ? "You have orders. Open one and protect it before its price falls."
-              : "Buy something in the shop, then protect it from the order page."}
-          </p>
-          <p className={styles.actions}>
-            <Link
-              className={styles.button}
-              href={orders.length > 0 ? "/orders" : "/shop?sort=price"}
-            >
-              {orders.length > 0 ? "See my orders" : "Go to the shop"}
-            </Link>
-          </p>
-          <p className={styles.small}>
-            This page reads the test network, which remembers 7 days.
-          </p>
-        </div>
+      <div className={styles.hero}>
+        <h1>Nothing is protected yet.</h1>
+        <p className={styles.lead}>
+          {orders.length > 0
+            ? "You have orders. Open one and protect it before its price falls."
+            : "Buy something in the shop, then protect it from the order page."}
+        </p>
+        <p className={styles.actions}>
+          <Link
+            className={styles.button}
+            href={orders.length > 0 ? "/orders" : "/shop?sort=price"}
+          >
+            {orders.length > 0 ? "See my orders" : "Go to the shop"}
+          </Link>
+        </p>
+        <p className={styles.small}>
+          This page reads the test network, which remembers 7 days.
+        </p>
         <PriceExample />
-      </section>
+      </div>
     );
   }
   return (
@@ -132,12 +130,23 @@ function State({
   const { expiresAt, expiredTx, payout } = protection;
   if (payout) {
     return (
-      <span className={styles.good}>
-        ${formatUsdc(payout.stroops)} sent to you
+      <span className={`${styles.state} ${styles.sentState}`}>
+        <strong>${formatUsdc(payout.stroops)}</strong> sent to you
       </span>
     );
   }
-  if (expiredTx) return <span>Ended, nothing to pay</span>;
-  if (fell) return <span className={styles.hot}>The price fell. Checking</span>;
-  return <span>Watched until {formatMoment(expiresAt, true)}</span>;
+  if (expiredTx)
+    return <span className={styles.state}>Ended, nothing to pay</span>;
+  if (fell) {
+    return (
+      <span className={`${styles.state} ${styles.hot}`}>
+        <strong>Checking</strong> The price fell
+      </span>
+    );
+  }
+  return (
+    <span className={`${styles.state} ${styles.watched}`}>
+      <strong>Watching</strong> until {formatMoment(expiresAt, true)}
+    </span>
+  );
 }

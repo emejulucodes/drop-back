@@ -1,4 +1,4 @@
-import "@fontsource-variable/archivo/wdth.css";
+import "@fontsource-variable/figtree/wght.css";
 import "@fontsource-variable/geist/wght.css";
 import type { Metadata, Viewport } from "next";
 import type { ReactNode } from "react";

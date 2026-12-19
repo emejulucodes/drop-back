@@ -7,8 +7,7 @@ import {
   formatUsdc,
 } from "../../../../../lib/format.ts";
 import { loadProtection } from "../../../../../lib/protection-view.ts";
-import { Amount } from "../../../../ui/amount.tsx";
-import { Label } from "../../../../ui/label.tsx";
+import { Curve } from "../../../../ui/curve.tsx";
 import styles from "../../../dropback.module.css";
 import { ProgressLine } from "../../../progress.tsx";
 import { Proof } from "../../../proof.tsx";
@@ -16,8 +15,6 @@ import { Proof } from "../../../proof.tsx";
 export const metadata: Metadata = {
   title: { absolute: "Your payout | DropBack" },
 };
-
-const STROOPS_PER_CENT = 100_000n;
 
 export default async function ReceiptPage({
   params,
@@ -38,19 +35,8 @@ export default async function ReceiptPage({
       <div className={styles.payout}>
         <h1>
           <span className={styles.sent}>We have sent you</span>
-          <span className={styles.huge}>
-            {/* Payouts are whole cents: the contract converts from cents. */}
-            <Amount cents={Number(payout.stroops / STROOPS_PER_CENT)} />
-          </span>
+          <span className={styles.huge}>{paid}</span>
         </h1>
-        <div className={styles.beside}>
-          <Label
-            name={name}
-            newPriceCents={provenCents}
-            paidCents={pricePaidCents}
-            play
-          />
-        </div>
         <p className={styles.lead}>
           {provenCents !== undefined &&
             `The price of your ${name} fell to ${formatUsd(provenCents)}. `}
@@ -60,6 +46,13 @@ export default async function ReceiptPage({
           You did not have to ask.
         </p>
       </div>
+      <Curve
+        amount={paid}
+        gap="paid"
+        nowCents={provenCents ?? pricePaidCents}
+        paidCents={pricePaidCents}
+        words="sent to you"
+      />
       <section aria-label="Every step" className={styles.steps}>
         <ProgressLine minGapSecs={view.minGapSecs} steps={view.steps} />
       </section>

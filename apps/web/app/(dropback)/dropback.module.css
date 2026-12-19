@@ -1,6 +1,6 @@
 .site {
   font:
-    400 17px / 26px "Archivo Variable",
+    400 17px / 26px "Figtree Variable",
     sans-serif;
 }
 .site a {
@@ -18,15 +18,25 @@
   font-weight: 650;
   text-wrap: balance;
 }
-.site h1 {
-  font-size: clamp(38px, 5.4vw, 64px);
-  letter-spacing: -0.03em;
-  line-height: 1.04;
+.site h1,
+.site section > h2,
+.site section > div > h2 {
+  font-size: clamp(44px, 6vw, 84px);
+  font-weight: 700;
+  letter-spacing: -0.04em;
+  line-height: 1.02;
 }
-.site h2 {
-  font-size: 24px;
-  letter-spacing: -0.015em;
-  line-height: 30px;
+.site section > h2,
+.site section > div > h2 {
+  font-size: clamp(36px, 4.4vw, 62px);
+  line-height: 1.06;
+}
+.site .columns h2,
+.site .block h2,
+.site .help h2 {
+  font-size: 26px;
+  letter-spacing: -0.025em;
+  line-height: 32px;
 }
 .site p {
   max-width: 60ch;
@@ -49,25 +59,32 @@
 .header {
   position: sticky;
   z-index: 5;
-  top: 0;
+  top: 10px;
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
   gap: 0 32px;
-  padding: 4px var(--edge);
-  border-bottom: 2px solid var(--ink);
+  width: min(1120px, calc(100% - 24px));
+  margin: 10px auto -118px;
+  padding: 8px 22px;
+  border-radius: 30px;
   background: #ffffff;
+  box-shadow: var(--lift);
 }
 .site .logo {
-  display: inline-block;
-  padding: 2px 8px;
-  background: var(--yellow);
-  font-size: 24px;
-  font-stretch: 70%;
-  font-weight: 800;
-  line-height: 32px;
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 44px;
+  font-size: 23px;
+  font-weight: 750;
+  letter-spacing: -0.035em;
   text-decoration: none;
+}
+/* The page begins behind the floating header. */
+.site > main > :first-child {
+  padding-top: 168px;
 }
 .links {
   display: flex;
@@ -92,12 +109,10 @@
   display: grid;
   gap: 32px;
   margin-top: 96px;
+  border-radius: 44px 44px 0 0;
   padding: 56px var(--edge) 72px;
   background: var(--ink);
   color: #ffffff;
-}
-.footer .logo {
-  color: var(--ink);
 }
 .footer nav {
   display: grid;
@@ -122,14 +137,20 @@
   justify-content: center;
   min-height: 56px;
   margin-top: 24px;
-  padding: 12px 26px;
-  border: 2px solid var(--ink);
-  border-radius: 4px;
+  padding: 12px 30px;
+  border: 0;
+  border-radius: 28px;
   font-size: 18px;
   font-weight: 650;
   text-decoration: none;
   cursor: pointer;
-  transition: background 150ms;
+  transition:
+    background 200ms,
+    translate 200ms var(--ease);
+}
+.site .button:active,
+.site .plain:active {
+  translate: 0 1px;
 }
 .site .button {
   background: var(--ink);
@@ -140,6 +161,7 @@
 }
 .site .plain {
   background: #ffffff;
+  box-shadow: var(--lift);
 }
 .site .plain:hover {
   background: var(--grey);
@@ -151,128 +173,27 @@
   margin-top: 8px;
 }
 
-/* Landing page */
+/* A page or section that the curve belongs to */
 .hero {
-  display: grid;
-  gap: 56px;
-  padding: 48px var(--edge) 72px;
-  background: var(--grey);
+  padding-bottom: 56px;
+  background: linear-gradient(#fff8d9, #ffffff 46%);
+  text-align: center;
 }
-.site .hero h1 {
-  font-size: clamp(44px, 6.2vw, 84px);
-  letter-spacing: -0.04em;
-  line-height: 0.98;
+.hero > :not(:last-child) {
+  margin-right: auto;
+  margin-left: auto;
+  padding-right: 20px;
+  padding-left: 20px;
 }
-.story,
-.live {
-  padding: 80px var(--edge);
+.hero h1 {
+  max-width: 19ch;
+  font-size: clamp(38px, 4.8vw, 68px);
 }
-.site .story h2,
-.site .night h2,
-.site .live h2,
-.site .close h2 {
-  max-width: 16ch;
-  font-size: clamp(34px, 4.6vw, 60px);
-  letter-spacing: -0.035em;
-  line-height: 1.02;
+.actions {
+  justify-content: center;
 }
-.story ol {
-  margin: 48px 0 0;
-  padding: 0;
-  list-style: none;
-}
-.story li {
-  position: relative;
-  display: grid;
-  gap: 6px;
-  padding: 0 0 40px 32px;
-  border-left: 3px solid var(--ink);
-}
-.story li::before {
-  position: absolute;
-  top: 2px;
-  left: -13px;
-  width: 23px;
-  height: 23px;
-  border: 3px solid var(--ink);
-  background: var(--yellow);
-  content: "";
-}
-.story li:last-child {
-  border-color: transparent;
-}
-.story li:last-child::before {
-  border-color: var(--paid);
-  background: var(--paid);
-}
-.when {
-  font-size: 20px;
-  font-stretch: 75%;
-  font-weight: 750;
-}
-.story h3 {
-  font-size: 24px;
-  letter-spacing: -0.015em;
-  line-height: 30px;
-}
-.story li p {
-  margin-top: 6px;
-}
-.site .aside {
-  display: flex;
-  gap: 12px;
-  color: var(--ink-quiet);
-}
-.aside svg {
-  flex: none;
-  margin-top: 2px;
-}
-.night {
-  display: grid;
-  gap: 48px;
-  padding: 80px var(--edge);
-  background: var(--ink);
-  color: #ffffff;
-}
-.proofs {
-  align-self: center;
-}
-.site .proofs p {
-  display: grid;
-  grid-template-columns: auto 1fr auto auto;
-  align-items: center;
-  gap: 14px;
-  max-width: none;
-  margin: 0;
-  padding: 18px 0;
-  border-bottom: 1px solid #47536d;
-  color: #c3cbda;
-}
-.proofs strong {
-  font-size: 30px;
-  font-stretch: 70%;
-  font-weight: 750;
-}
-.site .proofs .agrees {
-  color: #ffffff;
-}
-.site .proofs .verdict {
-  grid-template-columns: auto 1fr;
-  margin: 22px 0 16px;
-  padding: 18px;
-  border: 0;
-  background: var(--yellow);
-  color: var(--ink);
-  font-weight: 650;
-}
-.proofs small {
-  color: #c3cbda;
-  font-size: 15px;
-}
-.live {
-  display: grid;
-  gap: 64px;
-}
+
+/* Newest payouts */
 .recent {
   margin: 28px 0 0;
   padding: 0;
@@ -280,79 +201,52 @@
 }
 .recent li {
   display: grid;
-  grid-template-columns: clamp(88px, 10vw, 112px) 1fr auto;
+  grid-template-columns: auto 1fr;
   align-items: center;
-  gap: 0 14px;
-  padding: 12px 0;
-  border-top: 1px solid var(--line);
-  font-size: 15px;
+  gap: 0 16px;
+  padding: 14px 18px;
+  border-radius: 24px;
+  font-size: 16px;
   line-height: 22px;
 }
+.recent li:nth-child(odd) {
+  background: #f5f7f9;
+}
 .recent strong {
-  grid-row: span 2;
+  grid-row: 1 / 4;
+  min-width: 84px;
+  padding: 8px 14px;
+  border-radius: 20px;
+  background: #d9f1e4;
   color: var(--paid);
-  font-size: 34px;
-  font-stretch: 68%;
-  font-weight: 780;
+  font-size: 19px;
   font-variant-numeric: tabular-nums;
+  text-align: center;
 }
 .recent li span:nth-of-type(2) {
   grid-row: 2;
   grid-column: 2;
   color: var(--ink-quiet);
+  font-size: 15px;
 }
 .recent a {
-  grid-row: 1 / 3;
-  grid-column: 3;
-  padding: 11px 0;
-}
-.close {
-  margin-bottom: -96px;
-  padding: 80px var(--edge) 88px;
-  background: var(--yellow);
-}
-.close ul {
-  display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: 12px;
-  margin: 40px 0 0;
-  padding: 0;
-  list-style: none;
-}
-.close li a {
-  display: flex;
-  flex-direction: column;
-  font-size: 15px;
-  line-height: 21px;
-  text-decoration: none;
-}
-.close li a:hover {
-  text-decoration: underline;
-}
-.close strong {
-  font-size: 26px;
-  font-stretch: 68%;
-  font-weight: 780;
-  line-height: 32px;
-}
-.closePhoto {
-  position: relative;
-  aspect-ratio: 4 / 5;
-  margin-bottom: 10px;
-  border: 2px solid var(--ink);
-}
-.closePhoto img {
-  object-fit: cover;
+  grid-column: 2;
+  justify-self: start;
+  padding: 4px 0;
 }
 
 /* The pool */
 .pool {
-  margin-top: 32px;
+  margin-top: 40px;
+  padding: 32px 24px;
+  border-radius: 40px;
+  background: var(--ink);
+  color: #ffffff;
 }
 .pool dl {
   display: grid;
-  gap: 4px 48px;
-  margin: 0 0 24px;
+  gap: 12px 48px;
+  margin: 0 0 32px;
 }
 .pool dl div {
   display: flex;
@@ -360,41 +254,51 @@
   justify-content: space-between;
   gap: 16px;
 }
+.pool dt {
+  color: #c3cbd9;
+}
 .pool dd {
+  white-space: nowrap;
   margin: 0;
-  font-size: 34px;
-  font-stretch: 68%;
-  font-weight: 780;
+  font-size: 30px;
+  font-weight: 700;
   font-variant-numeric: tabular-nums;
-  line-height: 44px;
+  letter-spacing: -0.03em;
+  line-height: 40px;
 }
 .pool small {
-  font-size: 16px;
+  letter-spacing: 0;
+  font-size: 15px;
   font-weight: 500;
 }
 .meter {
   position: relative;
   height: 28px;
-  border: 2px solid var(--ink);
-  background: var(--yellow);
+  border-radius: 14px;
+  background: #2f3d5c;
 }
 .meter span {
   display: block;
+  min-width: 28px;
   height: 100%;
-  background: var(--ink);
+  border-radius: 14px;
+  background: var(--yellow);
 }
 .meter i {
   position: absolute;
-  top: -8px;
-  bottom: -8px;
-  width: 3px;
-  background: var(--ink);
+  top: -7px;
+  bottom: -7px;
+  width: 4px;
+  border-radius: 2px;
+  background: #ffffff;
 }
 .site .meterNote {
   display: flex;
   justify-content: space-between;
+  gap: 16px;
   max-width: none;
-  margin-top: 14px;
+  margin-top: 18px;
+  color: #c3cbd9;
   font-size: 15px;
 }
 
@@ -439,25 +343,69 @@
   padding: 9px 0;
 }
 .rules {
+  display: grid;
+  gap: 16px;
   margin: 48px 0 0;
 }
 .rules div {
-  display: grid;
-  gap: 4px;
-  padding: 20px 0;
-  border-top: 2px solid var(--ink);
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  min-height: 300px;
+  padding: 28px;
+  border-radius: 40px;
+  background: #fff3b8;
 }
 .rules dt {
-  font-size: 52px;
-  font-stretch: 68%;
-  font-weight: 800;
-  letter-spacing: -0.02em;
-  line-height: 56px;
+  font-size: clamp(48px, 5vw, 72px);
+  font-weight: 700;
+  letter-spacing: -0.045em;
+  line-height: 1.05;
+}
+/* Each rule is drawn above its words. */
+.rules div::before {
+  display: block;
+  width: 96px;
+  height: 96px;
+  margin-bottom: auto;
+  border-radius: 50%;
+  content: "";
+}
+.rules .month::before {
+  width: 100%;
+  height: 48px;
+  border-radius: 0;
+  background:
+    radial-gradient(circle, var(--ink) 5px, transparent 6px) 0 0 /
+    calc(100% / 15) 24px;
+}
+.rules .limit {
+  background: #d9f1e4;
+}
+.rules .limit::before {
+  background: conic-gradient(var(--paid) 25%, #ffffff 0);
+}
+.rules .twice {
+  background: var(--grey);
+}
+.rules .twice::before {
+  background: var(--yellow);
+  box-shadow: 56px 0 0 -1px var(--ink);
+}
+.rules .once {
+  background: var(--ink);
+  color: #ffffff;
+}
+.rules .once::before {
+  border: 26px solid var(--paid);
 }
 .rules dd,
 .kept dd {
   max-width: 56ch;
   margin: 0;
+}
+.rules dd {
+  margin-top: 14px;
 }
 .block {
   margin-top: 64px;
@@ -502,11 +450,14 @@
   margin-top: 48px;
 }
 .help details {
-  border-bottom: 1px solid var(--line);
+  margin-top: 10px;
+  padding: 0 22px;
+  border-radius: 26px;
+  background: #f5f7f9;
+  transition: background 250ms;
 }
-.help h2 {
-  padding-bottom: 12px;
-  border-bottom: 2px solid var(--ink);
+.help [open] {
+  background: #fff3b8;
 }
 .help summary {
   display: flex;
@@ -542,48 +493,50 @@
 }
 .totals dd {
   margin: 0;
-  font-size: 64px;
-  font-stretch: 66%;
-  font-weight: 800;
+  font-size: 56px;
+  font-weight: 700;
   font-variant-numeric: tabular-nums;
-  letter-spacing: -0.03em;
-  line-height: 68px;
+  letter-spacing: -0.045em;
+  line-height: 64px;
 }
 .site .page .list {
+  display: grid;
+  gap: 14px;
   margin: 0;
   padding: 0;
-  border-bottom: 1px solid var(--line);
   list-style: none;
 }
 .page .list li {
   padding: 0;
-  border-top: 1px solid var(--line);
 }
 .list a {
   display: grid;
   grid-template-columns: 72px 1fr auto;
   align-items: center;
-  gap: 4px 18px;
-  padding: 16px 0;
+  gap: 12px 18px;
+  padding: 16px;
+  border-radius: 32px;
+  background: #ffffff;
+  box-shadow: var(--lift);
   text-decoration: none;
+  transition: translate 300ms var(--ease);
 }
-.list a:hover strong {
-  text-decoration: underline;
+.list a:hover {
+  translate: 0 -3px;
 }
 .list a > svg {
   grid-row: 1;
   grid-column: 3;
 }
 .list a > span:nth-of-type(3) {
-  grid-column: 2 / 4;
-  font-weight: 600;
+  grid-column: 1 / 4;
 }
 .thumb {
   position: relative;
-  grid-row: span 2;
   width: 72px;
   height: 72px;
   overflow: hidden;
+  border-radius: 22px;
 }
 .thumb img {
   object-fit: cover;
@@ -604,45 +557,49 @@
 .good {
   color: var(--paid);
 }
+.state {
+  padding: 10px 20px;
+  border-radius: 24px;
+  background: var(--grey);
+  font-size: 16px;
+  line-height: 24px;
+  text-align: center;
+}
+.sentState {
+  background: #d9f1e4;
+  color: var(--paid);
+}
 .hot {
-  align-self: center;
-  justify-self: start;
-  padding: 2px 8px;
   background: var(--yellow);
+}
+.watched {
+  background: #fff3b8;
 }
 
 /* One protection */
-.stage {
-  display: grid;
-  gap: 36px;
-  padding: 0 var(--edge) 48px;
-  border-top: 12px solid var(--ink);
-  background: var(--grey);
-}
-.stage .story {
-  padding: 0;
-}
-.site .stage h1 {
-  font-size: clamp(32px, 4.2vw, 52px);
-}
 .answers {
-  margin: 24px 0 0;
-}
-.answers div {
-  padding: 14px 0;
-  border-top: 1px solid var(--line);
+  display: grid;
+  position: relative;
+  gap: 24px;
+  margin: -64px var(--edge) 0;
+  padding: 28px;
+  border-radius: 36px;
+  background: #ffffff;
+  box-shadow: var(--lift);
 }
 .answers dt {
   color: var(--ink-quiet);
-  font-size: 15px;
-  line-height: 22px;
 }
 .answers dd {
   max-width: 46ch;
-  margin: 2px 0 0;
+  margin: 4px 0 0;
+  font-size: 20px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  line-height: 28px;
 }
 .steps {
-  padding: 40px var(--edge) 24px;
+  padding: 56px var(--edge) 40px;
 }
 .owner {
   display: flex;
@@ -651,15 +608,15 @@
   justify-content: space-between;
   gap: 16px 32px;
   margin: 8px var(--edge) 40px;
-  padding: 20px;
-  border: 2px solid var(--ink);
+  padding: 24px;
+  border-radius: 36px;
+  background: #fff3b8;
 }
 .site .owner .button,
 .site .owner p {
   margin: 0;
 }
-.stage ~ .columns,
-.payout ~ .columns {
+.steps ~ .columns {
   padding: 24px var(--edge) 48px;
 }
 .ledger {
@@ -675,14 +632,12 @@
 }
 .ledger dd {
   margin: 0;
-  font-size: 22px;
-  font-stretch: 75%;
+  font-size: 20px;
   font-weight: 650;
   font-variant-numeric: tabular-nums;
   text-align: right;
 }
 .ledger .total {
-  border-top: 2px solid var(--ink);
   font-weight: 650;
 }
 .ledger .total dd {
@@ -691,8 +646,9 @@
 }
 .proof {
   margin: 0 var(--edge);
-  border-top: 2px solid var(--ink);
-  border-bottom: 2px solid var(--ink);
+  padding: 4px 24px;
+  border-radius: 32px;
+  background: #f5f7f9;
 }
 .proof summary {
   padding: 16px 0;
@@ -731,101 +687,71 @@
 
 /* The payout */
 .payout {
-  display: grid;
-  gap: 28px;
-  padding: 32px var(--edge) 48px;
-  background: var(--grey);
+  padding: 0 20px 32px;
+  background: linear-gradient(#d9f1e4, #ffffff);
+  text-align: center;
 }
 .site .payout h1 {
-  line-height: 1;
+  font-size: clamp(26px, 3vw, 40px);
+  letter-spacing: -0.03em;
 }
 .sent {
   display: block;
-  font-size: 24px;
-  letter-spacing: -0.015em;
-  line-height: 32px;
 }
 .huge {
   display: block;
-  margin-top: 32px;
   color: var(--paid);
-  font-size: min(230px, 56vw);
+  font-size: clamp(104px, 22vw, 300px);
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.035em;
+  line-height: 1.05;
 }
-/* On a phone the label has no page-wide rail above it. */
-.beside {
-  border-top: 12px solid var(--ink);
+.payout .lead {
+  margin-right: auto;
+  margin-left: auto;
 }
 
 @media (min-width: 900px) {
+  .recent li {
+    grid-template-columns: auto 1fr auto;
+  }
+  .recent strong {
+    grid-row: span 2;
+  }
+  .recent a {
+    grid-row: 1 / 3;
+    grid-column: 3;
+    padding: 11px 0;
+  }
   .links {
     order: 0;
     width: auto;
   }
   .header {
-    min-height: 64px;
+    margin-bottom: -78px;
+    padding: 8px 28px;
+    border-radius: 34px;
   }
   .footer {
     grid-template-columns: 1fr 420px;
   }
-  .hero {
-    grid-template-columns: 1fr 480px;
-    align-items: center;
-    gap: 80px;
-    min-height: min(820px, calc(100svh - 92px));
+  .site > main > :first-child {
+    padding-top: 176px;
   }
-  .story,
-  .night,
-  .live {
-    padding-top: 128px;
-    padding-bottom: 128px;
-  }
-  .story ol {
-    display: grid;
-    grid-template-columns: repeat(4, 1fr);
-    margin-top: 80px;
-  }
-  .story li {
-    align-content: start;
-    padding: 36px 32px 0 0;
-    border-top: 3px solid var(--ink);
-    border-left: 0;
-  }
-  .story li::before {
-    top: -13px;
-    left: 0;
-  }
-  .site .aside {
-    margin-top: 56px;
-  }
-  .night,
-  .live {
-    grid-template-columns: 1fr 1fr;
-    gap: 96px;
-  }
-  .close {
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-    align-items: center;
-    gap: 80px;
-    padding-top: 112px;
-    padding-bottom: 120px;
-  }
-  .page {
-    padding-top: 80px;
-  }
-  .page .pool dl {
+  .pool dl {
     grid-template-columns: repeat(3, auto);
     justify-content: space-between;
   }
-  .page .pool dl div {
+  .pool dl div {
     display: block;
   }
-  .page .pool dd {
-    font-size: 64px;
-    line-height: 72px;
+  .pool {
+    padding: 56px;
   }
-  .page .pool .meter {
-    height: 48px;
+  .pool dd {
+    font-size: clamp(52px, 5.4vw, 80px);
+    letter-spacing: -0.05em;
+    line-height: 1.15;
   }
   .columns {
     grid-template-columns: 1fr 1fr;
@@ -834,7 +760,7 @@
   .rules {
     display: grid;
     grid-template-columns: 1fr 1fr;
-    gap: 24px 80px;
+    gap: 16px;
   }
   .kept div,
   .help section {
@@ -843,11 +769,7 @@
   }
   .help section > h2 {
     grid-row: span 9;
-    padding: 16px 0;
-    border: 0;
-  }
-  .help section > details:first-of-type {
-    border-top: 2px solid var(--ink);
+    padding: 20px 0;
   }
   .help details {
     grid-column: 2;
@@ -855,9 +777,9 @@
   .list a {
     grid-template-columns: 88px 1fr auto 24px;
     gap: 28px;
+    padding: 18px 28px 18px 18px;
   }
   .thumb {
-    grid-row: auto;
     width: 88px;
     height: 88px;
   }
@@ -867,32 +789,11 @@
   .list a > span:nth-of-type(3) {
     grid-column: 3;
   }
-  .stage {
-    grid-template-columns: 420px 1fr;
-    gap: 80px;
-    padding-bottom: 72px;
-  }
-  .stage .story {
-    padding-top: 64px;
-  }
-  .answers {
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-    gap: 40px;
-    margin-top: 40px;
-  }
-  .answers div {
-    border-top: 2px solid var(--ink);
-  }
-  .steps {
-    padding-top: 64px;
-    padding-bottom: 56px;
-  }
   .owner {
     margin-bottom: 64px;
     padding: 24px 28px;
   }
-  .stage ~ .columns,
+  .steps ~ .columns,
   .payout ~ .columns {
     padding-bottom: 72px;
   }
@@ -906,26 +807,13 @@
     grid-row: 1;
     grid-column: 3;
   }
-  .payout {
-    grid-template-columns: 1fr 360px;
-    grid-template-rows: auto 1fr;
-    gap: 32px 64px;
-    padding-top: 0;
-    border-top: 12px solid var(--ink);
+  .steps {
+    padding-top: 80px;
+    padding-bottom: 72px;
   }
-  .payout h1 {
-    grid-row: 1 / 3;
-    padding-top: 56px;
-  }
-  .beside {
-    border-top: 0;
-  }
-  .sent {
-    font-size: 32px;
-    line-height: 40px;
-  }
-  .huge {
-    margin-top: 64px;
-    font-size: min(440px, 32vw);
+  .answers {
+    grid-template-columns: 1.4fr 1fr;
+    gap: 48px;
+    padding: 36px 40px;
   }
 }

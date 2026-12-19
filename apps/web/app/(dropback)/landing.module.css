@@ -1,0 +1,280 @@
+.hero {
+  padding: 56px 0 72px;
+  background: linear-gradient(#fff8d9, #ffffff 46%);
+  text-align: center;
+}
+.hero > :not(:last-child) {
+  margin-right: auto;
+  margin-left: auto;
+  padding: 0 20px;
+}
+.hero h1 {
+  max-width: 24ch;
+}
+.hero br {
+  display: none;
+}
+.days,
+.payouts,
+.live,
+.trick,
+.close {
+  padding: 72px var(--edge) 0;
+}
+
+/* Four moments on one line. */
+.days ol {
+  position: relative;
+  display: grid;
+  gap: 36px;
+  margin: 44px 0 0;
+  padding: 0;
+  list-style: none;
+}
+.days li {
+  position: relative;
+  padding-left: 48px;
+}
+.days li::before {
+  position: absolute;
+  top: 2px;
+  left: 0;
+  width: 26px;
+  height: 26px;
+  border: 7px solid var(--ink);
+  border-radius: 50%;
+  background: #ffffff;
+  content: "";
+}
+.days li:nth-child(2)::before {
+  background: var(--yellow);
+}
+.days li:nth-child(3)::before {
+  border-color: var(--paid);
+  background: var(--paid);
+}
+.days li:not(:last-child)::after {
+  position: absolute;
+  top: 38px;
+  bottom: -28px;
+  left: 10px;
+  width: 6px;
+  border-radius: 3px;
+  background: var(--grey);
+  content: "";
+}
+.days li:first-child::after {
+  background: var(--yellow);
+}
+.days li:nth-child(2)::after {
+  background: linear-gradient(var(--yellow), var(--paid));
+}
+.days li strong {
+  color: var(--ink-quiet);
+  font-weight: 500;
+}
+.days h3 {
+  font-size: 23px;
+  letter-spacing: -0.02em;
+  line-height: 30px;
+}
+.days li p {
+  margin-top: 6px;
+  color: var(--ink-quiet);
+}
+
+.trick {
+  display: grid;
+  gap: 36px;
+}
+.cheat {
+  padding: 24px 20px;
+  border-radius: 36px;
+  background: #ffffff;
+  box-shadow: var(--lift);
+}
+.cheat fieldset {
+  margin: 0 0 18px;
+  padding: 0;
+  border: 0;
+}
+.cheat fieldset > div {
+  display: flex;
+  padding: 5px;
+  border-radius: 28px;
+  background: var(--grey);
+}
+.cheat legend {
+  padding: 0 8px 8px;
+  font-weight: 650;
+}
+.cheat label {
+  position: relative;
+  flex: 1;
+  cursor: pointer;
+}
+.cheat input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+.cheat label span {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 46px;
+  border-radius: 23px;
+  font-size: 16px;
+  font-weight: 600;
+  transition:
+    background 250ms,
+    box-shadow 250ms;
+}
+.cheat input:checked + span {
+  background: #ffffff;
+  box-shadow: 0 4px 14px -4px rgb(20 33 58 / 30%);
+}
+.cheat .lie input:checked + span {
+  background: var(--old-price);
+  color: #ffffff;
+}
+.cheat input:focus-visible + span {
+  outline: 3px solid var(--ink);
+  outline-offset: 2px;
+}
+.verdict {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  align-items: center;
+  gap: 14px;
+  min-height: 92px;
+  margin: 24px 0 16px;
+  padding: 18px 22px;
+  border-radius: var(--round);
+  background: var(--grey);
+  font-size: 18px;
+  font-weight: 600;
+  line-height: 26px;
+  transition: background 300ms;
+}
+.verdict.accepted {
+  background: #d9f1e4;
+}
+.cheat small {
+  display: block;
+  padding: 0 6px;
+  color: var(--ink-quiet);
+  font-size: 15px;
+  line-height: 22px;
+}
+
+.close {
+  display: grid;
+  gap: 40px;
+}
+.close ul {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 12px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.close li a {
+  display: block;
+  font-size: 15px;
+  line-height: 21px;
+  text-decoration: none;
+}
+.close li strong {
+  display: block;
+  margin-top: 12px;
+  font-size: 24px;
+  letter-spacing: -0.03em;
+  line-height: 30px;
+}
+.photo {
+  position: relative;
+  display: block;
+  aspect-ratio: 3 / 4;
+  overflow: hidden;
+  border-radius: var(--round);
+  background: var(--grey);
+}
+.photo img {
+  mix-blend-mode: multiply;
+  object-fit: cover;
+  transition: scale 600ms var(--ease);
+}
+.close a:hover .photo img {
+  scale: 1.05;
+}
+
+@media (min-width: 900px) {
+  .hero br {
+    display: inline;
+  }
+  .hero {
+    padding-top: 88px;
+  }
+  .days,
+  .payouts,
+  .live,
+  .trick,
+  .close {
+    padding-top: 136px;
+  }
+  .days h2 {
+    text-align: center;
+  }
+  .days ol {
+    grid-template-columns: repeat(4, 1fr);
+    gap: 40px;
+    margin-top: 72px;
+  }
+  .days li {
+    padding: 52px 0 0;
+  }
+  .days li:not(:last-child)::after {
+    top: 12px;
+    right: -28px;
+    bottom: auto;
+    left: 38px;
+    width: auto;
+    height: 6px;
+  }
+  .days li:nth-child(2)::after {
+    background: linear-gradient(90deg, var(--yellow), var(--paid));
+  }
+  .trick {
+    grid-template-columns: 1fr 1fr;
+    align-items: center;
+    gap: 80px;
+  }
+  .cheat {
+    padding: 36px;
+  }
+  .payouts {
+    display: grid;
+    grid-template-columns: 1fr 2fr;
+    gap: 40px;
+  }
+  .close {
+    grid-template-columns: 1fr 1.2fr;
+    align-items: center;
+    gap: 80px;
+  }
+  .close ul {
+    gap: 20px;
+  }
+  .close li:nth-child(2) {
+    margin-top: 44px;
+  }
+  .close li:nth-child(3) {
+    margin-top: 88px;
+  }
+}

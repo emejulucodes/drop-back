@@ -683,3 +683,32 @@ The project owner asked for the finish of a large shop: big photographs, icons, 
 ### Next
 
 The owner's approval of the look, then item 2: database migrations, permanent history and passkey sign-in.
+
+## DropBack's own design, Saturday 19 December 2026
+
+The owner approved the shop's look, but found DropBack's own pages generic, and then too boxy. This replaces their design. **Committed locally; not on the live site yet.**
+
+### Done
+
+- One idea carries every page: the price is a smooth line across the screen, and the space that opens when it falls is the shopper's money. Visitors move the price on the landing page; a real protection uses the same drawing, pale green until the money has moved. `DESIGN.md` describes it.
+- The shelf label, its turning price and the condensed typeface are gone. Round corners, soft shadows, Figtree type, a new logo, icon and link-sharing image.
+- New on the landing page: "Go on, try to cheat", where the visitor decides what three watchers say and sees what the contract would do. It says that two lying watchers would succeed, and that our own team runs all of them today.
+
+### Dependency
+
+`@fontsource-variable/figtree` 5.3.1 (OFL-1.1) replaces Archivo.
+
+### Evidence
+
+- 120 TypeScript tests, lint, type checks and the production build pass.
+- Two real $120.00 to $95.00 payouts were photographed at every step: the second claim is `8ebe777d0742a5701cfb63deeda2de1acec82845e3b7c754f4ddd7e944d54dfd`.
+- Wallet test with a **simulated** authenticator passed with three payouts, two of them claimed by this run's keeper: `fd9a72fc58cab0a5bf67cfe8ba4afd6fec12d7ec6c799c2f0d26b9cc260ec2bb`, `f70ea7d86a6796468d459816bbb23d63f1a04ed68189814ba0a561adc426a8f9`.
+- `pnpm demo` passed in 137 seconds from a separate copy of this code: payout `c707e9adcc241ee28f47ca449a139e369e96453a6f7f766f457dddc059a234e0`.
+
+### Problems
+
+- Not tested: a screen reader, and the pages on a real phone.
+
+### Next
+
+Item 2: numbered database migrations, permanent protection history and passkey sign-in.

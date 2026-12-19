@@ -317,7 +317,7 @@
   background: var(--yellow);
   color: var(--ink);
   font:
-    400 16px / 22px "Archivo Variable",
+    400 16px / 22px "Figtree Variable",
     sans-serif;
   text-decoration: none;
 }
@@ -504,11 +504,12 @@
   grid-template-columns: auto 1fr;
   gap: 4px 14px;
   margin-top: 20px;
-  padding: 16px;
-  background: var(--yellow);
+  padding: 20px;
+  border-radius: 26px;
+  background: #fff3b8;
   color: var(--ink);
   font:
-    400 15px / 22px "Archivo Variable",
+    400 15px / 22px "Figtree Variable",
     sans-serif;
 }
 .cover svg {

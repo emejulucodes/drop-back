@@ -32,21 +32,21 @@ export default function RulesPage() {
         or against you.
       </p>
       <dl className={styles.rules}>
-        <div>
+        <div className={styles.month}>
           <dt>{WINDOW_DAYS} days</dt>
           <dd>
             Your cover starts when you protect a purchase and lasts this long. A
             price that falls later does not count.
           </dd>
         </div>
-        <div>
+        <div className={styles.limit}>
           <dt>{CAP_PERCENT}%</dt>
           <dd>
             The most we pay is this share of what you paid. On a{" "}
             {formatUsd(PAID)} purchase, that is {formatUsd(capCents(PAID))}.
           </dd>
         </div>
-        <div>
+        <div className={styles.twice}>
           <dt>Two checks</dt>
           <dd>
             Both must find a lower price, at least {NORMAL_GAP_HOURS} hours
@@ -54,7 +54,7 @@ export default function RulesPage() {
             we use the higher price.
           </dd>
         </div>
-        <div>
+        <div className={styles.once}>
           <dt>Once</dt>
           <dd>
             Each purchase is paid once. After that its cover is finished, even
