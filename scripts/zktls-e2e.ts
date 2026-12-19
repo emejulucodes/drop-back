@@ -37,7 +37,7 @@ const STORE_URL = "https://drop-back.app";
 const PRODUCT = "notebook"; // $6.00
 const PAID_CENTS = 600;
 const CAP_CENTS = 150;
-const PROOFS_PER_DAY = 3;
+const PROOFS_PER_DAY = 2;
 /** Reclaim's clock is about 105 seconds behind, so the first proof must wait. */
 const PAYOUT_TIMEOUT_MS = 360_000;
 const file = (path: string) => fileURLToPath(new URL(path, import.meta.url));

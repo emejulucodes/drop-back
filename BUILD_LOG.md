@@ -505,6 +505,7 @@ The first trial's three refused transactions had failed for the wrong reason: th
 
 ### Open
 
-- Run `pnpm zktls:e2e` again. It needs two proofs. The local limit of three a day frees up at about 17:49 Lagos on 20 December.
+- Run `pnpm zktls:e2e` again. It needs two proofs. The local limit, now two a day, frees up at about 17:49 Lagos on 20 December.
 - Six proofs used in total, of 100 until 19 January 2027. Each payout needs two.
-- The prover is not in `deploy/live` yet, and the live site still uses watchers.
+- `deploy/live` has an image and a compose service for the prover, off by default. Checked on linux/amd64 without using a proof: it starts with no privileges, Reclaim's native library loads, the count is written to the volume, and an unknown item is refused for free. No proof has been made inside the container yet.
+- The live site still uses watchers. Nothing on the server was changed.

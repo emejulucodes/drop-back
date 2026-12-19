@@ -58,7 +58,25 @@ services:
     env_file: ../../../secrets/keeper.env # KEEPER_SECRET and WATCHER_URLS
     environment:
       STORE_URL: https://drop-back.app
+      # Used only if the attest contract accepts zkTLS readings.
+      PROVER_URL: http://127.0.0.1:8090
       CLAIM_CONTRACT_ID: CDIVD67XYSKWDRHO3SIYBW67ATBLD4J6CSA3ISSTFJ4HI3UZL3PF5WKK
     mem_limit: 256m
+  # Off until the live contracts accept zkTLS readings: README.md, "zkTLS".
+  # It listens on 127.0.0.1 only, so it shares the keeper's network too.
+  prover:
+    <<: *service
+    profiles: [zktls]
+    image: dropback-prover
+    build: { context: ../.., dockerfile: deploy/live/prover.Dockerfile }
+    depends_on: [watcher]
+    network_mode: service:watcher
+    env_file: ../../../secrets/prover.env # RECLAIM_ORG_TOKEN
+    environment:
+      PROOFS_PER_DAY: 6 # three payouts; the plan has 100 proofs in all
+      PROOF_USAGE_FILE: /data/proof-usage.json
+    volumes: [proofs:/data]
+    mem_limit: 1g
 volumes:
+  proofs:
   db:

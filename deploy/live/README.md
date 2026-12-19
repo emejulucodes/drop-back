@@ -35,6 +35,16 @@ If `nginx.conf` changed, copy it to the path above, run `nginx -t`, and reload o
 docker compose logs --tail 50 keeper
 ```
 
+## zkTLS
+
+The `prover` service is ready but **not running**: the live contracts accept only watcher readings. To switch, with new contracts whose `attest` accepts only zkTLS readings:
+
+1. Put `RECLAIM_ORG_TOKEN` in `/opt/dropback/secrets/prover.env`, readable by root only.
+2. Change the contract addresses in `compose.yml` and `deploy/testnet.json`.
+3. Update as above, then start the prover with `docker compose --profile zktls up -d --build`.
+
+The keeper asks the contract which kind of reading it accepts, so it needs no other change. The prover makes at most `PROOFS_PER_DAY` proofs; the count is in the volume `dropback_proofs`. After the limit, shoppers stay protected but payouts wait until the next day.
+
 ## Limits
 
 - nginx limits each address to 20 requests a second, 30 purchases or price drops a minute, 2 receipts a minute after the first 10, and 4 sponsored transactions a minute after the first 10.
