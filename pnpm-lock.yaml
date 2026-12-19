@@ -238,6 +238,18 @@ importers:
         specifier: 17.5.0
         version: 17.5.0(debug@4.4.3)
 
+  services/keeper:
+    dependencies:
+      '@dropback/bindings':
+        specifier: workspace:*
+        version: link:../../packages/bindings
+      '@dropback/shared':
+        specifier: workspace:*
+        version: link:../../packages/shared
+      '@stellar/stellar-sdk':
+        specifier: 17.5.0
+        version: 17.5.0(debug@4.4.3)
+
   services/watcher:
     dependencies:
       '@dropback/shared':
