@@ -9,3 +9,4 @@ test_snapshots/
 .env.*
 !.env.example
 .DS_Store
+.env.backup
