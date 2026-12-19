@@ -2,7 +2,7 @@
 
 DropBack pays shoppers the difference in USDC when a price falls after they buy. The price drop must be proven to a smart contract on Stellar testnet.
 
-**Status: in development. All four contracts are on testnet and the full flow has paid out there from a script. The store, the watchers, the keeper and the wallet are not built yet.** See [BUILD_LOG.md](BUILD_LOG.md) for evidence.
+**Status: in development. All four contracts are on testnet and the full flow has paid out there from a script. The watchers work on one computer. The store's pages, the keeper and the wallet are not built yet.** See [BUILD_LOG.md](BUILD_LOG.md) for evidence.
 
 ## Develop
 
@@ -33,11 +33,17 @@ One complete run, $120.00 to $95.00:
 | [First price reading](https://stellar.expert/explorer/testnet/tx/e8b3defb592b1e73a8c9cfbcec50064ee965bd49b93901ad0355dfb30e8034af) | $95.00 |
 | [Second price reading](https://stellar.expert/explorer/testnet/tx/c08044f2698a52bb9f9094bdc5eea7f18cf051f4456f5c212f5a90d49d2590aa), over 60 seconds later | $95.00 |
 | [Claim](https://stellar.expert/explorer/testnet/tx/c8d51323e3935b2558c125c5f6af07084b537e1617a969ca662163c95c1d62b8) | **25 tUSDC paid to the shopper** |
-| [A forged $1.00 reading](https://stellar.expert/explorer/testnet/tx/27a3922e44d85f3676999ecf947e2bcf029365db1ea8cec934bc4ed6fac60030) | Failed, as it must |
+
+Three watchers read the store's price and signed it:
+
+| Step | Result |
+|---|---|
+| [The $120.00 they read](https://stellar.expert/explorer/testnet/tx/a10d3bab3615396ece13b8199fa87173c86f25251984318360cdd51e441db4c4) | Accepted |
+| [The same signatures with the price changed to $1.00](https://stellar.expert/explorer/testnet/tx/8de568c428263bf41a31c286adc351fbadf11b039e71df755d0ea18d68b8ee4d) | Failed, as it must |
 
 The demo gap between readings is 60 seconds; the product rule is 24 hours. All hashes are in [deploy/testnet.json](deploy/testnet.json).
 
-To make your own deployment: `pnpm keys`, `pnpm deploy:testnet`, `pnpm e2e:testnet` (the full flow), `pnpm reading:testnet` (the forged reading). After changing a contract, copy its WASM to `deploy/wasm/` and run `pnpm bindings`.
+To make your own deployment: `pnpm keys`, `pnpm deploy:testnet`, `pnpm e2e:testnet` (the full flow), `pnpm reading:testnet` (three watchers and a forged reading). After changing a contract, copy its WASM to `deploy/wasm/` and run `pnpm bindings`.
 
 ## Documents
 
@@ -47,4 +53,4 @@ To make your own deployment: `pnpm keys`, `pnpm deploy:testnet`, `pnpm e2e:testn
 
 ## What is simulated
 
-The sample prices are made up and signed by a script, because the watcher service does not exist yet, and one developer holds all three watcher keys. The token is `tUSDC`, our own test asset, not Circle's USDC. The product catalogue is a fixed list in the code. Checkout, the store and commissions will also be simulated.
+In the $120.00 to $95.00 run, a script made up and signed the $95.00 price. The $120.00 reading was read from the local store by real watcher processes, but one developer holds all three watcher keys. The token is `tUSDC`, our own test asset, not Circle's USDC. The product catalogue is a fixed list in the code. Checkout, the store and commissions will also be simulated.

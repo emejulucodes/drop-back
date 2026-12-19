@@ -174,3 +174,31 @@ Prices and the receipt are signed by a script. One developer holds every key.
 ### Next
 
 Watcher service, then keeper. Gates 1 and 2 are still waiting for `drop-back.app` to be online.
+
+## Day 3 watcher service, done Saturday 19 December 2026
+
+### Done
+
+- `services/watcher`, written tests first. It fetches the price itself and refuses any request that contains one.
+- `pnpm reading:testnet` now starts the store and three watcher processes, each given only its own key, and submits what they signed.
+
+### Evidence
+
+- 12 tests pass, covering a wrong clock, a slow store, malformed JSON and invalid listing IDs.
+- 16 deliberate faults were introduced one at a time in scratch copies. The tests caught 15 at first; the slow-store test did not check how long the watcher waited. It now does, and all 16 are caught.
+- The $120.00 price read by three watchers, accepted with two signatures: `a10d3bab3615396ece13b8199fa87173c86f25251984318360cdd51e441db4c4`
+- The same signatures with the price changed to $1.00, a failed transaction: `8de568c428263bf41a31c286adc351fbadf11b039e71df755d0ea18d68b8ee4d`
+
+### Problems
+
+- `next dev` writes its own `AGENTS.md` into `apps/web`. Turning it off takes two settings, `agentRules: false` and `experimental.agentUpgrade: false`. Both are set, so that this repository has one set of rules.
+
+### Open
+
+- AGENTS.md lets a watcher sign a time up to 30 seconds from its own clock. With the 60-second demo gap, readings marked 30 seconds back and 30 seconds ahead can be taken at the same moment. Proposal: 5 seconds. The 24-hour product rule is barely affected.
+- `scripts/deploy.ts` takes the watchers' secret keys. Before the live deployment it must take public keys, so that three people can keep their own secrets.
+- `/observe` has no request limit. Add one at the proxy when the watchers are hosted.
+
+### Next
+
+Keeper. Gates 1 and 2 are still waiting for `drop-back.app` to be online.
