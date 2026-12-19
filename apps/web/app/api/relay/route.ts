@@ -1,5 +1,5 @@
-import { parseRelayRequest, RelayRefused } from "../../../lib/fee-payer.ts";
-import { getFeePayer, policyContractId } from "../../../lib/server.ts";
+import { RelayRefused } from "../../../lib/fee-payer.ts";
+import { getFeePayer } from "../../../lib/server.ts";
 
 const MAX_BODY_LENGTH = 16_384;
 
@@ -13,8 +13,7 @@ export async function POST(request: Request): Promise<Response> {
   try {
     const body = await request.text();
     if (body.length > MAX_BODY_LENGTH) throw new RelayRefused("too long");
-    const call = parseRelayRequest(body, policyContractId());
-    return Response.json({ success: true, hash: await feePayer.send(call) });
+    return Response.json({ success: true, hash: await feePayer.send(body) });
   } catch (error) {
     if (error instanceof RelayRefused) return failure(error.message, 400);
     console.error("relay:", error);

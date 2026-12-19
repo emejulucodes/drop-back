@@ -380,7 +380,7 @@ Gate 1 (zkTLS) and gate 2 (passkeys) on the real domain.
 - `providerHash` did not change between proofs of one listing. It is a hash of the parameters, which contain the listing ID, so it will differ for each listing. How the contract gets it is still open.
 - zkFetch is AGPL-3.0 and downloads a native library. It stays outside the workspace, so `pnpm demo` does not install it.
 
-## Gate 2 (passkeys), Saturday 19 December 2026: PASS on desktop, phone not yet confirmed
+## Gate 2 (passkeys), Saturday 19 December 2026: PASS
 
 `https://drop-back.app/passkey-test` creates a passkey wallet with smart-account-kit 0.11.1, places a simulated order and protects it with one `create_policy` call.
 
@@ -395,18 +395,17 @@ With Chrome's **simulated** authenticator, which approves without a fingerprint 
 
 Both were sent and paid for by our relayer, so the wallet held no XLM. There was no seed phrase.
 
-### Still needed for a PASS
+### Real devices
 
-A run on one real phone.
+Three runs by a person on the live site, each with a real passkey. The site's log names the browser.
 
-Two runs by a person passed on the live site, both with real passkeys in desktop Chrome on a Mac:
-
-| Run | Wallet created | Purchase protected |
+| Device | Wallet created | Purchase protected |
 |---|---|---|
-| 15:49 UTC | `f39df2a6407a03601e18272d106057ebb1ec08f0c57beb507d76d66ea34fe06b` | `ff19342b2220fcc626ad976170d3e57ad0cbe5293fe136f482ae544f849d0f08` |
-| 15:53 UTC | `5adebaebacf97e0f3bf774f20744ac0c8891687cb386f5db639ab8d3532bd6c8` | `9f8a7fef0bb1c1f434e2b7e1679dbc88f84960b990e608f376390ce99840d841` |
+| Mac, Chrome 159 | `f39df2a6407a03601e18272d106057ebb1ec08f0c57beb507d76d66ea34fe06b` | `ff19342b2220fcc626ad976170d3e57ad0cbe5293fe136f482ae544f849d0f08` |
+| Mac, Chrome 159 | `5adebaebacf97e0f3bf774f20744ac0c8891687cb386f5db639ab8d3532bd6c8` | `9f8a7fef0bb1c1f434e2b7e1679dbc88f84960b990e608f376390ce99840d841` |
+| iPhone, Chrome 159 | `5c9faa6b15a7ea1694537527553a2381507ae9be2789a4b3e7a37f3a8e7476d5` | `9cec0ce816dcf7595b2c0e215e1e662429094cee600b5f69cc2b625006d5d4b6` |
 
-The site's log shows no phone opening the test page, so the phone half is open.
+Android is not tested.
 
 ### Relayer
 
@@ -417,7 +416,7 @@ The site's log shows no phone opening the test page, so the phone half is open.
 
 ### Next
 
-Test on a real phone, on the order page.
+Connect the wallet to the order page.
 
 ## Wallet on the order page, done Saturday 19 December 2026
 
@@ -442,3 +441,7 @@ On a local store, with the contracts on testnet:
 - A wallet belongs to the browser that made it. Opening it in another browser is not supported.
 - The page cannot send the USDC in the wallet anywhere yet.
 - The fee payer has no daily limit of its own.
+
+### Problem
+
+The first update of the live site could not create wallets, for about ten minutes. A production build gives pages and API routes their own copies of the Stellar library, and the shared fee payer mixed their objects. The development server does not show this. Fixed by passing text instead of parsed XDR. The same test now also passes on a local production build, payouts included (claims `99ccff22216085339a43be5803f366b12095a7272ae481180d42c814c109736c`, `88fa38ac5ba7b32cd1d343bd2c47e646c0d127f5ccc715b923ad56f8a1c3a437`, `1df29ab6f33245fcffa018f2471e07598d15b3d031674b174794ffce9fa37251`).

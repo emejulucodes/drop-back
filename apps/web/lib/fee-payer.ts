@@ -83,10 +83,17 @@ export class FeePayer {
   readonly #keypair: Keypair;
   readonly #server: rpc.Server;
   readonly #networkPassphrase: string;
+  readonly #policyContractId: string;
   #queue: Promise<unknown> = Promise.resolve();
 
-  constructor(secret: string, rpcUrl: string, networkPassphrase: string) {
+  constructor(
+    secret: string,
+    policyContractId: string,
+    rpcUrl: string,
+    networkPassphrase: string,
+  ) {
     this.#keypair = Keypair.fromSecret(secret);
+    this.#policyContractId = policyContractId;
     this.#server = new rpc.Server(rpcUrl);
     this.#networkPassphrase = networkPassphrase;
   }
@@ -94,8 +101,12 @@ export class FeePayer {
   /**
    * Returns the hash of a transaction that succeeded. One account can only send
    * one transaction at a time, so each request waits for those before it.
+   *
+   * It takes the text, not parsed XDR: a production build gives pages and routes
+   * their own copies of the Stellar library, which refuse each other's objects.
    */
-  send(request: RelayRequest): Promise<string> {
+  async send(body: string): Promise<string> {
+    const request = parseRelayRequest(body, this.#policyContractId);
     const result = this.#queue.then(() => this.#send(request));
     this.#queue = result.catch(() => {});
     return result;

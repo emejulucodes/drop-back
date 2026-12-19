@@ -44,6 +44,7 @@ export function getFeePayer(): FeePayer | undefined {
   if (!secret) return undefined;
   shared.dropbackFeePayer ??= new FeePayer(
     secret,
+    policyContractId(),
     rpcUrl(),
     networkPassphrase(),
   );
