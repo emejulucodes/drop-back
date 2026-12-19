@@ -86,10 +86,7 @@ impl PoolInterface for PoolContract {
         if !within_limit(reserved, balance(&env), config.max_exposure_bps)? {
             return Err(PoolError::PoolFull);
         }
-        env.storage().persistent().set(&key, &amount);
-        env.storage()
-            .persistent()
-            .extend_ttl(&key, ttl::THRESHOLD, ttl::EXTEND_TO);
+        ttl::store(&env, &key, &amount);
         set_total_reserved(&env, reserved);
         Reserved { policy_id, amount }.publish(&env);
         Ok(())

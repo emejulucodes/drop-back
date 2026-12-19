@@ -113,8 +113,8 @@ impl PolicyInterface for PolicyContract {
             expires_at,
             status: PolicyStatus::Active,
         };
-        store(&env, &order, &true);
-        store(&env, &DataKey::Policy(id), &policy);
+        ttl::store(&env, &order, &true);
+        ttl::store(&env, &DataKey::Policy(id), &policy);
         env.storage().instance().set(&DataKey::LastId, &id);
 
         // If the pool is full this fails and undoes everything above, so the
@@ -197,7 +197,7 @@ fn close(env: &Env, mut policy: Policy, status: PolicyStatus) -> Result<(), Poli
         return Err(PolicyError::NotActive);
     }
     policy.status = status;
-    store(env, &DataKey::Policy(policy.id), &policy);
+    ttl::store(env, &DataKey::Policy(policy.id), &policy);
     Ok(())
 }
 
@@ -215,15 +215,6 @@ fn load_policy(env: &Env, id: u64) -> Result<Policy, PolicyError> {
         .persistent()
         .get(&DataKey::Policy(id))
         .ok_or(PolicyError::PolicyNotFound)
-}
-
-fn store<V>(env: &Env, key: &DataKey, value: &V)
-where
-    V: soroban_sdk::IntoVal<Env, soroban_sdk::Val>,
-{
-    let storage = env.storage().persistent();
-    storage.set(key, value);
-    storage.extend_ttl(key, ttl::THRESHOLD, ttl::EXTEND_TO);
 }
 
 /// Every state-changing call loads the configuration, so this also keeps the
