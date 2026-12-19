@@ -101,9 +101,9 @@ test("refuses a price sent by the caller", async () => {
   assert.deepEqual(w.requests, []);
 });
 
-test("refuses a clock more than 30 seconds away from its own", async () => {
+test("refuses a clock more than 5 seconds away from its own", async () => {
   const w = await replies(priceBody(LISTING, 9_500));
-  for (const offset of [-31, 31, -86_400]) {
+  for (const offset of [-6, 6, -86_400]) {
     const { status, body } = await w.post({
       ...request,
       observed_at: NOW + offset,
@@ -112,7 +112,7 @@ test("refuses a clock more than 30 seconds away from its own", async () => {
     assert.deepEqual(body, { error: "clock_mismatch", watcher_time: NOW });
   }
   assert.deepEqual(w.requests, []);
-  for (const offset of [-30, 30]) {
+  for (const offset of [-5, 5]) {
     const { status, body } = await w.post({
       ...request,
       observed_at: NOW + offset,

@@ -10,7 +10,7 @@ import type { Keypair } from "@stellar/stellar-sdk";
 import { Refusal } from "./refusal.ts";
 import { fetchPrice } from "./store.ts";
 
-const MAX_CLOCK_DIFFERENCE_SECS = 30;
+const MAX_CLOCK_DIFFERENCE_SECS = 5;
 const MAX_REQUEST_BYTES = 1_024;
 
 export interface WatcherOptions {

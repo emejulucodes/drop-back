@@ -13,3 +13,16 @@ export function priceBody(listingId: string, priceCents: number): string {
   }
   return `{"listing_id":"${listingId}","currency":"USD","price_cents":${priceCents}}`;
 }
+
+/**
+ * Reads a price endpoint's response, or returns `undefined` unless the text is
+ * exactly what `priceBody` would produce for this listing.
+ */
+export function parsePriceBody(
+  text: string,
+  listingId: string,
+): number | undefined {
+  const price = Number(/"price_cents":(\d{1,16})}$/.exec(text)?.[1]);
+  if (!Number.isSafeInteger(price) || price <= 0) return undefined;
+  return text === priceBody(listingId, price) ? price : undefined;
+}

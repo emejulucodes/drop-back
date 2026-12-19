@@ -15,7 +15,7 @@ Reads a price from the store and signs what it saw. The `attest` contract accept
 | `invalid_request` | 400 | Not the two fields above, or any extra field, such as a price |
 | `invalid_listing_id` | 400 | Listing IDs match `[a-z0-9-]{1,40}` |
 | `listing_not_found` | 404 | The store does not know the listing |
-| `clock_mismatch` | 409 | `observed_at` is more than 30 seconds from the watcher's clock |
+| `clock_mismatch` | 409 | `observed_at` is more than 5 seconds from the watcher's clock |
 | `request_too_large` | 413 | Over 1,024 bytes |
 | `store_unavailable`, `invalid_store_response` | 502 | Nothing was signed |
 | `store_timeout` | 504 | The store took over 5 seconds |

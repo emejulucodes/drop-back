@@ -1,3 +1,4 @@
+import { parseOrigin } from "@dropback/shared";
 import type { SigningDomain } from "@dropback/shared/signing";
 import { Keypair, Networks, StrKey } from "@stellar/stellar-sdk";
 
@@ -10,8 +11,6 @@ export interface Config {
   port: number;
 }
 
-const LOCAL_HOSTS = ["localhost", "127.0.0.1"];
-
 /** Reads and checks the settings. Errors never repeat a secret. */
 export function loadConfig(env: Record<string, string | undefined>): Config {
   return {
@@ -20,7 +19,7 @@ export function loadConfig(env: Record<string, string | undefined>): Config {
       networkPassphrase: env.STELLAR_NETWORK_PASSPHRASE || Networks.TESTNET,
       contractId: parseContract(env.ATTEST_CONTRACT_ID),
     },
-    storeUrl: parseStoreUrl(env.STORE_URL),
+    storeUrl: parseOrigin("STORE_URL", env.STORE_URL),
     host: env.HOST || "127.0.0.1",
     port: parsePort(env.PORT || "8080"),
   };
@@ -38,17 +37,6 @@ function parseContract(id = ""): string {
     throw new Error("ATTEST_CONTRACT_ID must be a contract address");
   }
   return id;
-}
-
-/** Plain HTTP could be altered on the way, so it is for local use only. */
-function parseStoreUrl(value = ""): string {
-  const url = URL.canParse(value) ? new URL(value) : undefined;
-  const local = url?.protocol === "http:" && LOCAL_HOSTS.includes(url.hostname);
-  const originOnly = url?.href === `${url?.origin}/`;
-  if (!url || !originOnly || !(url.protocol === "https:" || local)) {
-    throw new Error("STORE_URL must be an https address without a path");
-  }
-  return url.origin;
 }
 
 function parsePort(value: string): number {

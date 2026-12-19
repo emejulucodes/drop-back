@@ -213,7 +213,7 @@ Say: "zkTLS proves what the store's server returned; we trust Reclaim's attestor
 
 ## 7. Off-chain parts
 
-**Watcher.** `POST /observe {listing_id, observed_at}`. Refuse if `observed_at` differs from its own clock by more than 30 seconds. Fetch the price itself, sign, and return price and signature. It must never sign a price supplied by someone else. Three keys, held by three team members on separate hosts for the live site.
+**Watcher.** `POST /observe {listing_id, observed_at}`. Refuse if `observed_at` differs from its own clock by more than 5 seconds. Fetch the price itself, sign, and return price and signature. It must never sign a price supplied by someone else. Three keys, held by three team members on separate hosts for the live site.
 
 **Keeper.** Every 15 seconds: find active policies; check their listings; if a price is below the price paid, obtain a proven reading; after the gap obtain a second; submit; call `claim`. It must be safe to restart and to run twice. It holds no special permission in any contract.
 

@@ -1,4 +1,4 @@
-import { priceBody } from "@dropback/shared";
+import { parsePriceBody } from "@dropback/shared";
 import { Refusal } from "./refusal.ts";
 
 const MAX_BODY_BYTES = 1_024;
@@ -17,7 +17,10 @@ export async function fetchPrice(
     });
     if (response.status === 404) throw new Refusal(404, "listing_not_found");
     if (response.status !== 200) throw new Refusal(502, "store_unavailable");
-    return parsePrice(await readBody(response), listingId);
+    // Only the exact text the price endpoint is specified to return.
+    const price = parsePriceBody(await readBody(response), listingId);
+    if (price === undefined) throw new Refusal(502, "invalid_store_response");
+    return price;
   } catch (error) {
     if (error instanceof Refusal) throw error;
     if (signal.aborted) throw new Refusal(504, "store_timeout");
@@ -34,17 +37,4 @@ async function readBody(response: Response): Promise<string> {
     chunks.push(chunk);
   }
   return Buffer.concat(chunks).toString("utf8");
-}
-
-/**
- * Accepts only the exact text the price endpoint is specified to return, by
- * rebuilding that text from the price and comparing the two.
- */
-function parsePrice(text: string, listingId: string): number {
-  const price = Number(/"price_cents":(\d{1,16})}$/.exec(text)?.[1]);
-  const valid = Number.isSafeInteger(price) && price > 0;
-  if (!valid || text !== priceBody(listingId, price)) {
-    throw new Refusal(502, "invalid_store_response");
-  }
-  return price;
 }
