@@ -1,0 +1,52 @@
+# Build log
+
+## Day 1: Saturday 19 December 2026
+
+### Done
+
+- pnpm and Cargo workspaces with pinned versions and lockfiles.
+- Four empty contracts, each with one passing test.
+- `contracts/shared`: types, errors, events, interfaces and the money helper. `docs/interfaces.md` describes them.
+- `GET /api/price/[listing_id]` with the exact body from AGENTS.md section 6.
+- CI workflow. It has not run, because there is no GitHub repository yet.
+
+### Evidence
+
+Run locally on macOS with Node 26.7.0, Rust 1.100.1 and Stellar CLI 30.1.0.
+
+- `cargo test`: 6 passed. Clippy with `-D warnings` and `cargo fmt --check`: clean.
+- `stellar contract build`: four WASM files. They are identical because the contracts are empty.
+- `pnpm test`: 8 passed. Lint, type check and `next build`: clean.
+- Production server over HTTP: `/api/price/kb-7f3a` returned 200, `Cache-Control: no-store` and `{"listing_id":"kb-7f3a","currency":"USD","price_cents":12000}`. Invalid ID: 400. Unknown ID: 404.
+- Testnet, read-only: protocol 30; the Circle USDC contract ID matches its issuer; Reclaim's `verify_proof` takes only a digest, signature and recovery ID, as section 6 says.
+
+### Problems in the specification, to decide
+
+1. **The demo gap can be faked.** Watchers accept an `observed_at` up to 30 seconds either side of their clock. Anyone can ask for `now - 30` and `now + 30` at the same moment, and the two readings are 60 seconds apart, so they meet the 60-second gap with no real wait. `attest` allows 60 seconds of future skew, so it does not stop this. Under the product rule it shortens 24 hours by one minute. Proposal: watchers allow 5 seconds, not 30.
+2. **The public pool can be drained slowly.** Each visitor controls their own prices, and the limit of 3 protections is per session, so a new session resets it. Proposal: a daily payout ceiling in the receipt API.
+3. **A drop between receipt and protection still pays.** The API checks the price only when it issues the receipt, which lasts 10 minutes. The contract cannot see the later drop. The loss is limited by the cap.
+4. **Demo grace is shorter than the reading age.** Grace is 120 seconds, but a reading is valid for 900. A genuine reading taken just before expiry can arrive after the policy has been expired. The product setting (24 hours) is fine.
+5. **A bad signature cannot return a typed error.** Soroban aborts the transaction instead. It is still rejected. Recorded in `docs/interfaces.md`.
+6. **The interface freeze comes before zkTLS.** Interfaces freeze on day 2, but a Gate 1 pass adds a function and constructor settings to `attest` on day 3.
+
+### Other problems
+
+- `pnpm format` padded the tables in AGENTS.md and the build plan. The spacing was restored and Markdown is now excluded from the formatter.
+- `soroban-sdk` 30 refuses to build WASM with plain `cargo build`; CI uses `stellar contract build`.
+
+### Decisions
+
+- Biome does both linting and formatting, so there is one tool instead of two. Tests use Node's built-in runner, so there is no test dependency.
+- Public docs list no further testnet reset in 2026; 2027 dates are not announced. Check again before submission, because a reset deletes our contracts.
+
+### Day 1 "Done when": not met
+
+| Condition | State |
+|---|---|
+| Repository builds in CI | Builds locally; needs a GitHub repository |
+| Price address live on the production domain | Needs the domain and hosting |
+| Gate 1 decided | Needs the live address and `RECLAIM_ORG_TOKEN` |
+
+### Next
+
+Create the GitHub repository, choose the domain, deploy the site, then run Gate 1. `pool` and `policy` do not depend on these and can start.
