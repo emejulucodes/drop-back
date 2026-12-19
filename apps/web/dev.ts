@@ -10,6 +10,7 @@ const SETTINGS = [
   "DATABASE_URL",
   "SHOW_VIDEO_ITEM",
   "DAILY_LIMIT_CENTS",
+  "RELAYER_SECRET",
 ];
 const file = new URL("../../.env", import.meta.url);
 const saved = existsSync(file) ? parseEnv(readFileSync(file, "utf8")) : {};

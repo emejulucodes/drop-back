@@ -218,6 +218,9 @@ importers:
       react-dom:
         specifier: 19.3.1
         version: 19.3.1(react@19.3.1)
+      smart-account-kit:
+        specifier: 0.11.1
+        version: 0.11.1(debug@4.4.3)
     devDependencies:
       '@electric-sql/pglite':
         specifier: 0.6.3
@@ -651,6 +654,9 @@ packages:
     resolution: {integrity: sha512-mhnBGOEFngMqupzVZ3fN0kiDrb5SMM9mXnG3FE4FlUSR+wRlaUr1P5GGvTc7aaiZfW5ZtDwPMILuy7IyNpIE4g==}
     engines: {node: '>= 20.19.0'}
 
+  '@simplewebauthn/browser@13.3.0':
+    resolution: {integrity: sha512-BE/UWv6FOToAdVk0EokzkqQQDOWtNydYlY6+OrmiZ5SCNmb41VehttboTetUM3T/fr6EAFYVXjz4My2wg230rQ==}
+
   '@stellar/js-xdr@5.0.0':
     resolution: {integrity: sha512-HBDNKnxr+ecdaEmbZ0mcKkirOF8tXXEbWSw34P3wT40Tn3g+u+cCH17xAWZymzscq8cojHB8340pR8QNVaD32w==}
     engines: {node: '>=22.0.0', pnpm: '>=10.0.0'}
@@ -1064,6 +1070,20 @@ packages:
       '@types/node':
         optional: true
 
+  smart-account-kit-bindings@0.6.0:
+    resolution: {integrity: sha512-xjlX58NNYLNK7OJnn3rwjs/NWuWE6+4b+pM6CaG6M7IVX8N7laQ2LTYXIaxe/rSzCjKXrJZGQ8k1eMrn0XOQ/A==}
+    peerDependencies:
+      '@stellar/stellar-sdk': ^17.4.0
+
+  smart-account-kit@0.11.1:
+    resolution: {integrity: sha512-R9lqv4u35cEmKgJFGF+9pXlf/A5Mx8zkopUfYfWpR1AmdIg7J6mqo9Qz44zOvYkAxXRP+cRYaTzAsC7929CSPA==}
+    engines: {node: '>=22.12.0', pnpm: '>=10.0.0'}
+    peerDependencies:
+      '@creit-tech/stellar-wallets-kit': '>=2.6.0 <3.0.0'
+    peerDependenciesMeta:
+      '@creit-tech/stellar-wallets-kit':
+        optional: true
+
   smol-toml@1.9.1:
     resolution: {integrity: sha512-j7WyPdf0CJoutMzMoPLF/bVXHtKZIT9Rb4eGeEbWw8X2t5oirjPgpL+OpaENZrILYaXqYwnVH+qgUwVbl+pUJQ==}
     engines: {node: '>= 18'}
@@ -1347,6 +1367,8 @@ snapshots:
   '@noble/ed25519@3.3.0': {}
 
   '@noble/hashes@2.5.1': {}
+
+  '@simplewebauthn/browser@13.3.0': {}
 
   '@stellar/js-xdr@5.0.0': {}
 
@@ -1720,6 +1742,19 @@ snapshots:
       '@img/sharp-win32-x64': 0.35.6
       '@types/node': 22.19.1
     optional: true
+
+  smart-account-kit-bindings@0.6.0(@stellar/stellar-sdk@17.5.0(debug@4.4.3)):
+    dependencies:
+      '@stellar/stellar-sdk': 17.5.0(debug@4.4.3)
+
+  smart-account-kit@0.11.1(debug@4.4.3):
+    dependencies:
+      '@simplewebauthn/browser': 13.3.0
+      '@stellar/stellar-sdk': 17.5.0(debug@4.4.3)
+      smart-account-kit-bindings: 0.6.0(@stellar/stellar-sdk@17.5.0(debug@4.4.3))
+    transitivePeerDependencies:
+      - debug
+      - supports-color
 
   smol-toml@1.9.1: {}
 

@@ -3,6 +3,7 @@ import pg from "pg";
 import deployment from "../../../deploy/testnet.json" with { type: "json" };
 import { visibleProducts } from "./catalogue.ts";
 import { Chain } from "./chain.ts";
+import { FeePayer } from "./fee-payer.ts";
 import { MemoryRepository } from "./memory-repository.ts";
 import { PostgresRepository } from "./postgres-repository.ts";
 import type { StoreRepository } from "./repository.ts";
@@ -13,6 +14,7 @@ import { Store } from "./store.ts";
 const shared = globalThis as {
   dropbackStore?: Promise<Store>;
   dropbackChain?: Promise<Chain>;
+  dropbackFeePayer?: FeePayer;
 };
 
 export function getStore(): Promise<Store> {
@@ -28,8 +30,7 @@ export function getChain(): Promise<Chain> {
   shared.dropbackChain ??= Chain.connect({
     policyContractId: policyContractId(),
     networkPassphrase: networkPassphrase(),
-    rpcUrl:
-      process.env.STELLAR_RPC_URL || "https://soroban-testnet.stellar.org",
+    rpcUrl: rpcUrl(),
   }).catch((error) => {
     shared.dropbackChain = undefined; // try again on the next request
     throw error;
@@ -37,7 +38,21 @@ export function getChain(): Promise<Chain> {
   return shared.dropbackChain;
 }
 
-const policyContractId = () =>
+/** Pays shoppers' network fees. `undefined` if RELAYER_SECRET is not set. */
+export function getFeePayer(): FeePayer | undefined {
+  const secret = process.env.RELAYER_SECRET;
+  if (!secret) return undefined;
+  shared.dropbackFeePayer ??= new FeePayer(
+    secret,
+    rpcUrl(),
+    networkPassphrase(),
+  );
+  return shared.dropbackFeePayer;
+}
+
+const rpcUrl = () =>
+  process.env.STELLAR_RPC_URL || "https://soroban-testnet.stellar.org";
+export const policyContractId = () =>
   process.env.POLICY_CONTRACT_ID || deployment.contracts.policy.id;
 const networkPassphrase = () =>
   process.env.STELLAR_NETWORK_PASSPHRASE || Networks.TESTNET;
