@@ -2,7 +2,7 @@
 
 The team codes against this file. It matches `contracts/shared/src`; change both together. To be frozen on the night of day 2.
 
-**Status:** types, errors, events and signatures exist. No contract function is implemented yet.
+**Status:** `pool` and `policy` are implemented and tested. `attest` and `claim` are signatures only.
 
 ## Conventions
 
@@ -10,6 +10,7 @@ The team codes against this file. It matches `contracts/shared/src`; change both
 - Times are Unix seconds. The contracts' "now" is the ledger close time.
 - Basis points: 10,000 = 100%.
 - "Admin" and "owner" must authorise the call. "`claim` contract" means only that contract's address, as set by `wire`, may call.
+- Stored data is extended to 60 days of ledgers on each write, so it stays active for the required 45 days even if ledgers become faster.
 - Constructors emit no events; `config()` shows what they stored.
 
 ## Deployment order and the circular dependency
@@ -65,6 +66,7 @@ Constructor: `(admin: Address, pool: Address, store_key: BytesN<32>, window_secs
 - A receipt is expired when `now > receipt.expires_at`.
 - `cap_cents = floor(price_paid_cents * cap_bps / 10_000)`. A cap of 0 fails with `InvalidPrice`, because it could never pay.
 - `Policy.expires_at = created_at + window_secs`.
+- If the pool is full, `create_policy` fails with the pool's own code, 104 (`PoolFull`), and the order can be used again later. The generated `policy` client does not know pool codes, so check for 104 explicitly.
 - `expire` is allowed when `now > expires_at + claim_grace_secs`.
 
 ## `attest`
@@ -108,13 +110,13 @@ Constructor: `(policy: Address, attest: Address, pool: Address, min_gap_secs: u6
 | 2 | Contract that checks the signature: `policy` or `attest` | `Address` |
 | 3 | `Receipt` or `WatcherMessage` | `Map` with `Symbol` keys in alphabetical order |
 
-The 32-byte digest is the message given to ed25519. Test vectors proving that Rust and TypeScript agree are due with the `policy` implementation.
+The 32-byte digest is the message given to ed25519. Use `packages/shared/src/signing.ts` in TypeScript and `contracts/shared/src/signing.rs` in Rust. Both are tested against `fixtures/signing/v1.json`.
 
 ## Errors
 
 Each contract has its own range, so a code identifies its contract: `pool` 100–109, `policy` 200–210, `attest` 300–311, `claim` 400–407. `InvalidConfig` (102, 202, 300, 400) is raised only by constructors. Numbers are in `contracts/shared/src/errors.rs`.
 
-**A wrong signature has no DropBack error code.** Soroban's `ed25519_verify` aborts the whole transaction rather than returning a result. The transaction is still rejected, but clients must treat that host crypto error as "invalid signature".
+**A wrong signature has no DropBack error code.** Soroban's `ed25519_verify` aborts the whole transaction rather than returning a result. The transaction is still rejected, but clients must treat that host error, `Error(Crypto, InvalidInput)`, as "invalid signature".
 
 ## Events
 

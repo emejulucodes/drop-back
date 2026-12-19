@@ -50,3 +50,48 @@ Run locally on macOS with Node 26.7.0, Rust 1.100.1 and Stellar CLI 30.1.0.
 ### Next
 
 Create the GitHub repository, choose the domain, deploy the site, then run Gate 1. `pool` and `policy` do not depend on these and can start.
+
+## Day 2 work, started Saturday 19 December 2026
+
+Started early on the owner's instruction, while the day 1 accounts are being arranged.
+
+### Done
+
+- `pool` and `policy`, written tests first.
+- Receipt and reading signing in TypeScript, matching Rust byte for byte (`fixtures/signing/v1.json`).
+- Generated clients in `packages/bindings`, and scripts to create keys, deploy and create a policy.
+- Both contracts deployed to testnet, wired, and the pool funded with 1,000 tUSDC.
+
+### Evidence
+
+- 35 contract tests for `pool` (19) and `policy` (16). They use Stellar's real token contract.
+- 13 deliberate faults, such as skipping the signature check or allowing a second `wire`, were introduced one at a time in a scratch copy. The tests caught all 13.
+- `pool`: `CB42SOVFG7VAY2T23ZL3YB5KPRTMJ32DCLOMNAWZZWBTMG5AQTVUX42W`
+- `policy`: `CD43FEONIXDRHUM2A3AKPBTXJKR7BMEHS7YPIXLL5PNATVSZF36M2UDV`
+- Policy 1 created, $120.00 with a $30.00 cap: `8e77bb1cc86a7275dfa5ed8c49d0df7f897ef41561b0b26b3b33d1e407f2ce40`
+- A receipt inflated from $120 to $1,000 was rejected on testnet during simulation. It was never submitted, so it has no transaction hash.
+
+| Section 9 test | State |
+|---|---|
+| 4. Changed receipt | Pass |
+| 5. Reused order, expired receipt | Pass |
+| 7. Signature for another contract or network | Pass for receipts; readings need `attest` |
+| 14. Expire early | Pass; the claim half needs `claim` |
+| 15. Pool at its limit | Pass, with `settle` called directly until `claim` exists |
+| 16. Wrong caller, second `wire` | Pass |
+| 19. Money conversion | Pass |
+
+### Problems
+
+- The generator in `@stellar/stellar-sdk` 17.5.0 writes clients that do not compile (error tables used as types). `scripts/bindings.ts` adds the missing types.
+- The first deployment stopped at the empty `claim` contract, leaving one unused `pool` and `policy` on testnet. Fixed, and a full set was then deployed.
+
+### Decisions
+
+- `claim` on testnet is an empty placeholder. `wire` works once, so day 4 needs a new deployment and new addresses.
+- The deployment uses `tUSDC` because Circle's faucet cannot be automated.
+- Domain: `drop-back.app`. Repository: `github.com/emejulucodes/drob-back`.
+
+### Next
+
+`attest` with watcher readings. Interfaces freeze on the night of day 2.
