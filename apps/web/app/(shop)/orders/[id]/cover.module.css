@@ -1,0 +1,102 @@
+.cover {
+  align-self: start;
+  border: 2px solid var(--ink);
+  background: #ffffff;
+  box-shadow: 0 30px 60px -36px rgb(20 33 58 / 45%);
+  color: var(--ink);
+  font:
+    400 16px / 24px "Archivo Variable",
+    sans-serif;
+}
+.cover.cover > * {
+  margin-right: 22px;
+  margin-left: 22px;
+}
+.cover.cover > p {
+  margin-bottom: 18px;
+}
+.cover.cover > .name {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  padding: 10px 22px;
+  background: var(--yellow);
+  font-size: 22px;
+  font-stretch: 70%;
+  font-weight: 800;
+  line-height: 28px;
+}
+.cover.cover > h2 {
+  margin-top: 22px;
+  margin-bottom: 10px;
+  font-size: 30px;
+  font-weight: 650;
+  letter-spacing: -0.02em;
+  line-height: 34px;
+}
+.facts {
+  margin-top: 0;
+  margin-bottom: 14px;
+}
+.facts div {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  padding: 10px 0;
+  border-bottom: 1px solid var(--line);
+}
+.facts dd {
+  margin: 0;
+  font-size: 22px;
+  font-stretch: 75%;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+.limits {
+  font-size: 15px;
+  line-height: 22px;
+}
+.cover .button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  width: calc(100% - 44px);
+  min-height: 56px;
+  margin-bottom: 18px;
+  padding: 8px 20px;
+  border: 0;
+  border-radius: 4px;
+  background: var(--ink);
+  color: #ffffff;
+  font-size: 18px;
+  font-weight: 650;
+  text-decoration: none;
+  cursor: pointer;
+}
+.cover .button:hover {
+  background: #263658;
+}
+.cover .button:disabled {
+  background: var(--grey);
+  color: var(--ink);
+  cursor: progress;
+}
+.progress {
+  height: 4px;
+  margin-bottom: 18px;
+  overflow: hidden;
+  background: var(--grey);
+}
+.progress span {
+  display: block;
+  height: 100%;
+  background: var(--ink);
+  transition: width 600ms ease-out;
+}
+.cover > .alert {
+  padding: 12px 14px;
+  border-left: 4px solid var(--ink);
+  background: var(--grey);
+}

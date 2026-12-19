@@ -1,12 +1,24 @@
 # Design
 
-Two brands share one website. **Halfwatt** is a small shop for desk and home electronics. **DropBack** is the price protection inside it. A visitor should see that DropBack could sit in any shop.
+Two brands share one website. **Halfwatt** is a small shop for desk and home electronics: large photographs, short sentences, quiet controls. **DropBack** is the price protection inside it: ink, yellow and one very large price. A visitor should see that DropBack could sit in any shop.
 
-Nothing here may promise more than the contracts do. If a design needs a number, the number comes from a contract or the database.
+Nothing here may promise more than the contracts do. If a design needs a number, the number comes from a contract or the database. The one example, the movable price, says that it is an example and uses the real rules in `apps/web/lib/rules.ts`.
+
+## What makes each brand itself
+
+| | Halfwatt | DropBack |
+|---|---|---|
+| Signature | A photograph that fills its space | The shelf label |
+| Type | Geist, tight and large | Archivo; condensed and heavy for prices |
+| Colour | None of its own. It comes from the products | Ink and label yellow |
+| Corners | 12 to 24 px | Square, with 2 px ink edges |
+| Surprise | The room dims and the lamp stays lit; the alarm clock tells the right time | The price turns over when both checks agree |
+
+Each product has a `tone`: the colour of its photograph's background. The page around the photograph takes that colour, so that the picture has no edge.
 
 ## The label
 
-DropBack's signature is the price label on a shop's shelf. It hangs from a dark rail, and it changes as the protection progresses.
+DropBack's signature is the price label on a shop's shelf. It hangs from a dark rail, and it changes as the protection progresses. A line of six steps below it shows what has happened, with the public record of each step.
 
 ```
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━  rail: ink
@@ -45,37 +57,46 @@ DropBack's signature is the price label on a shop's shelf. It hangs from a dark 
 | Quiet ink | `#4C5770` | Second-level text, on white or cool grey |
 | Line | `#C5CCD6` | Dividing lines |
 
-Halfwatt has no accent colour of its own: graphite `#222326`, photo grey `#E4E4E5` and white. Its colour comes from the products. That leaves yellow to DropBack.
+Halfwatt has no accent colour of its own: graphite `#1A1B1E`, quiet grey `#5D5F66`, wash `#F4F4F3` and white.
 
 Errors use ink, a thick left line and plain words. They do not use red, which means "old price" here.
 
 ## Type
 
-**DropBack: Archivo.** Condensed (width 62 to 75) and heavy for prices; normal width for reading. Figures are always tabular, so they line up.
-
-**Halfwatt: Familjen Grotesk.** A different voice, so that the two brands do not merge.
+Sizes grow with the window between the two values.
 
 | Use | Phone | Desktop |
 |---|---|---|
-| Payout amount | 230 px | 480 px |
+| Payout amount | 218 px | 440 px |
+| Opening headline | 50 px | 104 px |
+| Price in the movable example | 133 px | 168 px |
 | Label price | 112 px | 136 px |
-| Page heading | 32 px | 48 px |
-| Section heading | 20 px | 22 px |
+| Page heading | 38 px | 72 px |
+| Section heading | 30 px | 60 px |
 | Text | 17 px | 17 px |
 | Small text | 14 px | 14 px, never smaller |
 
-In large prices the cents are raised and small, as on a shelf label. Screen readers hear the whole price.
+In large prices the cents are raised and small, as on a shelf label. Screen readers hear the whole price. Figures are tabular, so they line up.
 
-## Space and shape
+## Space and layout
 
-- Steps: 4, 8, 12, 16, 24, 32, 48, 72, 112 px.
-- DropBack has square corners and 2 px ink edges on the label, 1 px lines elsewhere. Halfwatt rounds its buttons by 8 px.
-- Group things with lines and space. Only the label is a box.
-- Phone first, at 390 px. At 1440 px the layout changes; it is not a stretched phone.
+- Content is at most 1,280 px wide. Photographs may run to the edge of the window.
+- Group things with lines and space. Only the label and DropBack's panel on the order page are boxes.
+- Phone first, at 390 px. At 1,440 px the layout changes; it is not a stretched phone.
+- A page never ends in an empty half. If a list leaves a gap, something useful fills it.
 
 ## Motion
 
-One moment: when both checks agree, the yellow part turns over to the new price, and the green strip slides out with the difference. 900 ms, once. With reduced motion the final state simply appears. Nothing else moves, except the seconds of a countdown.
+| Where | What | Why |
+|---|---|---|
+| Opening scene | The room dims over 900 ms | It shows what the lamp does |
+| Alarm clock | Hands follow the visitor's own time | It shows that the shop is live |
+| Products and large pictures | Rise or grow a little as they scroll into view | They arrive instead of appearing |
+| Bag | The number jumps when something is added | It confirms the press |
+| Current step | A slow yellow pulse | Something is happening now |
+| Label | Turns over once, 900 ms, when both checks agree | The moment that the product is about |
+
+People who prefer less movement get the final state at once. The scrolling effects use only CSS, and browsers without it show a still page.
 
 ## Words
 
@@ -94,13 +115,17 @@ Write like a helpful shop assistant: short, exact and calm.
 - tUSDC is our test money. Say so wherever money has moved.
 - No slogans, invented reviews, customer counts or partner logos.
 
+## Icons
+
+Our own line icons in `app/ui/icons.tsx`, on a 24 px grid with 1.6 px lines. They decorate words and never replace them, except the bag, the orders and the menu in the header, which have a spoken name.
+
 ## Every page
 
 - "Stellar testnet; no real money" is always visible at the top.
 - WCAG 2.2 AA: contrast of 4.5 to 1 for text, visible focus, labelled fields, targets at least 44 px high on phones.
-- Loading, empty, error and success states for every page that loads data.
+- Loading, empty, error and success states for every page that loads data. Order pages open even when the Stellar network does not answer.
 - Test: without the logo, is it still recognisable?
 
 ## Photographs
 
-Seen from above, on a plain pale surface, with no visible brand. They may run off the edge of the page. `CREDITS.md` records the source of each one.
+One subject on a plain background, in natural or strong single colours. No visible brand: small marks are retouched, as the licence allows. `CREDITS.md` records the source of each photograph and what we changed.

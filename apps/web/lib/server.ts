@@ -1,7 +1,7 @@
 import { Keypair, Networks, StrKey } from "@stellar/stellar-sdk";
 import pg from "pg";
 import deployment from "../../../deploy/testnet.json" with { type: "json" };
-import { visibleProducts } from "./catalogue.ts";
+import { PRODUCTS } from "./catalogue.ts";
 import { Chain } from "./chain.ts";
 import { FeePayer } from "./fee-payer.ts";
 import { MemoryRepository } from "./memory-repository.ts";
@@ -83,8 +83,9 @@ async function createStore(): Promise<Store> {
   }
   return new Store({
     repository: await openRepository(env),
-    products: visibleProducts(env),
+    products: PRODUCTS,
     dailyLimitCents: parseDailyLimit(env.DAILY_LIMIT_CENTS),
+    coverUpToCents: parseCoverLimit(env),
     signer: Keypair.fromSecret(secret),
     domain: {
       networkPassphrase: networkPassphrase(),
@@ -98,6 +99,22 @@ export function parseDailyLimit(value: string | undefined): number {
   const cents = Number(value || "2000");
   if (!Number.isSafeInteger(cents) || cents < 0) {
     throw new Error("DAILY_LIMIT_CENTS must be a whole number of cents");
+  }
+  return cents;
+}
+
+/**
+ * The dearest purchase that can be protected, in US cents. On the live site it
+ * is $10.00 unless it is set, so that a few visitors cannot empty the pool.
+ */
+export function parseCoverLimit(
+  env: Record<string, string | undefined>,
+): number {
+  const value = env.COVER_UP_TO_CENTS;
+  if (!value) return env.NODE_ENV === "production" ? 1_000 : Infinity;
+  const cents = Number(value);
+  if (!Number.isSafeInteger(cents) || cents < 0) {
+    throw new Error("COVER_UP_TO_CENTS must be a whole number of cents");
   }
   return cents;
 }

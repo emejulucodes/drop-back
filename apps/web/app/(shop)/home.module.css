@@ -1,0 +1,343 @@
+/* The opening scene */
+.hero {
+  position: relative;
+  height: calc(100svh - 84px);
+  min-height: 580px;
+  max-height: 980px;
+  overflow: hidden;
+  background: #e6b71b;
+  color: var(--ink);
+  transition: color 900ms;
+}
+.hero img {
+  position: absolute;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: 55% 100%;
+}
+.night {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  transition: opacity 900ms ease-in-out;
+}
+.dark {
+  color: #ffffff;
+}
+.dark .night {
+  opacity: 1;
+}
+.heroText {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  padding: 32px var(--edge) 28px;
+}
+.heroText h1 {
+  font-size: clamp(46px, 13vw, 64px);
+  letter-spacing: -0.055em;
+  line-height: 0.95;
+}
+.heroText p {
+  margin-top: 16px;
+  font-size: 19px;
+}
+.heroActions {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+  margin-top: auto;
+}
+.heroText .heroBuy,
+.switch {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 52px;
+  padding: 0 18px;
+  white-space: nowrap;
+  border: 0;
+  border-radius: 12px;
+  background: #ffffff;
+  color: var(--graphite);
+  font-size: 16px;
+  font-weight: 600;
+  text-decoration: none;
+  cursor: pointer;
+}
+.heroText .heroBuy {
+  background: var(--graphite);
+  color: #ffffff;
+}
+.dark .heroText .heroBuy {
+  background: var(--yellow);
+  color: var(--ink);
+}
+.hero :focus-visible {
+  outline-color: currentColor;
+}
+
+/* Departments */
+.departments {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  padding: 8px var(--edge);
+}
+.departments a {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 20px 12px 20px 0;
+  text-decoration: none;
+}
+.departments span {
+  color: var(--soft);
+  font-size: 15px;
+  line-height: 21px;
+}
+.departments strong {
+  display: block;
+  color: var(--graphite);
+  font-size: 19px;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  line-height: 26px;
+}
+.departments svg {
+  transition: translate 300ms var(--ease);
+}
+.departments a:hover svg {
+  translate: 4px 0;
+}
+.departments a:hover strong {
+  text-decoration: underline;
+}
+
+/* Large pictures */
+.tiles {
+  display: grid;
+  gap: 12px;
+  padding: 12px;
+}
+.tile {
+  position: relative;
+  display: block;
+  height: 460px;
+  overflow: hidden;
+  border-radius: 24px;
+  text-decoration: none;
+}
+.tilePhoto {
+  position: absolute;
+  inset: 0;
+}
+.tilePhoto img {
+  object-fit: cover;
+  transition: scale 1200ms var(--ease);
+}
+.tile:hover .tilePhoto img {
+  scale: 1.035;
+}
+.tileText {
+  position: absolute;
+  top: 0;
+  right: 0;
+  left: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 26px 24px;
+}
+.tileText strong {
+  max-width: 13ch;
+  font-size: clamp(32px, 3.4vw, 52px);
+  font-weight: 600;
+  letter-spacing: -0.045em;
+  line-height: 1;
+  text-wrap: balance;
+}
+.tiles .onDark {
+  color: #ffffff;
+}
+.headphones .tilePhoto {
+  top: 60px;
+}
+/* A photo that starts below the words fades into its tile. */
+.mouse .tilePhoto,
+.speaker .tilePhoto,
+.microphone .tilePhoto,
+.headphones .tilePhoto,
+.lamp .tilePhoto {
+  mask-image: linear-gradient(transparent, #000000 110px);
+}
+.microphone .tilePhoto,
+.lamp .tilePhoto {
+  top: 90px;
+}
+.clock {
+  box-shadow: inset 0 0 0 1px var(--rule);
+}
+.clock .tilePhoto {
+  top: 130px;
+  bottom: 10px;
+}
+.mouse .tilePhoto,
+.speaker .tilePhoto {
+  top: 60px;
+}
+
+/* DropBack */
+.promise {
+  display: grid;
+  gap: 40px;
+  margin-top: 60px;
+  padding: 72px var(--edge);
+  background: var(--grey);
+  color: var(--ink);
+  font-family: "Archivo Variable", sans-serif;
+}
+.promise h2 {
+  max-width: 14ch;
+  letter-spacing: -0.03em;
+}
+.promise p {
+  max-width: 44ch;
+}
+.promise > div > p {
+  margin: 18px 0 14px;
+  font-size: 19px;
+  line-height: 28px;
+}
+.promiseLink {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  font-weight: 600;
+}
+.small {
+  padding: 80px var(--edge) 96px;
+}
+.heading {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  justify-content: space-between;
+  gap: 8px 32px;
+  margin-bottom: 32px;
+}
+.heading a {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+}
+
+@media (min-width: 800px) {
+  .hero img {
+    object-position: 100% 60%;
+  }
+  .heroText {
+    justify-content: center;
+    padding-bottom: 8vh;
+  }
+  .heroText h1 {
+    font-size: clamp(52px, 6vw, 104px);
+  }
+  .heroText p {
+    margin-top: 24px;
+    font-size: 22px;
+  }
+  .heroActions {
+    display: flex;
+    gap: 12px;
+    margin-top: 32px;
+  }
+  .departments {
+    grid-template-columns: repeat(4, 1fr);
+    gap: 32px;
+    padding-top: 24px;
+    padding-bottom: 24px;
+  }
+  .tiles {
+    grid-template-columns: repeat(12, 1fr);
+    grid-auto-rows: 580px;
+    gap: 16px;
+    padding: 16px;
+  }
+  .tile {
+    height: auto;
+    grid-column: span 4;
+  }
+  .tileText {
+    padding: 36px;
+  }
+  .headphones,
+  .lamp {
+    grid-column: span 8;
+  }
+  .headphones .tilePhoto,
+  .lamp .tilePhoto {
+    top: 0;
+    mask-image: none;
+  }
+  .microphone .tilePhoto {
+    top: 130px;
+  }
+  .speaker .tilePhoto,
+  .mouse .tilePhoto {
+    top: 40px;
+  }
+  .clock .tilePhoto {
+    top: 150px;
+    bottom: 20px;
+  }
+  .promise {
+    grid-template-columns: 1fr 480px;
+    align-items: center;
+    gap: 80px;
+    padding-top: 120px;
+    padding-bottom: 120px;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .heroText h1,
+  .heroText p,
+  .heroActions {
+    animation: arrive 900ms var(--ease) both;
+  }
+  .heroText p {
+    animation-delay: 120ms;
+  }
+  .heroActions {
+    animation-delay: 220ms;
+  }
+  @supports (animation-timeline: view()) {
+    .tile {
+      animation: grow linear both;
+      animation-range: entry 0% entry 60%;
+      animation-timeline: view();
+    }
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .hero,
+  .night {
+    transition: none;
+  }
+}
+@keyframes arrive {
+  from {
+    opacity: 0;
+    translate: 0 28px;
+  }
+}
+@keyframes grow {
+  from {
+    opacity: 0.3;
+    scale: 0.94;
+  }
+}

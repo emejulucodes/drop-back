@@ -1,0 +1,12 @@
+/* The dial's centre is at 50%, 57.1% of the photo, which is 1320 by 1350. */
+.hands {
+  position: absolute;
+  top: 57.1%;
+  left: 50%;
+  width: 46%;
+  fill: #26272b;
+  transform: translate(-50%, -50%);
+}
+.second {
+  fill: #b4812b;
+}

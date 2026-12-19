@@ -163,6 +163,8 @@ const REFUSALS: Record<string, string> = {
   order_not_found: "This order does not belong to this browser.",
   price_already_lower:
     "The price has already dropped, so this order can no longer be protected.",
+  not_covered:
+    "This purchase costs more than the demo can cover at the moment.",
   protection_limit: "Each visitor can protect 3 purchases in this demo.",
   visitor_limit:
     "This connection has protected as many purchases as the demo allows in a day. Please try again tomorrow.",

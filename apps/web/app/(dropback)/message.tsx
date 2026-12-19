@@ -10,12 +10,9 @@ export function Message({
   title: string;
 }) {
   return (
-    <>
-      <div className={styles.rail} />
-      <div className={styles.message}>
-        <h1>{title}</h1>
-        {children}
-      </div>
-    </>
+    <div className={styles.page}>
+      <h1>{title}</h1>
+      {children}
+    </div>
   );
 }

@@ -69,6 +69,16 @@ export class EventIndex {
     );
   }
 
+  /** The newest payouts to anybody, with what was bought. */
+  payouts(count: number): (Protection & { payout: Payout })[] {
+    return [...this.#byPolicy.values()]
+      .flatMap((item) =>
+        item.payout ? [{ ...item, payout: item.payout }] : [],
+      )
+      .sort((a, b) => b.payout.paidAt - a.payout.paidAt)
+      .slice(0, count);
+  }
+
   async #readAll() {
     for (;;) {
       const page = await this.#read(this.#cursor);

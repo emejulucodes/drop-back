@@ -1,0 +1,93 @@
+"use client";
+import { useState } from "react";
+import {
+  type Progress,
+  protectOrder,
+  ShopperError,
+} from "../../../../lib/wallet.ts";
+import { AutoRefresh } from "../../../auto-refresh.tsx";
+import { ExplorerLink } from "../../../explorer-link.tsx";
+import { Icon } from "../../../ui/icons.tsx";
+import styles from "./cover.module.css";
+
+/** What the shopper reads, and how far along the bar is. */
+const PROGRESS: Record<Progress, [string, number]> = {
+  wallet: ["Opening your wallet. Your device may ask you to confirm.", 10],
+  creating: ["Creating your wallet. This takes about 10 seconds.", 35],
+  approval: ["Confirm once more with your fingerprint, face or lock.", 60],
+  sending: ["Recording your protection. This takes about 10 seconds.", 85],
+};
+
+/** The button that protects an order, and what happens after it is pressed. */
+export function Protect({
+  orderId,
+  policyContractId,
+}: {
+  orderId: string;
+  policyContractId: string;
+}) {
+  const [progress, setProgress] = useState<Progress>();
+  const [error, setError] = useState<string>();
+  const [hash, setHash] = useState<string>();
+
+  async function protect() {
+    setError(undefined);
+    setProgress("wallet");
+    try {
+      setHash(await protectOrder(orderId, policyContractId, setProgress));
+    } catch (failure) {
+      console.error(failure);
+      setError(
+        failure instanceof ShopperError
+          ? failure.message
+          : "Something went wrong on the way. Wait a few seconds: if it worked, this page will say so. If not, try again; nothing can be protected twice.",
+      );
+    } finally {
+      setProgress(undefined);
+    }
+  }
+
+  if (hash) {
+    return (
+      <p role="status">
+        {/* Until the page has read the protection from the network. */}
+        <AutoRefresh seconds={2} />
+        <strong>It is protected.</strong> <ExplorerLink id={hash} />
+      </p>
+    );
+  }
+  const [words, percent] = progress ? PROGRESS[progress] : [undefined, 0];
+  return (
+    <>
+      <button
+        className={styles.button}
+        data-protect
+        disabled={progress !== undefined}
+        onClick={protect}
+        type="button"
+      >
+        {!progress && <Icon name="passkey" />}
+        {progress && "Protecting…"}
+        {!progress && (error ? "Try again" : "Protect this purchase")}
+      </button>
+      {progress && (
+        <div aria-hidden="true" className={styles.progress}>
+          <span style={{ width: `${percent}%` }} />
+        </div>
+      )}
+      {error && (
+        <>
+          {/* In case the network took it and only the answer was lost. */}
+          <AutoRefresh seconds={4} />
+          <p className={styles.alert} role="alert">
+            {error}
+          </p>
+        </>
+      )}
+      <p className={styles.limits} role="status">
+        {words ??
+          "Free. You confirm with your fingerprint, face or screen lock; there is no password to remember."}
+      </p>
+    </>
+  );
+}

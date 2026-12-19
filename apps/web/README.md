@@ -4,13 +4,18 @@ The demo store and the dashboard. Products, checkout and delivery are simulated.
 
 | Address | Purpose |
 |---|---|
-| `/`, `/products/<id>`, `/checkout/<id>` | Browse and place an order. No payment is taken |
-| `/orders`, `/orders/<id>` | The visitor's own orders |
-| `/protections` | The visitor's protected orders: status timeline, proven prices, transaction links |
-| `/pool` | Pool balance, reserved, free and exposure; proof method; what is simulated |
+| `/`, `/shop`, `/products/<id>` | The shop "Halfwatt": 15 products in four groups |
+| `/bag`, `/checkout`, `/checkout/<id>` | Choose one or more products and place the orders. No payment is taken |
+| `/orders`, `/orders/<id>` | The visitor's own orders; "Protect this purchase" |
 | `/admin` | The visitor also plays the store and can lower a price |
+| `/dropback` | What DropBack does, with a movable example price and the latest real payouts |
+| `/protections`, `/protections/<order>` | The visitor's protections, and the progress of each with transaction links |
+| `/protections/<order>/receipt` | The payout: amount, calculation, time taken and proof |
+| `/pool` | Pool balance, reserved, free and exposure; proof method; what is simulated |
+| `/rules`, `/privacy`, `/help` | Limits, the data we keep, and answers |
 | `GET /api/price/<listing_id>` | The public price that watchers read |
-| `POST /api/orders` | Places an order (form field `product`) |
+| `POST /api/orders` | Places an order (form field `product`, once for each product; each becomes its own order) |
+| `POST /api/bag` | Adds or removes a product (form field `add` or `remove`) |
 | `POST /api/products/<id>/drop` | Lowers the visitor's own copy of a product |
 | `POST /api/orders/<id>/receipt` | Signs a receipt; the body is `{"owner":"<address>"}` |
 
@@ -40,7 +45,7 @@ pnpm dev
 | `STORE_SIGNING_SECRET` | Signs receipts. The `policy` contract must know its public key |
 | `DATABASE_URL` | Postgres. Tables are created on first use. Without it, data is kept in memory and lost on restart; in production the store then refuses to run |
 | `DAILY_LIMIT_CENTS` | Default 2000, which is 20 USDC. `pnpm dev` uses 100000 |
-| `SHOW_VIDEO_ITEM` | `1` shows the $120.00 item in production |
+| `COVER_UP_TO_CENTS` | The dearest purchase that can be protected. Default in production: 1000, which is $10.00. The $120.00 keyboard needs 12000 |
 | `POLICY_CONTRACT_ID` | Default: the one in `deploy/testnet.json` |
 | `ALLOW_MEMORY_STORE` | `1` allows a production build without a database, for local demos only |
 

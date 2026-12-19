@@ -29,6 +29,15 @@ export class MemoryRepository implements StoreRepository {
     });
   }
 
+  async addListing(sessionId: string, listing: Listing) {
+    const own = this.#sessions.get(sessionId)?.listings;
+    const products = [...(own?.values() ?? [])].map(({ product }) => product);
+    if (!own || products.includes(listing.product)) return;
+    const copy = { ...listing };
+    own.set(copy.id, copy);
+    this.#listings.set(copy.id, copy);
+  }
+
   async listings(sessionId: string) {
     const listings = this.#sessions.get(sessionId)?.listings.values() ?? [];
     return [...listings].map((listing) => ({ ...listing }));

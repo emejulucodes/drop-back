@@ -1,7 +1,8 @@
-import { PRODUCTS } from "./catalogue.ts";
+import { findProduct } from "./catalogue.ts";
 import { visit } from "./page.ts";
+import type { Order } from "./repository.ts";
 import { getChain } from "./server.ts";
-import { timeline } from "./timeline.ts";
+import { type Protection, timeline } from "./timeline.ts";
 
 /**
  * One protected order, as its shopper may see it. `undefined` if the visitor
@@ -34,7 +35,7 @@ export async function loadProtection(orderId: string) {
     first,
     minGapSecs,
     order,
-    product: PRODUCTS.find(({ id }) => id === order.product),
+    product: findProduct(order.product),
     protection,
     /** The contract pays from the higher of the two. */
     provenCents:
@@ -42,6 +43,7 @@ export async function loadProtection(orderId: string) {
         ? Math.max(first.priceCents, second.priceCents)
         : undefined,
     second,
+    steps,
     shopPriceCents:
       (await store.price(order.listingId)) ?? order.pricePaidCents,
     token,
@@ -51,3 +53,24 @@ export async function loadProtection(orderId: string) {
 export type ProtectionView = NonNullable<
   Awaited<ReturnType<typeof loadProtection>>
 >;
+
+/**
+ * The protections of these orders, by order ID. `undefined` if the Stellar
+ * network does not answer: an order page must open without it.
+ */
+export async function readProtections(
+  orders: Order[],
+): Promise<Map<string, Protection> | undefined> {
+  try {
+    const { events } = await getChain();
+    await events.refresh();
+    const found = orders.flatMap(({ id }) => {
+      const protection = events.protection(id);
+      return protection ? [[id, protection] as const] : [];
+    });
+    return new Map(found);
+  } catch (error) {
+    console.error("the network did not answer:", error);
+    return undefined;
+  }
+}

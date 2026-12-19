@@ -37,6 +37,8 @@ export type NewOrder = Omit<Order, "product" | "pricePaidCents">;
  */
 export interface StoreRepository {
   createSession(sessionId: string, listings: Listing[]): Promise<void>;
+  /** Does nothing if the session already has a listing of this product. */
+  addListing(sessionId: string, listing: Listing): Promise<void>;
   /** Empty if the session is unknown. */
   listings(sessionId: string): Promise<Listing[]>;
   price(listingId: string): Promise<number | undefined>;

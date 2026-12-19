@@ -1,0 +1,86 @@
+import type { Metadata } from "next";
+import { connection } from "next/server";
+import { Suspense } from "react";
+import { explorer, formatDuration } from "../../../lib/format.ts";
+import styles from "../dropback.module.css";
+import { PoolFigures, PoolLoading, readPool } from "../pool-figures.tsx";
+
+export const metadata: Metadata = {
+  title: { absolute: "The pool | DropBack" },
+  description: "How much test money DropBack holds, and what is promised.",
+};
+
+const PROOFS: Record<string, string> = {
+  Watchers:
+    "Two of three independent keys must agree on the price. Each watcher reads the shop's public price itself and signs what it saw. In this demonstration our own team runs the watchers on the same computer as the shop, so they are not independent yet. The product needs three operators on separate servers.",
+  ZkTls:
+    "zkTLS proves what the store's server returned; we trust Reclaim's attestor signature for that.",
+};
+const JOBS: Record<string, string> = {
+  pool: "Holds the money",
+  policy: "Records each protection",
+  attest: "Accepts proven prices",
+  claim: "Decides and pays",
+};
+
+export default async function PoolPage() {
+  await connection();
+  return (
+    <div className={styles.page}>
+      <h1>The pool</h1>
+      <p className={styles.lead}>
+        Every payout comes from here. When you protect something, its largest
+        possible payout is set aside until your cover ends.
+      </p>
+      <Suspense fallback={<PoolLoading />}>
+        <PoolFigures />
+      </Suspense>
+      <Suspense fallback={null}>
+        <Details />
+      </Suspense>
+    </div>
+  );
+}
+
+async function Details() {
+  const chain = (await readPool())?.chain;
+  if (!chain) return null;
+  return (
+    <div className={styles.columns}>
+      <section>
+        <h2>How a price is proven here</h2>
+        {chain.methods.map((method) => (
+          <p key={method}>{PROOFS[method] ?? method}</p>
+        ))}
+        <p>
+          {`Demo gap: ${formatDuration(chain.minGapSecs)} between the two checks; product rule: ${formatDuration(86_400)}.`}
+        </p>
+        <h2>What is simulated</h2>
+        <p>
+          The products and the checkout are not real. The contracts run on the
+          Stellar test network, so the money has no value.
+          {chain.token === "tUSDC" &&
+            " The pool holds tUSDC, our own test asset, instead of Circle's USDC. We put the money in ourselves."}
+        </p>
+      </section>
+      <section>
+        <h2>The four contracts</h2>
+        <ul className={styles.contracts}>
+          {Object.entries(chain.contracts).map(([name, id]) => (
+            <li key={name}>
+              <strong>{JOBS[name] ?? name}</strong>
+              <code>{id}</code>
+              <a
+                href={explorer("contract", id)}
+                rel="noreferrer"
+                target="_blank"
+              >
+                Open the {name} contract
+              </a>
+            </li>
+          ))}
+        </ul>
+      </section>
+    </div>
+  );
+}

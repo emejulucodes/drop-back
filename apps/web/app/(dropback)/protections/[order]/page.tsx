@@ -16,9 +16,12 @@ import { AutoRefresh } from "../../../auto-refresh.tsx";
 import { type Check, Label } from "../../../ui/label.tsx";
 import { Countdown } from "../../countdown.tsx";
 import styles from "../../dropback.module.css";
+import { ProgressLine } from "../../progress.tsx";
 import { Proof } from "../../proof.tsx";
 
-export const metadata: Metadata = { title: "Your protection" };
+export const metadata: Metadata = {
+  title: { absolute: "Your protection | DropBack" },
+};
 
 export default async function ProtectionPage({
   params,
@@ -36,8 +39,7 @@ export default async function ProtectionPage({
   return (
     <>
       {open && <AutoRefresh seconds={3} />}
-      <div className={styles.rail} />
-      <div className={styles.split}>
+      <div className={styles.stage}>
         <Label
           checks={checks(view)}
           ended={Boolean(expiredTx)}
@@ -69,6 +71,9 @@ export default async function ProtectionPage({
           )}
         </div>
       </div>
+      <section aria-label="Every step" className={styles.steps}>
+        <ProgressLine minGapSecs={minGapSecs} steps={view.steps} />
+      </section>
       {open &&
         product &&
         view.shopPriceCents > product.lowPriceCents &&

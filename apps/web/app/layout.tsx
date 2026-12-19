@@ -1,13 +1,16 @@
 import "@fontsource-variable/archivo/wdth.css";
-import "@fontsource-variable/familjen-grotesk/wght.css";
-import type { Metadata } from "next";
+import "@fontsource-variable/geist/wght.css";
+import type { Metadata, Viewport } from "next";
 import type { ReactNode } from "react";
 import "./base.css";
 
 export const metadata: Metadata = {
-  title: { default: "DropBack", template: "%s | DropBack" },
-  description: "Get the difference back when a price falls after you buy.",
+  metadataBase: new URL(process.env.SITE_URL || "https://drop-back.app"),
+  title: { default: "Halfwatt", template: "%s | Halfwatt" },
+  description:
+    "Light, sound and power for your desk. If our price falls after you buy, DropBack sends you the difference.",
 };
+export const viewport: Viewport = { themeColor: "#14213a" };
 
 export default function RootLayout({ children }: { children: ReactNode }) {
   return (

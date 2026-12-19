@@ -619,7 +619,7 @@ Checked with one purchase on `https://drop-back.app`, with a **simulated** authe
 
 ## Design system and the first three screens, Saturday 19 December 2026
 
-Item 1 of the approved list "make it behave like a real product". **Waiting for the project owner's approval of the design.**
+Item 1 of the approved list "make it behave like a real product". **The project owner found this design too generic; the next section replaces it.**
 
 ### Done
 
@@ -648,3 +648,38 @@ Item 1 of the approved list "make it behave like a real product". **Waiting for 
 ### Next
 
 Approval of the three screens, then database migrations, permanent history and passkey sign-in.
+
+## The whole site redesigned, Saturday 19 December 2026
+
+The project owner asked for the finish of a large shop: big photographs, icons, motion and no empty pages. This replaces the first design. It also covers most of items 8 (shop) and 9 (DropBack pages). **Waiting for the owner's approval of the look. Not on the live site yet.**
+
+### Done
+
+- Shop: home page with a lamp that stays lit when the room is dimmed, an alarm clock that shows the visitor's time, 15 products in four groups, sorting, photo galleries, a bag, a checkout for several products, order history and owner page. Each product in the bag becomes its own order, because a protection covers one order.
+- DropBack: a landing page with a movable example price (labelled, uses the real rules), live pool figures and latest real payouts; a six-step progress line; rules, privacy and help pages.
+- 18 photographs under the Unsplash License, with sources and changes in `CREDITS.md`. Brand marks of other makers were retouched or the photograph replaced. Icons are our own.
+- Link-sharing images, "page not found" and empty pages. The old pages are gone.
+- `COVER_UP_TO_CENTS` replaces `SHOW_VIDEO_ITEM`. All products are visible, but the live site protects only purchases up to $10.00, so visitors cannot drain the pool. `AGENTS.md` section 7 says so.
+- The store adds products that are new in the catalogue to visits that began earlier.
+
+### Dependencies
+
+`@fontsource-variable/geist` 5.3.1 (OFL-1.1) replaces Familjen Grotesk.
+
+### Evidence
+
+- 120 TypeScript tests, lint, type checks and the production build pass. New tests cover the cover limit, the bag, several orders at once and products added later.
+- A real $120.00 to $95.00 payout was photographed at every step on the new pages: claim `3af523ecff56be0c6f7e4afc6958642ea65077a8f0ac601170661c3dcd47e703`, 25 tUSDC. A double click on "Place order" made one order for each product, not two.
+- Wallet test passed with a **simulated** authenticator, on the development server (claims `38bad33d15d4d9a4823f1c489ea21fac87db53e132f04f65125fb42a4e4d83a3`, `61df93b5bf864efd678f327eea46bea72987cd1a621c721bd3aa2374720f518a`) and on the production build (claims `79c7370f94bff27206b638ea5790c684f5a87bf291f8dae8d5386db7d9c7b049`, `e847c9eb836c68a4165674257e38826cbbd38240ea84bf315bc897d24c1d4b7e`, `7a1ae52a24969784403abc7d6e1f7f91a7a3c722995ecd9df987b7074e7e35bf`).
+- `pnpm demo` passed in 130 seconds from a separate copy (payout `0bbbca3df91c1d402e6db0ee10b162aa47be577ef617ad53494e950dccb17d8c`). It ran before the last file rename, which changed no behaviour.
+- Built version, simulated phone with a slow 4G connection and a processor slowed four times: the largest element appears after 0.5 to 1.8 seconds on four pages. 50 links followed, none broken. No sideways scrolling at 390 or 1440 pixels. Pictures are in `docs/design`.
+
+### Problems
+
+- A component file named `icon.tsx` worked in development but broke the production build, because Next.js reserves that name. Renamed to `icons.tsx`. The build now belongs in the checks before every commit.
+- Not tested: a screen reader, and the pages on a real phone.
+- Checkout is still simulated; item 3 replaces it. Protections older than 7 days still disappear if the store restarts; item 2 fixes that.
+
+### Next
+
+The owner's approval of the look, then item 2: database migrations, permanent history and passkey sign-in.

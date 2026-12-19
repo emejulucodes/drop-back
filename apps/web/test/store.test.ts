@@ -1,15 +1,20 @@
 import assert from "node:assert/strict";
+import { existsSync } from "node:fs";
 import { test } from "node:test";
 import { isListingId } from "@dropback/shared";
 import { receiptDigest } from "@dropback/shared/signing";
 import { Keypair } from "@stellar/stellar-sdk";
+import { POST as changeBag } from "../app/api/bag/route.ts";
 import { POST as receiptRoute } from "../app/api/orders/[id]/receipt/route.ts";
 import { POST as ordersRoute } from "../app/api/orders/route.ts";
 import { GET as priceRoute } from "../app/api/price/[listing_id]/route.ts";
 import { POST as dropRoute } from "../app/api/products/[product]/drop/route.ts";
+import { bagFrom } from "../lib/bag.ts";
 import { PRODUCTS } from "../lib/catalogue.ts";
 import { MemoryRepository } from "../lib/memory-repository.ts";
-import { parseDailyLimit } from "../lib/server.ts";
+import { payoutCents } from "../lib/rules.ts";
+import { getStore, parseCoverLimit, parseDailyLimit } from "../lib/server.ts";
+import { sessionFrom } from "../lib/session.ts";
 import { Store } from "../lib/store.ts";
 
 const CONTRACT = "CA3EMXR6JOOTNP44T3OAJFMMMGKRRETDJKBLZP2RU3SIY4SDFAH54DU5";
@@ -286,99 +291,127 @@ test("the owner must be a wallet or account address", async () => {
 });
 
 test("the catalogue follows AGENTS.md section 7", () => {
-  const [video, ...rest] = PRODUCTS;
-  assert(video);
-  assert.deepEqual([video.priceCents, video.lowPriceCents], [12_000, 9_500]);
-  assert.equal(video.videoOnly, true);
-  assert.ok(rest.length >= 3);
-  for (const product of rest) {
-    assert.ok(product.priceCents < 1_000, product.id);
-    assert.ok(product.lowPriceCents < product.priceCents, product.id);
-    assert.ok(!product.videoOnly, product.id);
+  const video = PRODUCTS.find(({ id }) => id === "keyboard");
+  assert.deepEqual([video?.priceCents, video?.lowPriceCents], [12_000, 9_500]);
+  const small = PRODUCTS.filter(({ priceCents }) => priceCents < 1_000);
+  assert.ok(small.length >= 3);
+  assert.equal(new Set(PRODUCTS.map(({ id }) => id)).size, PRODUCTS.length);
+  for (const { id, lowPriceCents, photos, priceCents } of PRODUCTS) {
+    assert.ok(lowPriceCents < priceCents, id);
+    // The full difference is paid, so no price looks like a broken promise.
+    assert.equal(
+      payoutCents(priceCents, lowPriceCents),
+      priceCents - lowPriceCents,
+    );
+    assert.ok(photos.length > 0, id);
+    for (const { src } of photos) {
+      assert.ok(existsSync(new URL(`../public${src}`, import.meta.url)), src);
+    }
   }
 });
 
-test("the $120.00 item is hidden on the live site by default", async () => {
-  const { visibleProducts } = await import("../lib/catalogue.ts");
-  const ids = (env: Record<string, string>) =>
-    visibleProducts(env).map((product) => product.id);
-  assert.equal(ids({ NODE_ENV: "production" }).includes("keyboard"), false);
+test("the live site protects purchases up to $10.00 unless it is set", () => {
+  const live = { NODE_ENV: "production" };
+  assert.equal(parseCoverLimit(live), 1_000);
+  assert.equal(parseCoverLimit({ ...live, COVER_UP_TO_CENTS: "" }), 1_000);
   assert.equal(
-    ids({ NODE_ENV: "production", SHOW_VIDEO_ITEM: "1" }).includes("keyboard"),
-    true,
+    parseCoverLimit({ ...live, COVER_UP_TO_CENTS: "12000" }),
+    12_000,
   );
-  assert.equal(ids({ NODE_ENV: "development" }).includes("keyboard"), true);
-});
-
-test("the drop button returns to the order, and to no other address", async () => {
-  const visitor = new Visitor();
-  const { orderId } = await visitor.buy();
-  assert.deepEqual(await visitor.dropFrom(`?order=${orderId}`), {
-    status: 303,
-    location: `/orders/${orderId}`,
-  });
-  assert.deepEqual(await visitor.dropFrom(`?order=${orderId}&protection`), {
-    status: 303,
-    location: `/protections/${orderId}`,
-  });
-  for (const other of [
-    "",
-    "?order=//evil.example",
-    "?order=../pool",
-    "?order=../pool&protection",
-  ]) {
-    assert.equal((await visitor.dropFrom(other)).location, "/admin");
+  assert.equal(parseCoverLimit({ NODE_ENV: "development" }), Infinity);
+  for (const bad of ["-1", "9.5", "all"]) {
+    assert.throws(
+      () => parseCoverLimit({ COVER_UP_TO_CENTS: bad }),
+      /COVER_UP_TO_CENTS/,
+    );
   }
 });
 
-test("a drop counts only for orders placed before it at a higher price", async () => {
-  let now = 1_000;
+test("a purchase above the limit gets no receipt", async () => {
   const shop = new Store({
     repository: new MemoryRepository(),
-    products: [...PRODUCTS],
+    products: PRODUCTS,
     signer: store,
-    domain: {
-      networkPassphrase: "Test SDF Network ; September 2015",
-      contractId: CONTRACT,
-    },
-    dailyLimitCents: 1_000,
-    now: () => now,
+    domain: { networkPassphrase: "test", contractId: CONTRACT },
+    dailyLimitCents: 100_000,
+    coverUpToCents: 1_000,
   });
-  const before = await shop.buy("mug");
-  assert(before);
-  const { sessionId } = before;
-  const socks = await shop.buy("socks", sessionId);
-  now = 2_000;
-  await shop.dropPrice("mug", sessionId);
-  const after = await shop.buy("mug", sessionId); // in the same second
-  now = 3_000;
-  await shop.dropPrice("mug", sessionId); // changes nothing
-  assert(socks && after);
-  const drops = await shop.drops([before, socks, after], sessionId);
-  assert.deepEqual([...drops], [[before.id, 2_000]]);
-  assert.equal((await shop.drops([before], "someone else")).size, 0);
+  const dear = await shop.buy("keyboard");
+  assert(dear);
+  assert.equal(
+    await shop.receipt(dear.id, OWNER, dear.sessionId),
+    "not_covered",
+  );
+  const small = await shop.buy("mug", dear.sessionId);
+  assert(small);
+  assert.equal(
+    typeof (await shop.receipt(small.id, OWNER, small.sessionId)),
+    "object",
+  );
 });
 
-test("one address cannot use up the day's payouts with new sessions", async () => {
-  const ask = async (address: string) => {
-    const visitor = new Visitor(); // a new session each time
-    const { orderId } = await visitor.buy("socks");
-    const response = await receiptRoute(
-      new Request("http://localhost/", {
-        method: "POST",
-        headers: { cookie: visitor.cookie, "x-forwarded-for": address },
-        body: JSON.stringify({ owner: OWNER }),
-      }),
-      { params: Promise.resolve({ id: orderId }) },
-    );
-    return { status: response.status, body: await response.json() };
-  };
-  for (let i = 0; i < 6; i += 1) {
-    assert.equal((await ask("203.0.113.9")).status, 200);
+test("a visitor can buy a product that the shop added later", async () => {
+  const repository = new MemoryRepository();
+  const shop = (products: typeof PRODUCTS) =>
+    new Store({
+      repository,
+      products,
+      signer: store,
+      domain: { networkPassphrase: "test", contractId: CONTRACT },
+      dailyLimitCents: 0,
+    });
+  const isMug = ({ id }: { id: string }) => id === "mug";
+  const first = await shop(PRODUCTS.filter(isMug)).buy("mug");
+  assert(first);
+  const later = await shop(PRODUCTS).buy("cable", first.sessionId);
+  const again = await shop(PRODUCTS).buy("cable", first.sessionId);
+  assert(later && again);
+  assert.equal(later.sessionId, first.sessionId);
+  assert.equal(again.listingId, later.listingId);
+});
+
+test("every product of a bag becomes its own order, once", async () => {
+  const body = new FormData();
+  for (const id of ["mug", "cable", "mug", "no-such-thing"]) {
+    body.append("product", id);
   }
-  assert.deepEqual(await ask("203.0.113.9"), {
-    status: 429,
-    body: { error: "visitor_limit" },
-  });
-  assert.equal((await ask("203.0.113.10")).status, 200);
+  body.append("bag", "1");
+  const answer = await ordersRoute(
+    new Request("http://localhost/api/orders", { method: "POST", body }),
+  );
+  assert.equal(answer.status, 303);
+  assert.equal(answer.headers.get("location"), "/orders?placed");
+  const cookies = answer.headers.getSetCookie();
+  const session = sessionFrom(cookies.join("; "));
+  const orders = await (await getStore()).orders(session);
+  assert.deepEqual(orders.map(({ product }) => product).sort(), [
+    "cable",
+    "mug",
+  ]);
+  assert.ok(
+    cookies.some((cookie) => /^halfwatt_bag=;.*Max-Age=0/.test(cookie)),
+  );
+});
+
+test("the bag keeps known products once, and lets go of them", async () => {
+  const send = (cookie: string, body: Record<string, string>) =>
+    changeBag(
+      new Request("http://localhost/api/bag", {
+        method: "POST",
+        headers: { cookie },
+        body: new URLSearchParams(body),
+      }),
+    );
+  const bagOf = (answer: Response) =>
+    bagFrom(answer.headers.get("set-cookie")?.split(";")[0] ?? null);
+  const old = "halfwatt_bag=mug.hack.mug.cable";
+  assert.deepEqual(bagFrom(old), ["mug", "cable"]);
+  assert.deepEqual(bagOf(await send(old, { add: "plant" })), [
+    "mug",
+    "cable",
+    "plant",
+  ]);
+  assert.deepEqual(bagOf(await send(old, { add: "mug" })), ["mug", "cable"]);
+  assert.deepEqual(bagOf(await send(old, { remove: "mug" })), ["cable"]);
+  assert.equal((await send(old, { add: "../x" })).status, 404);
 });

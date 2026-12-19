@@ -8,6 +8,8 @@
   --yellow: #ffd21f;
   --old-price: #c8201a;
   --paid: #0b7a4b;
+  --edge: max(20px, calc((100vw - 1280px) / 2));
+  --ease: cubic-bezier(0.2, 0.7, 0.2, 1);
 }
 *,
 *::before,
@@ -18,7 +20,12 @@ body {
   margin: 0;
   background: #ffffff;
   color: var(--ink);
+  -webkit-font-smoothing: antialiased;
   -webkit-text-size-adjust: 100%;
+}
+button,
+input {
+  font: inherit;
 }
 .network {
   margin: 0;
@@ -33,6 +40,16 @@ body {
 :focus-visible {
   outline: 3px solid var(--ink);
   outline-offset: 3px;
+}
+.skip {
+  position: absolute;
+  z-index: 10;
+  padding: 12px 20px;
+  background: #ffffff;
+  transform: translateY(-200%);
+}
+.skip:focus {
+  transform: none;
 }
 /* For screen readers only. */
 .spoken {

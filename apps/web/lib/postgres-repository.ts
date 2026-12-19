@@ -26,6 +26,8 @@ const SCHEMA = [
   // Added after the first release.
   "ALTER TABLE listings ADD COLUMN IF NOT EXISTS dropped_at bigint",
   "CREATE INDEX IF NOT EXISTS listings_session ON listings (session_id)",
+  // One copy of each product, even when two requests arrive together.
+  "CREATE UNIQUE INDEX IF NOT EXISTS listings_product ON listings (session_id, product)",
   // `protection` numbers a session's protected orders 1, 2, 3. The unique rule
   // keeps the limit even when two requests arrive at the same moment.
   `CREATE TABLE IF NOT EXISTS orders (
@@ -80,9 +82,17 @@ export class PostgresRepository implements StoreRepository {
     );
   }
 
+  async addListing(sessionId: string, listing: Listing) {
+    await this.#rows(
+      `INSERT INTO listings (id, session_id, product, price_cents)
+       VALUES ($2, $1, $3, $4) ON CONFLICT (session_id, product) DO NOTHING`,
+      [sessionId, listing.id, listing.product, listing.priceCents],
+    );
+  }
+
   async listings(sessionId: string): Promise<Listing[]> {
     const rows = await this.#rows(
-      "SELECT * FROM listings WHERE session_id = $1",
+      "SELECT * FROM listings WHERE session_id = $1 ORDER BY id",
       [sessionId],
     );
     return rows.map((row) => ({

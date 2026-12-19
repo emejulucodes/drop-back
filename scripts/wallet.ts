@@ -10,7 +10,7 @@
 // and waits for that site's own watchers and keeper to pay it.
 //
 // PHONE=1 uses the size and touch of a phone (still desktop Chrome), and
-// SCREENSHOTS=folder saves a picture of the order page at every step.
+// SCREENSHOTS=folder saves a picture of the protection at every step.
 import assert from "node:assert/strict";
 import { Client as Policy } from "@dropback/bindings/policy";
 import { Keypair, scValToNative } from "@stellar/stellar-sdk";
@@ -24,12 +24,12 @@ const SITE = process.argv[2] ?? "http://localhost:3200";
 const isLocal = new URL(SITE).hostname === "localhost";
 const PRODUCT = "notebook";
 
-const BUTTON = "document.querySelector('main button.button')";
+const BUTTON = "document.querySelector('[data-protect]')";
 const ALERT = "document.querySelector('main [role=alert]')?.innerText";
 const PROTECTED =
   "[...document.querySelectorAll('main a')].map((a) => a.href).find((href) => href.includes('/tx/'))";
-const step = (title: string, state: string) =>
-  `[...document.querySelectorAll('main .timeline .${state}')].some((li) => li.innerText.startsWith('${title}'))`;
+const step = (name: string) =>
+  `!!document.querySelector('[data-step=${name}][data-state=done]')`;
 
 const chrome = await Chrome.start();
 if (process.env.PHONE) await chrome.likePhone();
@@ -69,7 +69,8 @@ async function expectProtected(name: string) {
   assert.equal(successful, true, `${name}: ${hash}`);
   const seconds = ((Date.now() - started) / 1_000).toFixed(1);
   console.log(`✓ ${name} (${seconds} s) ${hash}`);
-  await chrome.until(step("Protected", "done")); // without a reload
+  // The page notices by itself that the network has recorded it.
+  await chrome.until("document.body.innerText.includes('You are covered.')");
   return hash;
 }
 
@@ -101,29 +102,29 @@ async function balanceOf(id: string): Promise<bigint> {
 /** Lowers the price, and waits for a keeper to pay every purchase. */
 async function expectPayouts(wallet: string, count: number, order: string) {
   assert.equal(await balanceOf(wallet), 0n);
-  await chrome.open(order);
+  await chrome.open(order.replace("/orders/", "/protections/"));
   await picture("1-protected");
   await chrome.evaluate(
     `document.querySelector('form[action*="/${PRODUCT}/"]').requestSubmit()`,
   );
-  await chrome.until(step("Price dropped", "done"));
+  await chrome.until(step("dropped"));
   const dropped = Date.now();
   const after = () => `${Math.round((Date.now() - dropped) / 1_000)} s`;
   await picture("2-dropped");
   if (isLocal) await startWatchersAndKeeper();
   // From here the page must move by itself.
-  for (const [title, state, file] of [
-    ["First lower price proven", "done", "3-first-reading"],
-    ["Waiting period", "done", ""],
-    ["Second lower price proven", "done", "4-second-reading"],
-    ["Paid", "done", "5-paid"],
+  for (const [name, file] of [
+    ["first", "3-first-reading"],
+    ["waiting", ""],
+    ["second", "4-second-reading"],
+    ["paid", "5-paid"],
   ] as const) {
-    await chrome.until(step(title, state), 180);
-    console.log(`  the order page shows "${title}" after ${after()}`);
-    if (title.startsWith("First")) {
+    await chrome.until(step(name), 180);
+    console.log(`  the page shows "${name}" after ${after()}`);
+    if (name === "first") {
       const timer = "document.querySelector('[role=timer]')?.innerText";
       const seconds = async () =>
-        Number.parseInt(String(await chrome.until(timer)), 10);
+        Number(/\d+/.exec(String(await chrome.until(timer)))?.[0]);
       const left = await seconds();
       await new Promise((resolve) => setTimeout(resolve, 2_500));
       const later = await seconds();
@@ -132,14 +133,12 @@ async function expectPayouts(wallet: string, count: number, order: string) {
     if (file) await picture(file);
   }
   assert.match(
-    String(
-      await chrome.evaluate("document.querySelector('.payout').innerText"),
-    ),
-    /^1\.20 tUSDC paid to you\s+(\d+ min )?\d+ s after the price dropped/,
+    String(await chrome.evaluate("document.querySelector('h1').innerText")),
+    /^The price fell to \$4\.80\. We have sent you \$1\.20\.$/,
   );
   await chrome.open(`${SITE}/protections`);
   await chrome.until(
-    `document.querySelector('main').innerText.split('1.20 tUSDC paid').length === ${count + 1}`,
+    `document.querySelector('main').innerText.split('$1.20 sent to you').length === ${count + 1}`,
     180,
   );
   assert.equal(await balanceOf(wallet), 12_000_000n * BigInt(count));
@@ -166,7 +165,7 @@ await buy();
 const firstOrder = String(await chrome.evaluate("location.href"));
 if (isLocal) {
   await chrome.block(["*/api/relay"]);
-  await expectRefused("the relayer cannot be reached", /went wrong/);
+  await expectRefused("the relayer cannot be reached", /went wrong/i);
   await chrome.block([]);
   wallet = await ownerOf(
     await expectProtected("trying again finishes the same wallet"),
@@ -195,7 +194,7 @@ if (isLocal) {
 }
 assert.equal(await chrome.passkeyCount(), 1);
 await chrome.open(`${SITE}/protections`);
-const cards = "document.querySelectorAll('main section.card').length";
+const cards = "document.querySelectorAll('[data-protection]').length";
 const expected = isLocal ? 3 : 1;
 await chrome.until(`${cards} === ${expected}`);
 console.log(`✓ the dashboard shows ${expected} protected`);

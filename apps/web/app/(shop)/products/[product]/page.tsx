@@ -1,93 +1,117 @@
 import type { Metadata } from "next";
-import Image from "next/image";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { PRODUCTS } from "../../../../lib/catalogue.ts";
-import { formatUsd } from "../../../../lib/format.ts";
+import { findProduct } from "../../../../lib/catalogue.ts";
 import { visit } from "../../../../lib/page.ts";
-import { CAP_PERCENT } from "../../../../lib/store.ts";
+import { Icon } from "../../../ui/icons.tsx";
+import { Cards, Price } from "../../card.tsx";
+import { CoverNote } from "../../cover-note.tsx";
+import { Picture } from "../../picture.tsx";
 import styles from "../../shop.module.css";
+import { AddToBag } from "./add-to-bag.tsx";
+import { Gallery } from "./gallery.tsx";
 
 type Props = { params: Promise<{ product: string }> };
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
-  const { product } = await params;
-  const name = PRODUCTS.find(({ id }) => id === product)?.name;
-  return { title: { absolute: name ? `${name} | Halfwatt` : "Halfwatt" } };
+  const product = findProduct((await params).product);
+  if (!product) return {};
+  const { description, name, photos } = product;
+  const images = photos.slice(0, 1).map(({ src }) => src);
+  return { title: name, description, openGraph: { title: name, images } };
 }
 
 export default async function ProductPage({ params }: Props) {
-  const { store, sessionId } = await visit();
-  const offer = await store.offer((await params).product, sessionId);
+  const { bag, sessionId, store } = await visit();
+  const offers = await store.offers(sessionId);
+  const id = (await params).product;
+  const offer = offers.find(({ product }) => product.id === id);
   if (!offer) notFound();
-  const { priceCents, product } = offer;
-  const { about, brand, description, name, photo, specifications } = product;
-  const most = Math.floor((priceCents * CAP_PERCENT) / 100);
+  const { product } = offer;
+  const closer = product.photos[product.photos.length - 1];
+  const related = [
+    ...offers.filter((other) => other.product.category === product.category),
+    ...offers.filter((other) => other.product.category !== product.category),
+  ].filter((other) => other !== offer);
   return (
-    <div className={styles.product}>
-      {photo && (
-        <div className={styles.photo}>
-          <Image
-            alt={photo.alt}
-            fill
-            priority
-            sizes="(min-width: 900px) 56vw, 100vw"
-            src={photo.src}
-          />
-        </div>
-      )}
-      <div className={styles.buy}>
-        {brand && <p className={styles.brand}>{brand}</p>}
-        <h1>{name}</h1>
-        <p className={styles.intro}>{description}</p>
-        <p className={styles.price}>
-          {formatUsd(priceCents)}
-          {priceCents < product.priceCents && (
-            <s>
-              <span className="spoken">Before: </span>
-              {formatUsd(product.priceCents)}
-            </s>
-          )}
-        </p>
-        <Link className={styles.button} href={`/checkout/${product.id}`}>
-          Buy now
-        </Link>
-        <aside aria-label="Price protection" className={styles.cover}>
-          <p className={styles.coverName}>DropBack</p>
-          <p>
-            <strong>Cheaper next week? You get the difference.</strong> Protect
-            this after you buy. If our price falls within 30 days, DropBack
-            sends you up to {formatUsd(most)}. It costs you nothing.
+    <>
+      <div className={styles.product}>
+        <Gallery background={product.tone}>
+          {product.photos.map((photo, index) => (
+            <Picture
+              first={index === 0}
+              key={photo.src}
+              photo={photo}
+              product={product}
+              sizes="(min-width: 900px) 58vw, 100vw"
+            />
+          ))}
+        </Gallery>
+        <div className={styles.buy}>
+          <p className={styles.brand}>{product.brand}</p>
+          <h1>{product.name}</h1>
+          <p className={styles.intro}>{product.description}</p>
+          <p className={styles.price}>
+            <Price offer={offer} />
           </p>
-        </aside>
-      </div>
-      {(about || specifications) && (
-        <div className={styles.details}>
-          {about && (
-            <section>
-              <h2>Why we stock it</h2>
-              <p>{about}</p>
-            </section>
-          )}
-          {specifications && (
-            <section>
-              <h2>Specifications</h2>
-              <dl>
-                {specifications.map(([title, value]) => (
-                  <div key={title}>
-                    <dt>{title}</dt>
-                    <dd>{value}</dd>
-                  </div>
-                ))}
-              </dl>
-            </section>
-          )}
+          <div className={styles.actions}>
+            <Link className={styles.button} href={`/checkout/${product.id}`}>
+              Buy now
+            </Link>
+            <AddToBag inBag={bag.includes(product.id)} product={product.id} />
+          </div>
+          <CoverNote
+            covered={store.covers(offer.priceCents)}
+            priceCents={offer.priceCents}
+          />
+          <ul className={styles.sure}>
+            <li>
+              <Icon name="alert" size={22} />A demonstration: no payment is
+              taken and nothing is delivered.
+            </li>
+          </ul>
         </div>
-      )}
-      <p className={styles.honest}>
-        Halfwatt is a test shop. This product is invented and nothing is
-        delivered.
-      </p>
-    </div>
+      </div>
+      <section
+        className={`${styles.band} ${product.dark ? styles.onDark : ""}`}
+        style={{ backgroundColor: product.tone }}
+      >
+        {product.photos.length > 1 && (
+          <div className={styles.closer}>
+            <Picture
+              photo={closer}
+              product={product}
+              sizes="(min-width: 900px) 50vw, 100vw"
+            />
+          </div>
+        )}
+        <h2>{product.headline}</h2>
+        <p className={styles.lead}>{product.about}</p>
+        <ul className={styles.features}>
+          {product.features.map(({ icon, text, title }) => (
+            <li key={title}>
+              <Icon name={icon} size={30} />
+              <h3>{title}</h3>
+              <p>{text}</p>
+            </li>
+          ))}
+        </ul>
+      </section>
+      <section className={styles.details}>
+        <h2>The details.</h2>
+        <dl className={styles.rows}>
+          {product.specifications.map(([title, value]) => (
+            <div key={title}>
+              <dt>{title}</dt>
+              <dd>{value}</dd>
+            </div>
+          ))}
+        </dl>
+      </section>
+      <section className={styles.more}>
+        <h2>Goes well with it.</h2>
+        <Cards offers={related.slice(0, 4)} />
+      </section>
+    </>
   );
 }

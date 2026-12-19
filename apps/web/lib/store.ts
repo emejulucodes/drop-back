@@ -8,11 +8,10 @@ import type {
   ReceiptAnswer,
   StoreRepository,
 } from "./repository.ts";
+import { capCents } from "./rules.ts";
 
 const PROTECTIONS_PER_SESSION = 3;
 const RECEIPT_LIFETIME_SECS = 600;
-/** The `policy` contract pays at most 25% of the price paid. */
-export const CAP_PERCENT = 25;
 const DAY_SECS = 86_400;
 
 /** A product as one visitor sees it. */
@@ -35,16 +34,18 @@ export interface SignedReceipt {
 }
 
 export type ReceiptRefusal =
-  Exclude<ReceiptAnswer, "allowed"> | "price_already_lower";
+  Exclude<ReceiptAnswer, "allowed"> | "price_already_lower" | "not_covered";
 
 export interface StoreOptions {
   repository: StoreRepository;
-  products: Product[];
+  products: readonly Product[];
   /** The key whose receipts the `policy` contract accepts. */
   signer: Keypair;
   domain: SigningDomain;
   /** The most that one day's receipts may pay out, over all visitors. */
   dailyLimitCents: number;
+  /** Dearer purchases cannot be protected. No limit unless it is set. */
+  coverUpToCents?: number;
   /** Unix time in seconds. Tests replace it. */
   now?: () => number;
 }
@@ -54,6 +55,7 @@ export class Store {
 
   constructor(options: StoreOptions) {
     this.#options = {
+      coverUpToCents: Number.POSITIVE_INFINITY,
       now: () => Math.floor(Date.now() / 1_000),
       ...options,
     };
@@ -71,6 +73,11 @@ export class Store {
   async offer(productId: string, sessionId?: string) {
     const offers = await this.offers(sessionId);
     return offers.find(({ product }) => product.id === productId);
+  }
+
+  /** Whether a purchase at this price can be protected here. */
+  covers(priceCents: number): boolean {
+    return priceCents <= this.#options.coverUpToCents;
   }
 
   /** The public price, which watchers read. */
@@ -91,12 +98,12 @@ export class Store {
     let listings = await this.#listings(session);
     if (!session || listings.length === 0) {
       session = randomId();
-      listings = products.map(({ id, priceCents }) => ({
-        id: `${id}-${randomBytes(8).toString("hex")}`,
-        product: id,
-        priceCents,
-      }));
+      listings = products.map(newListing);
       await repository.createSession(session, listings);
+    } else if (!findListing(listings, product)) {
+      // The shop began to sell this after the visitor's first purchase.
+      await repository.addListing(session, newListing(product));
+      listings = await this.#listings(session);
     }
     const listing = findListing(listings, product);
     if (!listing) return undefined;
@@ -154,6 +161,7 @@ export class Store {
     const { domain, repository, signer } = this.#options;
     const order = await this.order(orderId, sessionId);
     if (!order) return "order_not_found";
+    if (!this.covers(order.pricePaidCents)) return "not_covered";
     const price = await repository.price(order.listingId);
     if (price === undefined || price < order.pricePaidCents) {
       return "price_already_lower";
@@ -162,7 +170,7 @@ export class Store {
     const answer = await repository.allowReceipt(
       order.sessionId,
       order.id,
-      Math.floor((order.pricePaidCents * CAP_PERCENT) / 100),
+      capCents(order.pricePaidCents),
       {
         perSession: PROTECTIONS_PER_SESSION,
         day: Math.floor(issuedAt / DAY_SECS),
@@ -199,6 +207,12 @@ export class Store {
 }
 
 const randomId = () => randomBytes(32).toString("hex");
+
+const newListing = ({ id, priceCents }: Product): Listing => ({
+  id: `${id}-${randomBytes(8).toString("hex")}`,
+  product: id,
+  priceCents,
+});
 
 const findListing = (listings: Listing[], product: Product) =>
   listings.find((listing) => listing.product === product.id);

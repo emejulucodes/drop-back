@@ -1,16 +1,25 @@
 "use client";
+import shop from "./(shop)/shop.module.css";
 
-export default function ErrorPage({ reset }: { reset: () => void }) {
+export default function ErrorPage() {
   return (
-    <div className="card" role="alert">
-      <h1>This page could not be loaded</h1>
-      <p>
-        The Stellar test network or our store did not answer. Protected
-        purchases are not affected: they are recorded on the network.
-      </p>
-      <button className="button" onClick={reset} type="button">
-        Try again
-      </button>
+    <div className={shop.shop}>
+      <main className={shop.page} role="alert">
+        <div className={shop.empty}>
+          <h1>We could not open this page.</h1>
+          <p className={shop.lead}>
+            The shop or the Stellar test network did not answer. Your orders and
+            protections are safe. Please try again in a minute.
+          </p>
+          <button
+            className={shop.button}
+            onClick={() => window.location.reload()}
+            type="button"
+          >
+            Try again
+          </button>
+        </div>
+      </main>
     </div>
   );
 }

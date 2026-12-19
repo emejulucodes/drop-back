@@ -10,9 +10,12 @@ import { loadProtection } from "../../../../../lib/protection-view.ts";
 import { Amount } from "../../../../ui/amount.tsx";
 import { Label } from "../../../../ui/label.tsx";
 import styles from "../../../dropback.module.css";
+import { ProgressLine } from "../../../progress.tsx";
 import { Proof } from "../../../proof.tsx";
 
-export const metadata: Metadata = { title: "Your payout" };
+export const metadata: Metadata = {
+  title: { absolute: "Your payout | DropBack" },
+};
 
 const STROOPS_PER_CENT = 100_000n;
 
@@ -32,7 +35,6 @@ export default async function ReceiptPage({
     droppedAt === undefined ? undefined : payout.paidAt - droppedAt;
   return (
     <>
-      <div className={styles.rail} />
       <div className={styles.payout}>
         <h1>
           <span className={styles.sent}>We have sent you</span>
@@ -58,6 +60,9 @@ export default async function ReceiptPage({
           You did not have to ask.
         </p>
       </div>
+      <section aria-label="Every step" className={styles.steps}>
+        <ProgressLine minGapSecs={view.minGapSecs} steps={view.steps} />
+      </section>
       <div className={styles.columns}>
         <section>
           <h2>How we worked it out</h2>

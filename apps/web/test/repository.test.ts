@@ -46,6 +46,22 @@ async function session(repository: StoreRepository) {
 for (const [name, open] of versions) {
   const ready = open();
 
+  test(`${name}: a session gets a new product once`, async () => {
+    const repository = await ready;
+    const { sessionId } = await session(repository);
+    const add = () =>
+      repository.addListing(sessionId, {
+        id: id(),
+        product: "cable",
+        priceCents: 700,
+      });
+    await Promise.all([add(), add(), add()]);
+    const products = (await repository.listings(sessionId)).map(
+      ({ product }) => product,
+    );
+    assert.deepEqual(products.sort(), ["cable", "mug", "socks"]);
+  });
+
   test(`${name}: a session has its own listings`, async () => {
     const repository = await ready;
     const a = await session(repository);

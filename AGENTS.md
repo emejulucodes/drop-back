@@ -217,7 +217,7 @@ Say: "zkTLS proves what the store's server returned; we trust Reclaim's attestor
 
 **Keeper.** Every 15 seconds: find active policies; check their listings; if a price is below the price paid, obtain a proven reading; after the gap obtain a second; submit; call `claim`. It must be safe to restart and to run twice. It holds no special permission in any contract.
 
-**Store.** Every visitor session gets its own copies of the products, with unique listing IDs. Otherwise one judge lowering a price would break the demo for another. Catalogue: one $120.00 item that drops to $95.00 for the video, and several items under $10 for public visitors, so the pool is not drained. Limit each session to 3 protections.
+**Store.** Every visitor session gets its own copies of the products, with unique listing IDs. Otherwise one judge lowering a price would break the demo for another. Catalogue: 12 to 16 items, among them one of $120.00 that drops to $95.00 for the video and several under $10. So that public visitors cannot drain the pool, the live site protects only purchases up to $10.00 (`COVER_UP_TO_CENTS`). Limit each session to 3 protections.
 
 **Wallet.** `smart-account-kit` with a relayer that pays network fees. The shared demo relayer may refuse our domain, so deploy our own copy of its relayer proxy. Fallback: Varial, with a clear "enable USDC" step that creates the trustline.
 
