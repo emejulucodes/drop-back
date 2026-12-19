@@ -11,8 +11,10 @@ import { ExplorerLink } from "../../explorer-link.tsx";
 
 const PROGRESS: Record<Progress, string> = {
   wallet: "Opening your wallet. Your device may ask you to create a passkey.",
-  receipt: "Getting the store's signed receipt.",
+  creating: "Creating your wallet on the network. This takes about 10 seconds.",
   approval: "Confirm the protection with your passkey.",
+  sending:
+    "Recording your protection on the network. This takes about 10 seconds.",
 };
 
 /** The button that protects an order, and what happens after it is pressed. */

@@ -1,6 +1,6 @@
 // The shopper's passkey wallet. Runs in the browser only.
 import { Client as Policies } from "@dropback/bindings/policy";
-import { Networks } from "@stellar/stellar-sdk";
+import { Networks, type xdr } from "@stellar/stellar-sdk";
 import {
   IndexedDBStorage,
   SmartAccountKit,
@@ -14,7 +14,17 @@ const NETWORK = {
   networkPassphrase: Networks.TESTNET,
 };
 
-export type Progress = "wallet" | "receipt" | "approval";
+const RELAY_URL = "/api/relay";
+/**
+ * The only rule of a wallet that this app makes: its passkey may approve
+ * anything. Without this, the library searches for rules one request at a time.
+ * The wallet checks the number, so a wrong one is refused.
+ */
+const PASSKEY_RULE = 0;
+/** About 10 minutes. The store's receipt does not last longer either. */
+const SIGNATURE_LEDGERS = 120;
+
+export type Progress = "wallet" | "creating" | "approval" | "sending";
 
 /** An error whose message is written for the shopper. */
 export class ShopperError extends Error {}
@@ -32,21 +42,34 @@ export async function protectOrder(
     ...NETWORK,
     accountWasmHash: WALLET_WASM_HASH,
     webauthnVerifierAddress: WEBAUTHN_VERIFIER,
-    relayerUrl: `${location.origin}/api/relay`,
+    relayerUrl: `${location.origin}${RELAY_URL}`,
     rpName: "DropBack",
     storage: new IndexedDBStorage(),
     // It finds wallets made in other browsers. Orders belong to one browser.
     indexerUrl: false,
   });
   try {
+    let early: { owner: string; call: Promise<ProtectionCall> } | undefined;
+    const prepare = (owner: string) =>
+      prepareCall(orderId, owner, policyContractId);
+    // The address of a new wallet is known before the network has it, so the
+    // receipt need not wait for that.
+    kit.events.once("credentialCreated", ({ credential }) => {
+      onProgress("creating");
+      const owner = credential.contractId;
+      early = { owner, call: prepare(owner) };
+      early.call.catch(() => {}); // reported below, after the wallet's result
+    });
     onProgress("wallet");
     const owner = await openWallet(kit);
-    onProgress("receipt");
-    const signed = await requestReceipt(orderId, owner);
+    const call = await (early?.owner === owner ? early.call : prepare(owner));
     onProgress("approval");
-    const policies = new Policies({ ...NETWORK, contractId: policyContractId });
-    const call = await policies.create_policy(signed);
-    return succeeded(await kit.signAndSubmit(call));
+    const approved = await kit.signAuthEntry(call.approval, {
+      contextRuleIds: [PASSKEY_RULE],
+      expiration: call.latestLedger + SIGNATURE_LEDGERS,
+    });
+    onProgress("sending");
+    return await send(call.func, approved);
   } catch (error) {
     if (wasCancelled(error)) {
       throw new ShopperError(
@@ -55,6 +78,54 @@ export async function protectOrder(
     }
     throw error;
   }
+}
+
+interface ProtectionCall {
+  func: xdr.HostFunction;
+  /** What the wallet has to sign. */
+  approval: xdr.SorobanAuthorizationEntry;
+  latestLedger: number;
+}
+
+/** Gets the receipt, and asks the network what `create_policy` needs. */
+async function prepareCall(
+  orderId: string,
+  owner: string,
+  policyContractId: string,
+): Promise<ProtectionCall> {
+  const signed = await requestReceipt(orderId, owner);
+  const policies = new Policies({ ...NETWORK, contractId: policyContractId });
+  const { built, simulation, simulationData } =
+    await policies.create_policy(signed);
+  const operation = built?.operations[0];
+  const [approval, ...others] = simulationData.result.auth;
+  if (
+    operation?.type !== "invokeHostFunction" ||
+    !simulation ||
+    !approval ||
+    others.length > 0
+  ) {
+    throw new Error("create_policy needs something other than one approval");
+  }
+  const { latestLedger } = simulation;
+  return { func: operation.func, approval, latestLedger };
+}
+
+/** The store answers only after the network has confirmed the transaction. */
+async function send(
+  func: xdr.HostFunction,
+  approved: xdr.SorobanAuthorizationEntry,
+): Promise<string> {
+  const response = await fetch(RELAY_URL, {
+    method: "POST",
+    body: JSON.stringify({
+      func: func.toXdr("base64"),
+      auth: [approved.toXdr("base64")],
+    }),
+  });
+  const { success, hash, error } = await response.json();
+  if (!success) throw new Error(`the relayer answered: ${error}`);
+  return hash;
 }
 
 /** Returns the address of this browser's wallet. */

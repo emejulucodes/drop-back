@@ -532,7 +532,7 @@ All of this ran in desktop Chrome with a **simulated** authenticator, on a local
 ### Open
 
 - Gate 4 still needs a run on a real phone with a real passkey. The live runs below used a simulated authenticator.
-- On the live site, "Protect this purchase" took 25 to 45 seconds for a new visitor. It took 10 to 38 seconds locally. The cause is not known yet.
+- On the live site, "Protect this purchase" took 25 to 45 seconds for a new visitor. It took 10 to 38 seconds locally. Cause and fix below.
 
 ### Live site, same day
 
@@ -545,3 +545,31 @@ Three full loops in a row on `https://drop-back.app`, all paid by the server's o
 | Phone size | 82 s | `35b16dde319157997f683ca42fdd2948b43bf654a960f296ff3c16f1b0796abc` |
 | Two visitors at once, A | 81 s | `43e168cbef35362c3a988cddc79dd85b05b5301b1e5d8f1eba3daa8d555a32d2` |
 | Two visitors at once, B | 79 s | `c4ab07f301c44e85e88636ea38ee3ebe38b257010c61858104c9064c7673614c` |
+
+## Faster protection, Saturday 19 December 2026
+
+### Cause
+
+Measured request by request on the live site. A new visitor's protection sent two transactions (about 6 seconds each, mostly the network confirming them) and about 15 smaller requests, nearly all one after another. They took 0.25 to 1 second each, and up to 3 seconds when the connection was slow. The wallet library searched the wallet for its rules one at a time, simulated the call again and asked for the result again, although our relayer does both.
+
+### Fix
+
+- The page names the wallet's only rule, number 0. The wallet contract still checks it.
+- The receipt and the protection call are prepared while the wallet is being created.
+- The page sends the signed call to our relayer itself. The relayer answers only after the network has confirmed the transaction, as before.
+- The page now says when it is waiting for the network, and for about how long.
+
+### Evidence, local production build
+
+| | Before | After, two runs |
+|---|---|---|
+| New wallet | 15.8 s | 18.7 s, 11.0 s |
+| Saved wallet | 12.8 s | 10.2 s, 8.6 s |
+| New wallet, without the two relayer calls | 6.3 s | 3.8 s (first run) |
+
+The totals vary because one relayer call took between 2 and 8 seconds. `scripts/wallet.ts` passes with 3 payouts, a cancelled passkey and a broken connection (protections `1a31b0241bd611426a28195b9e5be8eb69451678c827e729e9d23934db0bec36`, `ede70c5c390572da05209a45a514024607ede2f37b9e3281b7edf0d7c2f272b3`, `935a6744d1b5a2beee519ead323f12b3fa3f0c76118e9aab979e605b590fed3b`).
+
+### Open
+
+- Not on the live site yet, so the gain there is not measured.
+- Today's tests used 19.45 of the live site's 20 USDC daily promise limit. New protections there work again from 00:00 UTC on 20 December.

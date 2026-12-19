@@ -12,6 +12,7 @@ import { WALLET_WASM_HASH } from "./wallet-config.ts";
 /** 1 XLM. Protecting a purchase with a passkey cost 0.52 XLM when measured. */
 const MAX_FEE_STROOPS = 10_000_000n;
 const TIMEOUT_SECS = 60;
+const POLL_MS = 500;
 
 export interface RelayRequest {
   func: xdr.HostFunction;
@@ -136,7 +137,8 @@ export class FeePayer {
       throw new Error(`transaction ${sent.hash} was not sent: ${sent.status}`);
     }
     const done = await this.#server.pollTransaction(sent.hash, {
-      attempts: TIMEOUT_SECS,
+      attempts: (TIMEOUT_SECS * 1_000) / POLL_MS,
+      sleepStrategy: () => POLL_MS,
     });
     if (done.status !== "SUCCESS") {
       throw new Error(`transaction ${sent.hash} ended as ${done.status}`);
