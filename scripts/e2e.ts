@@ -1,21 +1,26 @@
-// Runs the whole flow on testnet: protect a $120.00 purchase, prove a price of
-// $95.00 twice, claim, and check that exactly 25 tUSDC arrived. Exits with an
-// error if any check fails.
+// Runs the whole flow on testnet: protect a $120.00 purchase, drop the price to
+// $95.00, and wait for the keepers to pay. This script takes no reading and
+// makes no claim itself. Three watchers and two keepers run as separate
+// programs, and one keeper is killed and restarted halfway.
 //
-// SIMULATED: there is no shop or watcher service yet. This script signs the
-// receipt with the store key and the prices with the development watcher keys.
+// SIMULATED: the store cannot change a price yet, so a small stand-in serves
+// the same price address and this script changes its price and signs its
+// receipt. DEVELOPMENT: every program runs on this computer.
 import assert from "node:assert/strict";
 import { randomBytes } from "node:crypto";
+import { createServer } from "node:http";
+import type { AddressInfo } from "node:net";
 import { setTimeout as sleep } from "node:timers/promises";
 import { Client as Attest } from "@dropback/bindings/attest";
 import { Client as Claim } from "@dropback/bindings/claim";
 import { Client as Policy, PolicyStatus } from "@dropback/bindings/policy";
 import { Client as Pool } from "@dropback/bindings/pool";
-import { centsToStroops } from "@dropback/shared";
-import { signReading, signReceipt } from "@dropback/shared/signing";
+import { centsToStroops, priceBody } from "@dropback/shared";
+import { signReceipt } from "@dropback/shared/signing";
 import { Asset, Keypair, Operation, rpc } from "@stellar/stellar-sdk";
 import { Client as TokenClient } from "@stellar/stellar-sdk/contract";
 import { readDeployment, writeDeployment } from "./lib/deployment.ts";
+import { LocalServices } from "./lib/local.ts";
 import {
   clientOptions,
   ensureFunded,
@@ -24,13 +29,15 @@ import {
   PASSPHRASE,
   send,
   sendOperations,
+  server,
 } from "./lib/network.ts";
 
-const LISTING = "kb-7f3a";
+const LISTING = `kb-${randomBytes(4).toString("hex")}`;
 const PAID_CENTS = 12_000n;
 const LOW_CENTS = 9_500n;
 const CAP_CENTS = 3_000n;
 const PAYOUT_CENTS = PAID_CENTS - LOW_CENTS;
+const PAYOUT_TIMEOUT_MS = 240_000;
 
 const deployment = readDeployment();
 const contractId = (name: string): string => {
@@ -46,24 +53,13 @@ function done(step: string, result: string, hash?: string, name?: string) {
 }
 const unixNow = () => BigInt(Math.floor(Date.now() / 1000));
 
-/** Asserts that a simulated call was refused with one contract error code. */
-function assertRefused(
-  call: { simulation?: rpc.Api.SimulateTransactionResponse },
-  code: number,
-) {
-  assert(call.simulation && rpc.Api.isSimulationError(call.simulation));
-  assert.match(
-    call.simulation.error,
-    new RegExp(`Error\\(Contract, #${code}\\)`),
-  );
-}
-
 const store = keyFromEnv("STORE_SIGNING_SECRET");
-const watchers = [1, 2].map((n) => keyFromEnv(`WATCHER_${n}_SECRET`));
 const shopper = Keypair.random();
-// A new account with no role in any contract submits readings and claims.
-const anyone = Keypair.random();
-await Promise.all([shopper, anyone].map((k) => ensureFunded(k.publicKey())));
+// New accounts with no role in any contract.
+const keeperKeys = [Keypair.random(), Keypair.random()] as const;
+await Promise.all(
+  [shopper, ...keeperKeys].map((key) => ensureFunded(key.publicKey())),
+);
 
 // An ordinary account must accept the asset first. Passkey wallets need not.
 await sendOperations(
@@ -75,21 +71,41 @@ await sendOperations(
   [shopper],
 );
 
-const asAnyone = clientOptions(anyone);
-const attest = new Attest({ ...asAnyone, contractId: contractId("attest") });
-const claim = new Claim({ ...asAnyone, contractId: contractId("claim") });
-const pool = new Pool({ ...asAnyone, contractId: contractId("pool") });
-const policy = new Policy({
-  ...clientOptions(shopper),
-  contractId: contractId("policy"),
-});
+const asShopper = clientOptions(shopper);
+const attest = new Attest({ ...asShopper, contractId: contractId("attest") });
+const claim = new Claim({ ...asShopper, contractId: contractId("claim") });
+const pool = new Pool({ ...asShopper, contractId: contractId("pool") });
+const policy = new Policy({ ...asShopper, contractId: contractId("policy") });
 const token = await TokenClient.from<{
   balance(args: { id: string }): Promise<{ result: bigint }>;
-}>({ ...asAnyone, contractId: deployment.token.contract });
+}>({ ...asShopper, contractId: deployment.token.contract });
 const balance = async () =>
   (await token.balance({ id: shopper.publicKey() })).result;
 
-// 1. Protect the purchase.
+// 1. Start the stand-in store, three watchers and two keepers.
+let price = PAID_CENTS;
+const standIn = createServer((request, response) => {
+  const found = request.url === `/api/price/${LISTING}`;
+  response
+    .writeHead(found ? 200 : 404, { "Cache-Control": "no-store" })
+    .end(found ? priceBody(LISTING, Number(price)) : "");
+});
+await new Promise<void>((ready) => standIn.listen(0, "127.0.0.1", ready));
+standIn.unref();
+const storeUrl = `http://127.0.0.1:${(standIn.address() as AddressInfo).port}`;
+
+const services = new LocalServices();
+const watcherUrls = await services.startWatchers(
+  [1, 2, 3].map((n) => keyFromEnv(`WATCHER_${n}_SECRET`)),
+  contractId("attest"),
+  storeUrl,
+);
+const startKeeper = (name: string, key: Keypair) =>
+  services.startKeeper(name, key, contractId("claim"), storeUrl, watcherUrls);
+const keeperA = startKeeper("keeper A", keeperKeys[0]);
+startKeeper("keeper B", keeperKeys[1]);
+
+// 2. Protect the purchase.
 const issuedAt = unixNow();
 const receipt = {
   orderId: new Uint8Array(randomBytes(32)),
@@ -123,6 +139,7 @@ await assert.rejects(
 done("inflated receipt", "refused");
 
 const before = (await pool.exposure()).result.unwrap();
+const { sequence: startLedger } = await server.getLatestLedger();
 const creation = await create(PAID_CENTS);
 const policy_id = creation.result.unwrap();
 done(
@@ -131,78 +148,112 @@ done(
   await send(creation),
   "sample_create_policy",
 );
-const created = (await policy.get_policy({ id: policy_id })).result.unwrap();
-assert.equal(created.cap_cents, CAP_CENTS);
+const getPolicy = async () =>
+  (await policy.get_policy({ id: policy_id })).result.unwrap();
+assert.equal((await getPolicy()).cap_cents, CAP_CENTS);
 const reserved = (await pool.exposure()).result.unwrap().reserved;
 assert.equal(reserved - before.reserved, centsToStroops(CAP_CENTS));
 
-// 2. Prove the lower price twice, at least the minimum gap apart.
-async function prove(
-  which: "first" | "second",
-  observedAt: bigint,
-): Promise<bigint> {
-  const message = { listingId: LISTING, priceCents: LOW_CENTS, observedAt };
-  const domain = {
-    networkPassphrase: PASSPHRASE,
-    contractId: contractId("attest"),
-  };
-  const call = await attest.submit_watcher_reading({
-    listing_id: message.listingId,
-    price_cents: message.priceCents,
-    observed_at: message.observedAt,
-    signatures: watchers.map((watcher) => ({
-      public_key: watcher.rawPublicKey(),
-      signature: signReading(watcher, domain, message),
-    })),
-  });
-  const id = call.result.unwrap();
-  done(
-    `${which} $95.00 reading`,
-    `reading ${id}`,
-    await send(call),
-    `sample_${which}_reading`,
-  );
-  return id;
+// 3. Drop the price, then only watch.
+const readings = async () =>
+  (await attest.readings_for({ listing_id: LISTING })).result;
+const deadline = Date.now() + PAYOUT_TIMEOUT_MS;
+async function until(what: string, ready: () => Promise<boolean>) {
+  while (!(await ready())) {
+    assert(Date.now() < deadline, `timed out waiting for ${what}`);
+    await sleep(1_000);
+  }
 }
-async function waitUntil(time: bigint) {
-  while (unixNow() < time) await sleep(500);
-}
+assert.equal((await readings()).length, 0);
+price = LOW_CENTS;
+const droppedAt = Date.now();
+done("price drop", "$120.00 to $95.00 in the stand-in store");
 
-await waitUntil(created.created_at + 1n);
-const firstTime = unixNow();
-const first_reading = await prove("first", firstTime);
-assertRefused(
-  await claim.claim({
-    policy_id,
-    first_reading,
-    second_reading: first_reading,
-  }),
-  405,
+await until("the first reading", async () => (await readings()).length > 0);
+services.kill(keeperA);
+done("keeper A killed", "after the first reading");
+await sleep(5_000);
+startKeeper("keeper A again", keeperKeys[0]);
+done("keeper A restarted", "with no memory of what it did");
+
+await until(
+  "the payout",
+  async () => (await getPolicy()).status === PolicyStatus.Paid,
 );
-done("claim with one reading used twice", "refused, gap too short");
-
-const gap = BigInt(deployment.config.min_gap_secs);
-console.log(`waiting for the ${gap}-second demo gap (product rule: 24 hours)`);
-await waitUntil(firstTime + gap);
-const second_reading = await prove("second", unixNow());
-
-// 3. Claim.
-assert.equal(await balance(), 0n);
-const args = { policy_id, first_reading, second_reading };
-const payment = await claim.claim(args);
-assert.equal(payment.result.unwrap(), centsToStroops(PAYOUT_CENTS));
-done("claim", "paid 25 tUSDC", await send(payment), "sample_claim_payout");
+const seconds = Math.round((Date.now() - droppedAt) / 1_000);
 assert.equal(await balance(), centsToStroops(PAYOUT_CENTS));
+done("payout", `25 tUSDC, ${seconds} seconds after the price drop`);
 
+// 4. Let both keepers run two more rounds, then check nothing paid twice.
+await sleep(35_000);
+services.stop();
+assert.equal(await balance(), centsToStroops(PAYOUT_CENTS));
 const after = (await pool.exposure()).result.unwrap();
 assert.equal(after.reserved, before.reserved);
 assert.equal(before.balance - after.balance, centsToStroops(PAYOUT_CENTS));
-const closed = (await policy.get_policy({ id: policy_id })).result.unwrap();
-assert.equal(closed.status, PolicyStatus.Paid);
+done("two more rounds", "no second payout");
 
-assertRefused(await claim.claim(args), 401);
+// Find the transactions in the contracts' own events.
+const eventsOf = async (contract: string, topics: string[]) =>
+  (
+    await server.getEvents({
+      startLedger,
+      filters: [
+        { type: "contract", contractIds: [contract], topics: [topics] },
+      ],
+    })
+  ).events;
+const taken = await eventsOf(
+  contractId("attest"),
+  attest.readingAcceptedEventFilter({ listing_id: LISTING }),
+);
+const paid = await eventsOf(
+  contractId("claim"),
+  claim.claimPaidEventFilter({ policy_id }),
+);
+assert.equal(paid.length, 1, "exactly one payout event");
+const event = claim.parseEvent(
+  paid[0]?.topic as never,
+  paid[0]?.value as never,
+) as { data: { first_reading: bigint; second_reading: bigint } } | undefined;
+const all = await readings();
+const used = [event?.data.first_reading, event?.data.second_reading].map((id) =>
+  all.find((reading) => reading.id === id),
+);
+assert(used[0] && used[1]);
+const gap = used[1].observed_at - used[0].observed_at;
+assert(gap >= BigInt(deployment.config.min_gap_secs));
+const txOf = (id: bigint) =>
+  taken.find((item) => {
+    const parsed = attest.parseEvent(item.topic as never, item.value as never);
+    return JSON.stringify(parsed, (_, v) =>
+      typeof v === "bigint" ? String(v) : v,
+    ).includes(`"reading_id":"${id}"`);
+  })?.txHash;
+for (const [index, which] of (["first", "second"] as const).entries()) {
+  const reading = used[index];
+  const hash = reading && txOf(reading.id);
+  assert(reading && hash);
+  assert.equal(reading.price_cents, LOW_CENTS);
+  done(
+    `${which} $95.00 reading`,
+    `reading ${reading.id}`,
+    hash,
+    `sample_${which}_reading`,
+  );
+}
+done("claim", `gap ${gap} seconds`, paid[0]?.txHash, "sample_claim_payout");
+done("readings taken", String(taken.length));
+
+const again = await claim.claim({
+  policy_id,
+  first_reading: used[0].id,
+  second_reading: used[1].id,
+});
+assert(again.simulation && rpc.Api.isSimulationError(again.simulation));
+assert.match(again.simulation.error, /Error\(Contract, #401\)/);
 done("second claim", "refused, policy already paid");
 
 writeDeployment(deployment);
 console.table(steps);
-console.log("PASS: the shopper received exactly 25 tUSDC");
+console.log("PASS: the keepers paid the shopper exactly 25 tUSDC, once");

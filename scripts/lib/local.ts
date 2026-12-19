@@ -1,4 +1,4 @@
-// Starts the demo store and three watchers on this computer.
+// Starts DropBack's programs on this computer, each as its own process.
 import { type ChildProcess, spawn } from "node:child_process";
 import { setTimeout as sleep } from "node:timers/promises";
 import { fileURLToPath } from "node:url";
@@ -18,75 +18,108 @@ export interface SignedPrice {
   signature: string;
 }
 
-export interface LocalServices {
-  watcherUrls: string[];
-  stop(): void;
-}
+/**
+ * Each program gets only the settings it needs. The store never sees a watcher
+ * key, and no watcher sees another watcher's key.
+ */
+export class LocalServices {
+  readonly #children = new Set<ChildProcess>();
 
-export async function startLocalServices(
-  watchers: Keypair[],
-  attestContractId: string,
-): Promise<LocalServices> {
-  const children: ChildProcess[] = [];
-  // Each program gets only the settings it needs. The store never sees a
-  // watcher key, and no watcher sees another watcher's key.
-  const start = (
-    cwd: string,
-    args: string[],
-    env: Record<string, string> = {},
-  ) => {
+  constructor() {
+    process.once("exit", () => this.stop());
+  }
+
+  async startStore(): Promise<string> {
+    const url = `http://127.0.0.1:${STORE_PORT}`;
+    const child = this.#start("apps/web", [
+      "node_modules/next/dist/bin/next",
+      "dev",
+      "-H",
+      "127.0.0.1",
+      "-p",
+      String(STORE_PORT),
+    ]);
+    await untilReady(child, `${url}/api/price/kb-7f3a`);
+    return url;
+  }
+
+  startWatchers(
+    keys: Keypair[],
+    attestContractId: string,
+    storeUrl: string,
+  ): Promise<string[]> {
+    return Promise.all(
+      keys.map(async (key, index) => {
+        const port = FIRST_WATCHER_PORT + index;
+        const url = `http://127.0.0.1:${port}`;
+        const child = this.#start("services/watcher", ["src/main.ts"], {
+          WATCHER_SECRET: key.secret(),
+          ATTEST_CONTRACT_ID: attestContractId,
+          STORE_URL: storeUrl,
+          PORT: String(port),
+        });
+        const health = JSON.parse(await untilReady(child, `${url}/health`));
+        if (health.public_key !== key.publicKey()) {
+          throw new Error(`${url} is another watcher; is one still running?`);
+        }
+        return url;
+      }),
+    );
+  }
+
+  /** Starts a keeper whose output appears here, marked with `name`. */
+  startKeeper(
+    name: string,
+    key: Keypair,
+    claimContractId: string,
+    storeUrl: string,
+    watcherUrls: string[],
+  ): ChildProcess {
+    const child = this.#start("services/keeper", ["src/main.ts"], {
+      KEEPER_SECRET: key.secret(),
+      CLAIM_CONTRACT_ID: claimContractId,
+      STORE_URL: storeUrl,
+      WATCHER_URLS: watcherUrls.join(","),
+    });
+    child.stdout?.on("data", (text) => {
+      for (const line of String(text).trim().split("\n")) {
+        console.log(`  [${name}] ${line}`);
+      }
+    });
+    return child;
+  }
+
+  /** Ends one program at once, as a crash would. */
+  kill(child: ChildProcess) {
+    this.#end(child, "SIGKILL");
+  }
+
+  stop() {
+    for (const child of this.#children) this.#end(child, "SIGTERM");
+  }
+
+  #start(cwd: string, args: string[], env: Record<string, string> = {}) {
     const { PATH, HOME } = process.env;
     const child = spawn(process.execPath, args, {
       cwd: path(cwd),
       env: { PATH, HOME, ...env } as unknown as NodeJS.ProcessEnv,
-      stdio: ["ignore", "ignore", "inherit"],
-      detached: true, // its own process group, so stop() ends its children too
+      stdio: ["ignore", "pipe", "inherit"],
+      detached: true, // its own process group, so its children end with it
     });
-    children.push(child);
+    child.stdout?.resume();
+    this.#children.add(child);
     return child;
-  };
-  const stop = () => {
-    for (const { pid, exitCode } of children.splice(0)) {
-      if (!pid || exitCode !== null) continue;
-      try {
-        process.kill(-pid, "SIGTERM");
-      } catch {
-        // It ended by itself in the meantime.
-      }
+  }
+
+  #end(child: ChildProcess, signal: NodeJS.Signals) {
+    this.#children.delete(child);
+    if (!child.pid || child.exitCode !== null) return;
+    try {
+      process.kill(-child.pid, signal);
+    } catch {
+      // It ended by itself in the meantime.
     }
-  };
-  process.once("exit", stop);
-
-  const storeUrl = `http://127.0.0.1:${STORE_PORT}`;
-  const store = start("apps/web", [
-    "node_modules/next/dist/bin/next",
-    "dev",
-    "-H",
-    "127.0.0.1",
-    "-p",
-    String(STORE_PORT),
-  ]);
-  const running = watchers.map((key, index) => {
-    const port = FIRST_WATCHER_PORT + index;
-    const child = start("services/watcher", ["src/main.ts"], {
-      WATCHER_SECRET: key.secret(),
-      ATTEST_CONTRACT_ID: attestContractId,
-      STORE_URL: storeUrl,
-      PORT: String(port),
-    });
-    return { key, child, url: `http://127.0.0.1:${port}` };
-  });
-
-  await Promise.all([
-    untilReady(store, `${storeUrl}/api/price/kb-7f3a`),
-    ...running.map(async ({ key, child, url }) => {
-      const health = JSON.parse(await untilReady(child, `${url}/health`));
-      if (health.public_key !== key.publicKey()) {
-        throw new Error(`${url} is a different watcher; is one still running?`);
-      }
-    }),
-  ]);
-  return { watcherUrls: running.map(({ url }) => url), stop };
+  }
 }
 
 async function untilReady(child: ChildProcess, url: string): Promise<string> {

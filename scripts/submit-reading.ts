@@ -7,7 +7,7 @@ import assert from "node:assert/strict";
 import { Client as Attest } from "@dropback/bindings/attest";
 import { Operation, rpc, TransactionBuilder } from "@stellar/stellar-sdk";
 import { readDeployment, writeDeployment } from "./lib/deployment.ts";
-import { observe, type SignedPrice, startLocalServices } from "./lib/local.ts";
+import { LocalServices, observe, type SignedPrice } from "./lib/local.ts";
 import {
   clientOptions,
   explorer,
@@ -26,13 +26,15 @@ assert(contractId, "run pnpm deploy:testnet first");
 const payer = keyFromEnv("ADMIN_SECRET");
 const attest = new Attest({ ...clientOptions(payer), contractId });
 
-const services = await startLocalServices(
+const services = new LocalServices();
+const watcherUrls = await services.startWatchers(
   [1, 2, 3].map((n) => keyFromEnv(`WATCHER_${n}_SECRET`)),
   contractId,
+  await services.startStore(),
 );
 const observedAt = Math.floor(Date.now() / 1000);
 const [first, second, third] = (await Promise.all(
-  services.watcherUrls.map((url) => observe(url, LISTING, observedAt)),
+  watcherUrls.map((url) => observe(url, LISTING, observedAt)),
 )) as [SignedPrice, SignedPrice, SignedPrice];
 services.stop();
 assert.equal(second.price_cents, first.price_cents);
