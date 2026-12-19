@@ -19,6 +19,7 @@
     "deploy:testnet": "pnpm --filter @dropback/scripts deploy:testnet",
     "reading:testnet": "pnpm --filter @dropback/scripts reading:testnet",
     "demo": "pnpm --filter @dropback/scripts demo",
+    "wallet:testnet": "pnpm --filter @dropback/scripts wallet:testnet",
     "e2e:testnet": "pnpm --filter @dropback/scripts e2e:testnet"
   },
   "devDependencies": {

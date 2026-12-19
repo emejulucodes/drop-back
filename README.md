@@ -2,7 +2,7 @@
 
 DropBack pays shoppers the difference in USDC when a price falls after they buy. The price drop must be proven to a smart contract on Stellar testnet.
 
-**Status: in development. All four contracts are on testnet and the keeper has paid out there by itself after a price drop. The store and dashboard are live at [drop-back.app](https://drop-back.app), but purchases cannot be protected from the order page yet: the passkey wallet is being tested on a [separate page](https://drop-back.app/passkey-test).** See [BUILD_LOG.md](BUILD_LOG.md) for evidence.
+**Status: in development. All four contracts are on testnet and the keeper has paid out there by itself after a price drop. The store and dashboard are live at [drop-back.app](https://drop-back.app), and purchases can be protected there with a passkey wallet. Payouts do not happen by themselves on the live site yet, because its keeper is not running.** See [BUILD_LOG.md](BUILD_LOG.md) for evidence.
 
 ## See it work
 

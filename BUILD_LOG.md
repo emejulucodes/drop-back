@@ -380,7 +380,7 @@ Gate 1 (zkTLS) and gate 2 (passkeys) on the real domain.
 - `providerHash` did not change between proofs of one listing. It is a hash of the parameters, which contain the listing ID, so it will differ for each listing. How the contract gets it is still open.
 - zkFetch is AGPL-3.0 and downloads a native library. It stays outside the workspace, so `pnpm demo` does not install it.
 
-## Gate 2 (passkeys), started Saturday 19 December 2026: NOT DECIDED YET
+## Gate 2 (passkeys), Saturday 19 December 2026: PASS on desktop, phone not yet confirmed
 
 `https://drop-back.app/passkey-test` creates a passkey wallet with smart-account-kit 0.11.1, places a simulated order and protects it with one `create_policy` call.
 
@@ -397,7 +397,16 @@ Both were sent and paid for by our relayer, so the wallet held no XLM. There was
 
 ### Still needed for a PASS
 
-A real passkey in desktop Chrome and on one real phone.
+A run on one real phone.
+
+Two runs by a person passed on the live site, both with real passkeys in desktop Chrome on a Mac:
+
+| Run | Wallet created | Purchase protected |
+|---|---|---|
+| 15:49 UTC | `f39df2a6407a03601e18272d106057ebb1ec08f0c57beb507d76d66ea34fe06b` | `ff19342b2220fcc626ad976170d3e57ad0cbe5293fe136f482ae544f849d0f08` |
+| 15:53 UTC | `5adebaebacf97e0f3bf774f20744ac0c8891687cb386f5db639ab8d3532bd6c8` | `9f8a7fef0bb1c1f434e2b7e1679dbc88f84960b990e608f376390ce99840d841` |
+
+The site's log shows no phone opening the test page, so the phone half is open.
 
 ### Relayer
 
@@ -408,4 +417,28 @@ A real passkey in desktop Chrome and on one real phone.
 
 ### Next
 
-Test on real devices. Then connect the wallet to the order page and remove the test page.
+Test on a real phone, on the order page.
+
+## Wallet on the order page, done Saturday 19 December 2026
+
+### Done
+
+- "Protect this purchase" works. It creates a passkey wallet, or opens the one this browser already has, gets the store's receipt and calls `create_policy`. The store pays the network fees.
+- The gate 2 test page is gone; the order page replaced it.
+- `pnpm wallet:testnet` presses the button in desktop Chrome with a **simulated** authenticator and checks everything on testnet.
+
+### Evidence
+
+On a local store, with the contracts on testnet:
+
+- With the relayer unreachable, the shopper sees an error. Trying again finishes the same wallet and needs no second passkey: `00c8aabef87e2354a886d0d367e64b763582346e1ca0cc8b8f492acc1a5f5ae4`.
+- Cancelling the passkey request protects nothing. Trying again works: `f0c7263784d98a58759a0ac72abc35804bdf17a4f802dba4d268249af0cf8c5f`.
+- A fourth purchase is refused.
+- After a price drop, three watchers and the keeper paid all three purchases, 1.20 tUSDC each, into the passkey wallet `CCXTF2O4HZQSCDZQXMNQNX2ZEGCSUWAR7GYW7XNMQ2Z3SEUUJKJHMWZB`. Claims: `0d45da5f753ae38709f129613b7b77823d6f0e97589395991f7edde761f463d5`, `a3008fd2b2f6b235e0cd4c5483617ea700b990d7ca9d4b706fafa83d885e33cf`, `f828643a510f75604b9b298410ec04a5da5aa51a3e82fcd2e3c2931800111ca2`.
+
+### Open
+
+- The live site does not pay out by itself: its keeper is off until a second watcher runs.
+- A wallet belongs to the browser that made it. Opening it in another browser is not supported.
+- The page cannot send the USDC in the wallet anywhere yet.
+- The fee payer has no daily limit of its own.

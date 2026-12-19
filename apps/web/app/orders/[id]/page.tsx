@@ -3,7 +3,12 @@ import { notFound } from "next/navigation";
 import { PRODUCTS } from "../../../lib/catalogue.ts";
 import { formatUsd } from "../../../lib/format.ts";
 import { visit } from "../../../lib/page.ts";
-import { getChain } from "../../../lib/server.ts";
+import {
+  getChain,
+  getFeePayer,
+  policyContractId,
+} from "../../../lib/server.ts";
+import { Protect } from "./protect.tsx";
 
 export default async function OrderPage({
   params,
@@ -51,13 +56,17 @@ export default async function OrderPage({
               If the price falls within 30 days, you get the difference back in
               USDC, up to 25% of what you paid.
             </p>
-            {/* Day 5 connects this to the wallet and the contracts. */}
-            <button className="button" type="button" disabled>
-              Protect this purchase
-            </button>
-            <p className="muted" style={{ marginTop: 8 }}>
-              Not available yet: wallets are not connected to this store.
-            </p>
+            {getFeePayer() ? (
+              <Protect
+                orderId={order.id}
+                policyContractId={policyContractId()}
+              />
+            ) : (
+              <p className="muted">
+                Not available here: this store has no account to pay the network
+                fees (RELAYER_SECRET).
+              </p>
+            )}
           </>
         )}
       </div>
