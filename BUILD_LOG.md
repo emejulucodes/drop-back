@@ -236,3 +236,36 @@ The store in that run was a stand-in with a price the script could change. The p
 ### Next
 
 The store: private products per session, checkout, receipts and "drop price". Gates 1 and 2 are still waiting for `drop-back.app` to be online.
+
+## Day 2 store, done Saturday 19 December 2026
+
+### Done
+
+- The demo store: products, simulated checkout, orders, store admin with "Drop price", and signed receipts.
+- Storage behind one interface, in memory or in Postgres. The plan asks for both. New packages: `pg` to reach Postgres, and `@electric-sql/pglite` (tests only), which is Postgres compiled to run inside Node.js.
+- `pnpm e2e:testnet` buys from the real store. The stand-in store is gone.
+
+### Evidence
+
+- Payout through the real store: `464d6c5b73fcfe5aba23185d56032469b4e421d69d167e44311ad94346f3a279`. 25 tUSDC, 77 seconds after the price drop, with one keeper killed and restarted.
+- 25 store tests pass. 24 deliberate faults were introduced one at a time; the tests caught 23 at first, and all 24 after the order of the order list was checked.
+- Clicked through in a browser: buy, drop the price, see the order change. No console errors.
+- Production build checked by hand: the $120.00 item is hidden and cannot be bought, the session cookie is `HttpOnly`, `Secure` and `SameSite=Lax`, and the store refuses to run without a database.
+
+### Not verified yet
+
+- The storage tests have run against PGlite only. CI now starts a Postgres 18 server and repeats them there, including simultaneous requests for the protection limit. Check the first CI run.
+
+### Problems
+
+- Port 3000 was in use by another project on this computer. The preview used 3200.
+- `next dev` cannot be started with `node --env-file`, so `apps/web/dev.ts` reads `.env` and passes on only the store's own settings.
+
+### Open
+
+- The limit of 3 protections is per session, and a new session needs only a cleared cookie. A patient visitor can drain the public pool about 2 USDC at a time. Proposal, still undecided: a daily ceiling on the total that receipts can reserve.
+- Nothing limits how many sessions one visitor can create. Add a request limit at the proxy when hosting.
+
+### Next
+
+`pnpm demo`, or hosting and the two gates once the VPS is ready.
