@@ -607,3 +607,12 @@ Updated to commit `061cb92`, after a database backup (`/opt/dropback/backups/202
 - The main pages answer 200, and all five services run without a restart.
 - After six receipt requests from one address, a seventh from a new session with a faked `X-Forwarded-For` was refused with `visitor_limit`. The six were refused with `daily_limit`, because the day's payouts were already used up, so nothing was promised.
 - Not checked on the live site: a full protection and payout with this version, because of the same daily limit. The keeper's expiry cannot be seen there before the first protections end, in January 2027.
+
+### Daily limit raised, same day
+
+The live store now promises at most 100 tUSDC a day instead of 20 (`DAILY_LIMIT_CENTS=10000`). Approved by the project owner. The pool had about 713 tUSDC free.
+
+Checked with one purchase on `https://drop-back.app`, with a **simulated** authenticator. This is also the first full live run of commit `061cb92`:
+
+- Protected in 12.2 seconds with a new wallet (`bc633cbca853710c4c4fecdfc42335308f78e3abea77dc6482442fb525d213b9`). Before the faster version it took 25 to 45 seconds.
+- "Paid" shown 85 seconds after the drop, by the server's own keeper (claim `06325789f1f44da9e7dae310a4fb111f9034941791cbcc917f6b8086f5bf761d`).

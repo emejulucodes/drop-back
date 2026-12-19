@@ -47,6 +47,7 @@ The keeper asks the contract which kind of reading it accepts, so it needs no ot
 
 ## Limits
 
+- `DAILY_LIMIT_CENTS=10000` in `store.env`: all receipts of one day (UTC) together promise at most 100 tUSDC. Check the pool's free balance before raising it.
 - nginx limits each address to 20 requests a second, 30 purchases or price drops a minute, 2 receipts a minute after the first 10, and 4 sponsored transactions a minute after the first 10.
 - The store gives each address 6 receipts and 24 sponsored transactions a day (UTC). The counts are in memory, so restarting the store clears them.
 - The database is backed up by hand before each update, to `/opt/dropback/backups` on the same server. Losing the server loses the visitors' orders and listings; protections and money are on the network.
