@@ -25,6 +25,7 @@ import {
   sendOperations,
   server,
 } from "./lib/network.ts";
+import { StoreVisitor } from "./lib/visitor.ts";
 
 const PRODUCT = "keyboard"; // $120.00, drops to $95.00
 const PAID_CENTS = 12_000n;
@@ -32,19 +33,6 @@ const LOW_CENTS = 9_500n;
 const CAP_CENTS = 3_000n;
 const PAYOUT_CENTS = PAID_CENTS - LOW_CENTS;
 const PAYOUT_TIMEOUT_MS = 240_000;
-
-/** The store's answer; see apps/web/lib/store.ts. */
-interface SignedReceipt {
-  receipt: {
-    order_id: string;
-    owner: string;
-    listing_id: string;
-    price_paid_cents: number;
-    issued_at: number;
-    expires_at: number;
-  };
-  store_signature: string;
-}
 
 const deployment = readDeployment();
 const contractId = (name: string): string => {
@@ -104,44 +92,17 @@ const keeperA = startKeeper("keeper A", keeperKeys[0]);
 startKeeper("keeper B", keeperKeys[1]);
 
 // 2. Buy as a browser would, then protect the purchase.
-let cookie = "";
-async function post(path: string, body: URLSearchParams | string) {
-  const response = await fetch(storeUrl + path, {
-    method: "POST",
-    headers: { cookie },
-    body,
-    redirect: "manual",
-  });
-  cookie ||= response.headers.get("set-cookie")?.split(";")[0] ?? "";
-  return response;
-}
-const bought = await post(
-  "/api/orders",
-  new URLSearchParams({ product: PRODUCT }),
-);
-assert.equal(bought.status, 303);
-const orderPage = bought.headers.get("location") ?? "";
+const visitor = new StoreVisitor(storeUrl);
+const order = await visitor.buy(PRODUCT);
 done("buy", `${PRODUCT} for $120.00, simulated checkout`);
 
-const signed = await post(
-  `/api${orderPage}/receipt`,
-  JSON.stringify({ owner: shopper.publicKey() }),
-);
-assert.equal(signed.status, 200);
-const { receipt, store_signature } = (await signed.json()) as SignedReceipt;
-assert.equal(BigInt(receipt.price_paid_cents), PAID_CENTS);
-const LISTING = receipt.listing_id;
+const signed = await visitor.receipt(order, shopper.publicKey());
+const { listing_id: LISTING, price_paid_cents: paidCents } = signed.receipt;
+assert.equal(paidCents, PAID_CENTS);
 const create = (price_paid_cents: bigint) =>
   policy.create_policy({
-    receipt: {
-      order_id: Buffer.from(receipt.order_id, "hex"),
-      owner: receipt.owner,
-      listing_id: receipt.listing_id,
-      price_paid_cents,
-      issued_at: BigInt(receipt.issued_at),
-      expires_at: BigInt(receipt.expires_at),
-    },
-    store_signature: Buffer.from(store_signature, "hex"),
+    ...signed,
+    receipt: { ...signed.receipt, price_paid_cents },
   });
 await assert.rejects(
   async () => (await create(100_000n)).result,
@@ -176,8 +137,7 @@ async function until(what: string, ready: () => Promise<boolean>) {
   }
 }
 assert.equal((await readings()).length, 0);
-const dropped = await post(`/api/products/${PRODUCT}/drop`, "");
-assert.equal(dropped.status, 303);
+await visitor.dropPrice(PRODUCT);
 const droppedAt = Date.now();
 done("price drop", "$120.00 to $95.00");
 

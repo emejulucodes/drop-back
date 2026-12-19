@@ -5,16 +5,15 @@
 // people run them on separate hosts.
 import assert from "node:assert/strict";
 import { Client as Attest } from "@dropback/bindings/attest";
-import { Operation, rpc, TransactionBuilder } from "@stellar/stellar-sdk";
+import { rpc } from "@stellar/stellar-sdk";
 import { readDeployment, writeDeployment } from "./lib/deployment.ts";
 import { LocalServices, observe, type SignedPrice } from "./lib/local.ts";
 import {
   clientOptions,
   explorer,
   keyFromEnv,
-  PASSPHRASE,
   send,
-  server,
+  sendExpectingFailure,
 } from "./lib/network.ts";
 
 const LISTING = "kb-7f3a";
@@ -57,45 +56,6 @@ const submission = (price_cents: bigint, signed: SignedPrice[]) => ({
   })),
 });
 
-/**
- * Puts a forged reading on the ledger as a failed transaction. Wallets refuse
- * to send a call whose simulation fails, so this borrows the resource limits
- * of the genuine call and skips simulation.
- */
-async function sendForged(): Promise<string> {
-  const genuine = await attest.submit_watcher_reading(
-    submission(genuineCents, [first, second]),
-  );
-  const simulation = genuine.simulation;
-  assert(simulation && rpc.Api.isSimulationSuccess(simulation));
-  const transaction = new TransactionBuilder(
-    await server.getAccount(payer.publicKey()),
-    {
-      fee: String(BigInt(simulation.minResourceFee) + 10_000n),
-      networkPassphrase: PASSPHRASE,
-    },
-  )
-    .addOperation(
-      Operation.invokeContractFunction({
-        contract: contractId as string,
-        function: "submit_watcher_reading",
-        args: attest.spec.funcArgsToScVals(
-          "submit_watcher_reading",
-          submission(FORGED_CENTS, [first, second]),
-        ),
-      }),
-    )
-    .setSorobanData(simulation.transactionData.build())
-    .setTimeout(60)
-    .build();
-  transaction.sign(payer);
-  const { hash, status } = await server.sendTransaction(transaction);
-  assert.equal(status, "PENDING");
-  const result = await server.pollTransaction(hash, { attempts: 30 });
-  assert.equal(result.status, rpc.Api.GetTransactionStatus.FAILED);
-  return hash;
-}
-
 const before = (await attest.readings_for({ listing_id: LISTING })).result
   .length;
 
@@ -109,7 +69,16 @@ await assert.rejects(
     ).result,
   /Error\(Crypto, InvalidInput\)/,
 );
-const forgedHash = await sendForged();
+const forgedHash = await sendExpectingFailure(
+  payer,
+  await attest.submit_watcher_reading(
+    submission(genuineCents, [first, second]),
+  ),
+  attest.spec.funcArgsToScVals(
+    "submit_watcher_reading",
+    submission(FORGED_CENTS, [first, second]),
+  ),
+);
 console.log(
   `forged ${dollars(FORGED_CENTS)} reading: FAILED ${explorer("tx", forgedHash)}`,
 );

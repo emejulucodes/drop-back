@@ -1,11 +1,10 @@
 // Starts DropBack's programs on this computer, each as its own process.
 import { type ChildProcess, spawn } from "node:child_process";
+import { createServer } from "node:net";
 import { setTimeout as sleep } from "node:timers/promises";
 import { fileURLToPath } from "node:url";
 import type { Keypair } from "@stellar/stellar-sdk";
 
-const STORE_PORT = 3_100;
-const FIRST_WATCHER_PORT = 4_101;
 const START_TIMEOUT_MS = 60_000;
 const path = (relative: string) =>
   fileURLToPath(new URL(`../../${relative}`, import.meta.url));
@@ -27,11 +26,16 @@ export class LocalServices {
 
   constructor() {
     process.once("exit", () => this.stop());
+    // Ctrl+C alone would end this program and leave the others running.
+    for (const signal of ["SIGINT", "SIGTERM"] as const) {
+      process.once(signal, () => process.exit(1));
+    }
   }
 
   /** `signer` is the key whose receipts the `policy` contract accepts. */
   async startStore(signer: Keypair, policyContractId: string): Promise<string> {
-    const url = `http://127.0.0.1:${STORE_PORT}`;
+    const port = await freePort();
+    const url = `http://127.0.0.1:${port}`;
     const child = this.#start(
       "apps/web",
       [
@@ -40,11 +44,13 @@ export class LocalServices {
         "-H",
         "127.0.0.1",
         "-p",
-        String(STORE_PORT),
+        String(port),
       ],
       {
         STORE_SIGNING_SECRET: signer.secret(),
         POLICY_CONTRACT_ID: policyContractId,
+        DAILY_LIMIT_CENTS: "100000",
+        NEXT_TELEMETRY_DISABLED: "1",
       },
     );
     await untilReady(child, `${url}/api/price/kb-7f3a`);
@@ -57,8 +63,8 @@ export class LocalServices {
     storeUrl: string,
   ): Promise<string[]> {
     return Promise.all(
-      keys.map(async (key, index) => {
-        const port = FIRST_WATCHER_PORT + index;
+      keys.map(async (key) => {
+        const port = await freePort();
         const url = `http://127.0.0.1:${port}`;
         const child = this.#start("services/watcher", ["src/main.ts"], {
           WATCHER_SECRET: key.secret(),
@@ -128,6 +134,19 @@ export class LocalServices {
       // It ended by itself in the meantime.
     }
   }
+}
+
+/** A port that no program uses, so nothing has to be closed first. */
+function freePort(): Promise<number> {
+  return new Promise((resolve, reject) => {
+    const probe = createServer().once("error", reject);
+    probe.listen(0, "127.0.0.1", () => {
+      const address = probe.address();
+      probe.close(() =>
+        resolve(typeof address === "object" ? (address?.port ?? 0) : 0),
+      );
+    });
+  });
 }
 
 async function untilReady(child: ChildProcess, url: string): Promise<string> {

@@ -1,11 +1,17 @@
+import assert from "node:assert/strict";
+import { setTimeout as sleep } from "node:timers/promises";
 import {
   Keypair,
   Networks,
+  Operation,
   rpc,
   TransactionBuilder,
   type xdr,
 } from "@stellar/stellar-sdk";
-import { basicNodeSigner } from "@stellar/stellar-sdk/contract";
+import {
+  type AssembledTransaction,
+  basicNodeSigner,
+} from "@stellar/stellar-sdk/contract";
 
 export const RPC_URL =
   process.env.STELLAR_RPC_URL ?? "https://soroban-testnet.stellar.org";
@@ -33,10 +39,21 @@ export function clientOptions(key: Keypair) {
 
 /** Funds an account from Friendbot unless it already exists. */
 export async function ensureFunded(address: string): Promise<void> {
-  try {
-    await server.getAccount(address);
-  } catch {
-    await server.fundAddress(address);
+  for (let attempt = 1; ; attempt += 1) {
+    try {
+      await server.getAccount(address);
+      return;
+    } catch {
+      // It does not exist yet.
+    }
+    try {
+      await server.fundAddress(address);
+      return;
+    } catch (error) {
+      // Friendbot is sometimes busy. It funds an address only once.
+      if (attempt === 3) throw error;
+      await sleep(2_000);
+    }
   }
 }
 
@@ -94,5 +111,43 @@ export async function send(call: Sendable): Promise<string> {
   const hash = (await call.signAndSend()).sendTransactionResponse?.hash;
   if (!hash) throw new Error("the network returned no transaction hash");
   await confirm(hash);
+  return hash;
+}
+
+/**
+ * Puts a call that the contract must refuse on the ledger as a failed
+ * transaction, so that anyone can look it up. Clients do not send a call whose
+ * simulation fails, so this takes `genuine`, a call that was simulated with
+ * success, and replaces its arguments. Returns the failed transaction's hash.
+ */
+export async function sendExpectingFailure(
+  payer: Keypair,
+  genuine: AssembledTransaction<unknown>,
+  args: xdr.ScVal[],
+): Promise<string> {
+  const { simulation, options } = genuine;
+  assert(simulation && rpc.Api.isSimulationSuccess(simulation));
+  const transaction = new TransactionBuilder(
+    await server.getAccount(payer.publicKey()),
+    {
+      fee: String(BigInt(simulation.minResourceFee) + 10_000n),
+      networkPassphrase: PASSPHRASE,
+    },
+  )
+    .addOperation(
+      Operation.invokeContractFunction({
+        contract: options.contractId,
+        function: options.method,
+        args,
+      }),
+    )
+    .setSorobanData(simulation.transactionData.build())
+    .setTimeout(60)
+    .build();
+  transaction.sign(payer);
+  const { hash, status } = await server.sendTransaction(transaction);
+  assert.equal(status, "PENDING");
+  const result = await server.pollTransaction(hash, { attempts: 30 });
+  assert.equal(result.status, rpc.Api.GetTransactionStatus.FAILED);
   return hash;
 }

@@ -9,6 +9,7 @@
     "bindings": "node bindings.ts",
     "deploy:testnet": "node --env-file=../.env deploy.ts",
     "reading:testnet": "node --env-file=../.env submit-reading.ts",
+    "demo": "node demo.ts",
     "e2e:testnet": "node --env-file=../.env e2e.ts"
   },
   "dependencies": {

@@ -1,0 +1,186 @@
+// Deploys the four contracts to testnet, wires them and funds the pool.
+//
+// SIMULATED: the token is tUSDC, our own test asset, not Circle's USDC.
+import { createHash } from "node:crypto";
+import { readFileSync } from "node:fs";
+import { Client as Attest, Method } from "@dropback/bindings/attest";
+import { Client as Claim } from "@dropback/bindings/claim";
+import { Client as Policy } from "@dropback/bindings/policy";
+import { Client as Pool } from "@dropback/bindings/pool";
+import { Asset, type Keypair, Operation } from "@stellar/stellar-sdk";
+import { DEMO_CONFIG, type Deployment } from "./deployment.ts";
+import {
+  clientOptions,
+  ensureFunded,
+  explorer,
+  isUploaded,
+  PASSPHRASE,
+  send,
+  sendOperations,
+} from "./network.ts";
+
+const POOL_FUNDING_TUSDC = "1000";
+const STROOPS_PER_TOKEN = 10_000_000n;
+
+export interface DeploymentKeys {
+  admin: Keypair;
+  issuer: Keypair;
+  store: Keypair;
+  watchers: Keypair[];
+}
+
+export async function deploy(
+  { admin, issuer, store, watchers }: DeploymentKeys,
+  note: string,
+): Promise<Deployment> {
+  const transactions: Record<string, string> = {};
+  function record(step: string, hash: string) {
+    transactions[step] = hash;
+    console.log(`${step}: ${explorer("tx", hash)}`);
+  }
+
+  async function upload(name: string, payer: Keypair): Promise<string> {
+    const wasm = readFileSync(
+      new URL(`../../deploy/wasm/dropback_${name}.wasm`, import.meta.url),
+    );
+    const wasmHash = createHash("sha256").update(wasm).digest("hex");
+    if (await isUploaded(wasmHash)) {
+      console.log(`upload_${name}: already on the network`);
+      return wasmHash;
+    }
+    const { hash } = await sendOperations(
+      [Operation.uploadContractWasm({ wasm })],
+      [payer],
+      { soroban: true },
+    );
+    record(`upload_${name}`, hash);
+    return wasmHash;
+  }
+
+  const options = clientOptions(admin);
+
+  await Promise.all(
+    [admin, issuer].map((key) => ensureFunded(key.publicKey())),
+  );
+
+  const asset = new Asset("tUSDC", issuer.publicKey());
+  const token = asset.contractId(PASSPHRASE);
+  const { hash: mintHash } = await sendOperations(
+    [
+      Operation.changeTrust({ asset, source: admin.publicKey() }),
+      Operation.payment({
+        asset,
+        amount: POOL_FUNDING_TUSDC,
+        destination: admin.publicKey(),
+        source: issuer.publicKey(),
+      }),
+    ],
+    [admin, issuer],
+  );
+  record("mint_tusdc", mintHash);
+  try {
+    const { hash } = await sendOperations(
+      [Operation.createStellarAssetContract({ asset })],
+      [admin],
+      { soroban: true },
+    );
+    record("deploy_token_contract", hash);
+  } catch (error) {
+    // The asset has exactly one contract, so a second deployment reuses it.
+    if (!String(error).includes("ExistingValue")) throw error;
+    console.log(`token contract already deployed: ${token}`);
+  }
+
+  const attestWasm = await upload("attest", admin);
+  const poolWasm = await upload("pool", admin);
+  const policyWasm = await upload("policy", admin);
+  const claimWasm = await upload("claim", admin);
+
+  // Two accounts can send at the same time; one account cannot.
+  const [attest, { pool, policy }] = await Promise.all([
+    (async () => {
+      const attestDeploy = await Attest.deploy<Attest>(
+        {
+          watchers: watchers.map((key) => key.rawPublicKey()),
+          methods: [Method.Watchers],
+          max_reading_age_secs: BigInt(DEMO_CONFIG.max_reading_age_secs),
+          max_future_skew_secs: BigInt(DEMO_CONFIG.max_future_skew_secs),
+        },
+        { ...clientOptions(issuer), wasmHash: attestWasm, format: "hex" },
+      );
+      record("deploy_attest", await send(attestDeploy));
+      return attestDeploy.result;
+    })(),
+    (async () => {
+      const poolDeploy = await Pool.deploy<Pool>(
+        {
+          admin: admin.publicKey(),
+          token,
+          max_exposure_bps: DEMO_CONFIG.max_exposure_bps,
+        },
+        { ...options, wasmHash: poolWasm, format: "hex" },
+      );
+      const pool = poolDeploy.result;
+      record("deploy_pool", await send(poolDeploy));
+
+      const policyDeploy = await Policy.deploy<Policy>(
+        {
+          admin: admin.publicKey(),
+          pool: pool.options.contractId,
+          store_key: store.rawPublicKey(),
+          window_secs: BigInt(DEMO_CONFIG.window_secs),
+          claim_grace_secs: BigInt(DEMO_CONFIG.claim_grace_secs),
+          cap_bps: DEMO_CONFIG.cap_bps,
+        },
+        { ...options, wasmHash: policyWasm, format: "hex" },
+      );
+      const policy = policyDeploy.result;
+      record("deploy_policy", await send(policyDeploy));
+      return { pool, policy };
+    })(),
+  ]);
+  const attestId = attest.options.contractId;
+  const poolId = pool.options.contractId;
+  const policyId = policy.options.contractId;
+  const claimDeploy = await Claim.deploy<Claim>(
+    {
+      policy: policyId,
+      attest: attestId,
+      pool: poolId,
+      min_gap_secs: BigInt(DEMO_CONFIG.min_gap_secs),
+    },
+    { ...options, wasmHash: claimWasm, format: "hex" },
+  );
+  const claim = claimDeploy.result.options.contractId;
+  record("deploy_claim", await send(claimDeploy));
+
+  record("wire_pool", await send(await pool.wire({ policy: policyId, claim })));
+  record("wire_policy", await send(await policy.wire({ claim })));
+  record(
+    "fund_pool",
+    await send(
+      await pool.contribute({
+        from: admin.publicKey(),
+        amount: BigInt(POOL_FUNDING_TUSDC) * STROOPS_PER_TOKEN,
+      }),
+    ),
+  );
+
+  return {
+    network: "testnet",
+    note,
+    deployed_at: new Date().toISOString(),
+    token: { label: "tUSDC", issuer: issuer.publicKey(), contract: token },
+    store_public_key: store.publicKey(),
+    watcher_public_keys: watchers.map((key) => key.publicKey()),
+    enabled_methods: ["Watchers"],
+    contracts: {
+      attest: { id: attestId, wasm_hash: attestWasm },
+      pool: { id: poolId, wasm_hash: poolWasm },
+      policy: { id: policyId, wasm_hash: policyWasm },
+      claim: { id: claim, wasm_hash: claimWasm },
+    },
+    config: DEMO_CONFIG,
+    transactions,
+  };
+}
