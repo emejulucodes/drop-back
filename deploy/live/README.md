@@ -29,6 +29,8 @@ Only the store's signing key, the fee payer's key, the till's key, the keeper's 
 
 Each has its own shop accounts, database and keeper, because one Stellar account cannot safely send from two programs at once. Both use the same receipt key and watcher keys. A signature names its contract, so it never counts in the other version.
 
+The 24-hour services start only with `docker compose --profile 24h up -d`. Before that, they need the DNS record, the certificate, `secrets/store24.env`, `secrets/keeper24.env` and the database `dropback24`. Then set `OTHER_VERSION_URL=https://24h.drop-back.app` in `.env` beside `compose.yml`, so that the demo links to it.
+
 To add money to the 24-hour version, send testnet USDC to the admin account and run `pnpm fund:24h <the shop's address>`: half goes to the pool and half to the shop.
 
 ## Update

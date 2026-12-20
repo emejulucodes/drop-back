@@ -28,7 +28,8 @@ services:
     command: node node_modules/next/dist/bin/next start -H 0.0.0.0 -p 3000
     env_file: ../../../secrets/store.env
     environment:
-      OTHER_VERSION_URL: https://24h.drop-back.app
+      # In .env beside this file, once that site is online. Without it, no link.
+      OTHER_VERSION_URL: ${OTHER_VERSION_URL:-}
     ports: ["127.0.0.1:3300:3000"] # only nginx on this server can reach it
     depends_on:
       db: { condition: service_healthy }
@@ -67,8 +68,10 @@ services:
   # The same shop with the real wait of 24 hours, at 24h.drop-back.app. It has its
   # own database, shop accounts and keeper. Its watchers use the same two keys,
   # but sign for other contracts, so no signature counts in both.
+  # Off until its address and secrets exist: README.md, "Two versions".
   store24:
     <<: *store
+    profiles: [24h]
     env_file: ../../../secrets/store24.env
     environment:
       POLICY_CONTRACT_ID: CCENGGXRHRR6GLQDBVVQ4UWQTHRDYTD7Y46QSTN5CH7XCBZTNODIBJ75
@@ -77,6 +80,7 @@ services:
     ports: ["127.0.0.1:3301:3000"]
   watcher24:
     <<: *watcher
+    profiles: [24h]
     environment: &watcher24-settings
       STORE_URL: https://24h.drop-back.app
       ATTEST_CONTRACT_ID: CC2ZK2SBUFZEVO53XRZ7FUJ7MJ3KNRJPPZP4PPZ3IUJ3CPUSSQ6QYWN7
@@ -85,12 +89,14 @@ services:
     network_mode: service:watcher
   watcher24b:
     <<: *watcher
+    profiles: [24h]
     env_file: ../../../secrets/watcher2.env
     environment: { <<: *watcher24-settings, PORT: 8083 }
     depends_on: [watcher]
     network_mode: service:watcher
   keeper24:
     <<: *service
+    profiles: [24h]
     depends_on: [watcher24, watcher24b]
     network_mode: service:watcher
     working_dir: /app/services/keeper
