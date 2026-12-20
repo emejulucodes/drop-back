@@ -1088,7 +1088,7 @@ Item 11 of the approved list, first part. The README and licence are on GitHub (
 
 On `https://drop-back.app`, paid by the server's own keeper. Every transaction below was looked up on the network and succeeded. Times are UTC.
 
-| | Owner's phone, real passkey | Visitor A, desktop size, simulated passkey | Visitor B, phone size, simulated passkey |
+| | Owner's phone, real passkey | Visitor A, 756-pixel window, simulated passkey | Visitor B, phone size, simulated passkey |
 |---|---|---|---|
 | Order | `a1bf3ce8` | `e540575a` | `3609573b` |
 | Paid | 09:37:11 `713507d673675f62b11d596f601f1aca221f690ee288806b9a49930339cb9fa3` | 09:55:36 `7629d9b31f084c8d163699b05965afdf4a71fad64bfe50066846be0b5036ff28` | 09:55:41 `24f4eea71487131c550c1a7be62c2e22a019f9a606fe65e6e90f33afff556503` |
