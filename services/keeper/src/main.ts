@@ -1,5 +1,6 @@
 import { setTimeout as sleep } from "node:timers/promises";
 import { parsePriceBody } from "@dropback/shared";
+import { createJsonServer } from "@dropback/shared/json-server";
 import { StellarChain } from "./chain.ts";
 import { loadConfig } from "./config.ts";
 import { Keeper, type ProofSource } from "./keeper.ts";
@@ -7,6 +8,8 @@ import { WatcherSource } from "./watchers.ts";
 import { ZkTlsSource } from "./zktls.ts";
 
 const ROUND_MS = 15_000;
+/** Longer than any round, even on a slow network. */
+const STUCK_SECS = 600;
 
 const config = loadConfig(process.env);
 const chain = await StellarChain.connect(config);
@@ -49,11 +52,24 @@ function proofSource(): ProofSource {
   );
 }
 
-const keeper = new Keeper({
-  chain,
-  price: storePrice,
-  proofs: proofSource(),
-});
+const proofs = proofSource();
+const keeper = new Keeper({ chain, price: storePrice, proofs });
+const roundAge = () => Math.floor(Date.now() / 1_000) - keeper.state.roundAt;
+
+if (config.health) {
+  const { host, port } = config.health;
+  const health = createJsonServer({
+    "GET /health": async () => ({
+      account: config.key.publicKey(),
+      claim_contract: config.claimContractId,
+      round_age_secs: roundAge(),
+      sees_network: keeper.state.seesNetwork,
+      failed_claims: keeper.state.failedClaims,
+      proofs: await proofs.answering(),
+    }),
+  });
+  health.listen(port, host).unref();
+}
 
 // Finishes the round it is in, so a normal stop never cuts off a transaction.
 const stopping = new AbortController();
@@ -64,6 +80,14 @@ for (const signal of ["SIGINT", "SIGTERM"]) {
 console.log(
   `keeper ${config.key.publicKey()} for claim contract ${config.claimContractId}`,
 );
+// Everything is on the ledger, so a fresh start loses nothing. Docker starts it
+// again.
+setInterval(() => {
+  if (roundAge() < STUCK_SECS) return;
+  console.error(`no round finished for ${roundAge()} seconds; ending`);
+  process.exit(1);
+}, 30_000).unref();
+
 while (!stopping.signal.aborted) {
   const started = Date.now();
   await keeper.tick();

@@ -828,3 +828,60 @@
   font-size: 16px;
   line-height: 24px;
 }
+
+/* Status */
+.site .page .status {
+  display: grid;
+  gap: 14px;
+  margin: 44px 0 0;
+  padding: 0;
+  list-style: none;
+}
+.page .status li {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 4px 20px;
+  align-items: center;
+  padding: 24px 28px;
+  border-radius: 32px;
+  background: #f4f6f9;
+}
+.status strong {
+  font-size: 22px;
+  letter-spacing: -0.02em;
+  line-height: 28px;
+}
+.status span {
+  padding: 6px 16px;
+  border-radius: 20px;
+  background: #ffffff;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.site .status p {
+  grid-column: 1 / -1;
+  margin: 0;
+}
+.status [data-state="ok"] span {
+  background: var(--paid);
+  color: #ffffff;
+}
+.page .status [data-state="low"] {
+  background: #fff3b8;
+}
+.status [data-state="low"] span {
+  background: var(--yellow);
+}
+.page .status [data-state="broken"] {
+  background: #fff3b8;
+  box-shadow: inset 0 0 0 3px var(--ink);
+}
+.status [data-state="broken"] span {
+  background: var(--ink);
+  color: #ffffff;
+}
+@media (min-width: 900px) {
+  .site .page .status {
+    grid-template-columns: 1fr 1fr;
+  }
+}

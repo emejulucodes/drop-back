@@ -44,6 +44,7 @@ export default function DropBackLayout({ children }: { children: ReactNode }) {
           <Link href="/pool">The pool</Link>
           <Link href="/protections">My protections</Link>
           <Link href="/help">Help</Link>
+          <Link href="/status">Status</Link>
           <Link href="/privacy">Privacy</Link>
         </nav>
       </footer>

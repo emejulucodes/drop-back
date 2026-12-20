@@ -1,4 +1,4 @@
-import { parseOrigin } from "@dropback/shared";
+import { parseOrigin, parsePort } from "@dropback/shared";
 import { Keypair, Networks, StrKey } from "@stellar/stellar-sdk";
 import type { NetworkOptions } from "./chain.ts";
 
@@ -7,6 +7,8 @@ export interface Config extends NetworkOptions {
   /** Empty if this keeper uses only the prover. */
   watcherUrls: string[];
   proverUrl?: string;
+  /** Where others may ask how it is doing. Not set: nowhere. */
+  health?: { host: string; port: number };
 }
 
 /** Reads and checks the settings. Errors never repeat a secret. */
@@ -37,6 +39,12 @@ export function loadConfig(env: Record<string, string | undefined>): Config {
     watcherUrls: watcherUrls ?? [],
     ...(env.PROVER_URL && {
       proverUrl: parseOrigin("PROVER_URL", env.PROVER_URL),
+    }),
+    ...(env.HEALTH_PORT && {
+      health: {
+        host: env.HEALTH_HOST || "127.0.0.1",
+        port: parsePort("HEALTH_PORT", env.HEALTH_PORT),
+      },
     }),
   };
 }

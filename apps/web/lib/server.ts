@@ -6,14 +6,20 @@ import { Commissions } from "./commissions.ts";
 import { type Database, openDatabase } from "./database.ts";
 import { EventHistory } from "./event-history.ts";
 import { FeePayer } from "./fee-payer.ts";
+import {
+  checkHealth,
+  type Health,
+  type HealthSources,
+  parseKeeperReport,
+} from "./health.ts";
 import { MemoryRepository } from "./memory-repository.ts";
 import { OwnerAccess } from "./owner.ts";
 import { Challenges } from "./passkey.ts";
 import { type PaymentNetwork, Payments } from "./payments.ts";
 import { PostgresRepository } from "./postgres-repository.ts";
 import type { StoreRepository } from "./repository.ts";
-import { TESTNET_RPC_URL } from "./rpc.ts";
-import { toStroops } from "./rules.ts";
+import { rpcServer, TESTNET_RPC_URL } from "./rpc.ts";
+import { capCents, toStroops } from "./rules.ts";
 import { Sender } from "./sender.ts";
 import { Store } from "./store.ts";
 import { Till } from "./till.ts";
@@ -22,6 +28,7 @@ import { VisitorLimit } from "./visitor-limit.ts";
 // Next.js may load this file more than once in one process, so the store is
 // kept where every copy finds the same one.
 const shared = globalThis as {
+  dropbackHealth?: { until: number; health: Promise<Health> };
   dropbackDatabase?: Promise<Database>;
   dropbackChallenges?: Challenges;
   dropbackSignInLimit?: VisitorLimit;
@@ -178,6 +185,57 @@ async function createCommissions(): Promise<Commissions> {
   });
 }
 
+/** Visitors within this time share one look, so that nobody can make us busy. */
+const HEALTH_MS = 10_000;
+
+export function getHealth(now = Date.now()): Promise<Health> {
+  if (!shared.dropbackHealth || now >= shared.dropbackHealth.until) {
+    const health = checkHealth(healthSources());
+    shared.dropbackHealth = { until: now + HEALTH_MS, health };
+  }
+  return shared.dropbackHealth.health;
+}
+
+function healthSources(): HealthSources {
+  const { KEEPER_URL } = process.env;
+  const server = rpcServer(rpcUrl());
+  const till = getTill();
+  const secrets = [process.env.RELAYER_SECRET, process.env.TILL_SECRET];
+  return {
+    database: async () => (await getDatabase())?.query("SELECT 1") ?? "memory",
+    pool: async () => {
+      const chain = await getChain();
+      return {
+        ...(await chain.pool()),
+        claimContract: chain.contracts.claim,
+        token: chain.token,
+      };
+    },
+    ...(KEEPER_URL && {
+      keeper: async () => {
+        const response = await fetch(`${KEEPER_URL}/health`, {
+          redirect: "error",
+          signal: AbortSignal.timeout(6_000),
+        });
+        return parseKeeperReport(await response.json());
+      },
+    }),
+    accounts: secrets.flatMap((secret) =>
+      secret ? [Keypair.fromSecret(secret).publicKey()] : [],
+    ),
+    ...(till && {
+      till: async () => (await getChain()).balance(till.address),
+    }),
+    feeMoney: async (account) =>
+      Number((await server.getAccountEntry(account)).balance) / 10_000_000,
+    // Room for four of the dearest purchases that the live site protects.
+    lowPool: toStroops(
+      wholeNumber("LOW_POOL_CENTS", 4 * capCents(LIVE_COVER_CENTS)),
+    ),
+    lowTill: toStroops(5 * starterCents()),
+  };
+}
+
 /** Creates the orders of payments whose answer never reached the visitor. */
 export async function finishPayments(sessionId?: string): Promise<void> {
   if (!sessionId || !canTakePayments()) return;
@@ -260,6 +318,8 @@ function parseWholeNumber(
   return number;
 }
 
+const LIVE_COVER_CENTS = 1_000;
+
 /**
  * The dearest purchase that can be protected, in US cents. On the live site it
  * is $10.00 unless it is set, so that a few visitors cannot empty the pool.
@@ -268,7 +328,8 @@ export function parseCoverLimit(
   env: Record<string, string | undefined>,
 ): number {
   const value = env.COVER_UP_TO_CENTS;
-  if (!value) return env.NODE_ENV === "production" ? 1_000 : Infinity;
+  if (!value)
+    return env.NODE_ENV === "production" ? LIVE_COVER_CENTS : Infinity;
   const cents = Number(value);
   if (!Number.isSafeInteger(cents) || cents < 0) {
     throw new Error("COVER_UP_TO_CENTS must be a whole number of cents");

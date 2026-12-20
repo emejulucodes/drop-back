@@ -49,6 +49,18 @@ export interface ProofSource {
   /** The earliest time that a proof asked for now would carry. */
   clock(): number;
   prove(listingId: string): Promise<Proof>;
+  /** How many of the sources answer now, and how many a proof needs. */
+  answering(): Promise<{ answering: number; needed: number }>;
+}
+
+/** What others may know about this keeper. */
+export interface KeeperState {
+  /** When it last finished a round over every policy. */
+  roundAt: number;
+  /** Whether it could read the contracts in that round. */
+  seesNetwork: boolean;
+  /** Payouts that are due, but that the last attempt could not make. */
+  failedClaims: number;
 }
 
 export interface KeeperOptions {
@@ -61,6 +73,8 @@ export interface KeeperOptions {
 }
 
 const BATCH = 10;
+const DISCOVERY = "finding policies";
+const CLAIM = "claim of policy";
 
 export class Keeper {
   readonly #options: Required<KeeperOptions>;
@@ -69,6 +83,7 @@ export class Keeper {
   /** Readings seen so far, because the contract lists only the latest 20. */
   readonly #readings = new Map<string, Map<bigint, Reading>>();
   readonly #lastProblem = new Map<string, string>();
+  #roundAt: number;
 
   constructor(options: KeeperOptions) {
     this.#options = {
@@ -76,11 +91,21 @@ export class Keeper {
       log: console.log,
       ...options,
     };
+    this.#roundAt = this.#options.now();
+  }
+
+  get state(): KeeperState {
+    const problems = [...this.#lastProblem.keys()];
+    return {
+      roundAt: this.#roundAt,
+      seesNetwork: !this.#lastProblem.has(DISCOVERY),
+      failedClaims: problems.filter((name) => name.startsWith(CLAIM)).length,
+    };
   }
 
   /** One round over every active policy. Never throws. */
   async tick(): Promise<void> {
-    await this.#attempt("finding policies", () => this.#discover());
+    await this.#attempt(DISCOVERY, () => this.#discover());
     const listings = new Map<string, Policy[]>();
     for (const policy of this.#active.values()) {
       const group = listings.get(policy.listingId) ?? [];
@@ -112,6 +137,7 @@ export class Keeper {
         for (const policy of policies) await this.#settle(policy);
       }
     }
+    this.#roundAt = this.#options.now();
   }
 
   async #discover(): Promise<void> {
@@ -192,7 +218,7 @@ export class Keeper {
     const { chain, log, now } = this.#options;
     const pair = bestPair(this.#usable(policy), chain.minGapSecs);
     if (!pair && now() <= policy.expiresAt + chain.claimGraceSecs) return;
-    const name = `${pair ? "claim" : "expiry"} of policy ${policy.id}`;
+    const name = `${pair ? CLAIM : "expiry of policy"} ${policy.id}`;
     const hash = await this.#attempt(name, () =>
       pair
         ? chain.claim(policy.id, pair[0].id, pair[1].id)
@@ -209,6 +235,7 @@ export class Keeper {
     );
     if (current && !current.active) {
       log(`policy ${policy.id} is already closed`);
+      this.#lastProblem.delete(name);
       this.#active.delete(policy.id);
     }
   }

@@ -3,6 +3,7 @@ import { Keypair, StrKey } from "@stellar/stellar-sdk";
 import type { Proof, ProofSource } from "./keeper.ts";
 
 const MIN_SIGNATURES = 2;
+const HEALTH_MS = 3_000;
 
 /** A watcher's answer. Keys and signatures are in hexadecimal. */
 export interface SignedPrice {
@@ -72,6 +73,30 @@ export class WatcherSource implements ProofSource {
     throw new Error(
       `fewer than ${MIN_SIGNATURES} watchers agree: ${problems.join("; ")}`,
     );
+  }
+
+  async answering() {
+    const { allowedKeys, domain, urls } = this.#options;
+    const keys = await Promise.allSettled(
+      urls.map(async (url) => {
+        const response = await fetch(`${url}/health`, {
+          redirect: "error",
+          signal: AbortSignal.timeout(HEALTH_MS),
+        });
+        const { attest_contract, public_key } = Object(await response.json());
+        const key = StrKey.decodeEd25519PublicKey(public_key);
+        const isOurs =
+          response.ok &&
+          attest_contract === domain.contractId &&
+          allowedKeys.includes(Buffer.from(key).toString("hex"));
+        if (!isOurs) throw new Error(`${url} is not one of our watchers`);
+        return public_key as string;
+      }),
+    );
+    const different = new Set(
+      keys.flatMap((key) => (key.status === "fulfilled" ? [key.value] : [])),
+    );
+    return { answering: different.size, needed: MIN_SIGNATURES };
   }
 
   /** Checks the answer here, so one bad watcher cannot spoil a submission. */

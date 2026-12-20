@@ -113,6 +113,40 @@ test("sends two signatures for the same observation", async () => {
   assert.equal(new Set(keys).size, 2);
 });
 
+test("counts the watchers that answer, each key once", async () => {
+  const health = (seed: number, change = {}) =>
+    JSON.stringify({
+      public_key: key(seed).publicKey(),
+      attest_contract: CONTRACT,
+      ...change,
+    });
+  const answers = [
+    health(1),
+    health(1),
+    health(2),
+    health(3, { attest_contract: "another" }),
+    health(9), // not one of the three allowed keys
+    "nonsense",
+  ];
+  const urls = await Promise.all(
+    answers.map(async (answer) => {
+      const server = createServer((request, response) => {
+        response.writeHead(request.url === "/health" ? 200 : 404).end(answer);
+      });
+      open.push(server);
+      await new Promise<void>((done) => server.listen(0, "127.0.0.1", done));
+      return `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
+    }),
+  );
+  const source = new WatcherSource({
+    urls: [...urls, "http://127.0.0.1:9"],
+    domain,
+    allowedKeys: [1, 2, 3].map((seed) => hex(key(seed).rawPublicKey())),
+    submit: async () => "hash",
+  });
+  assert.deepEqual(await source.answering(), { answering: 2, needed: 2 });
+});
+
 test("works while any one watcher is broken", async () => {
   const broken: Answer[] = [
     { seed: 1, stall: true },

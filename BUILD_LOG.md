@@ -938,7 +938,7 @@ Commit `ffb396d` (items 6 and 6b) is on GitHub and on `https://drop-back.app`. T
 
 ## When something fails, Sunday 20 December 2026
 
-Item 7 of the approved list. **Not on GitHub or the live site yet.**
+Item 7 of the approved list. On GitHub and on the live site.
 
 ### Done
 
@@ -971,8 +971,49 @@ Item 7 of the approved list. **Not on GitHub or the live site yet.**
 ### Not tested
 
 - A really full pool in the browser. The contract and the store have tests for it. The page was looked at in a copy that was told that the pool is full.
-- The restart page behind nginx; that is checked with the next update of the server.
 
 ### Next
 
 - Item 10: health checks, a status page, and alerts for a low pool or a stopped keeper.
+
+## Failure handling live, Sunday 20 December 2026
+
+Commit `f32e46b` (item 7) is on GitHub and on `https://drop-back.app`, with the new nginx settings. The database was backed up first: 35 orders and 4 passkeys before and after. 11 pages answer 200. During one deliberate restart of the shop, visitors saw "Back in a moment" for about a second, and then the shop again.
+
+## Status, health checks and alerts, Sunday 20 December 2026
+
+Item 10 of the approved list. **Not on GitHub or the live site yet.**
+
+### Done
+
+- `/status` tells visitors in plain words whether the shop, the network, the pool, the payouts, the price checks and the shop's accounts work. `/api/health` is the same for programs, with 503 if something is broken. What we cannot ask is "Not known", never "Works".
+- The keeper reports the age of its last round, whether it sees the network, payouts that failed, and how many watchers answer. If no round finishes for 10 minutes, it ends itself and Docker starts it afresh.
+- New service `services/monitor`: reads the public address every minute and writes to the owner in Telegram when a part is broken or low twice in a row, again every 6 hours, and when it works again. It holds no account's key. Without a bot, the alerts appear in its log only.
+- The pool counts as low when it has room for less than $10.00 of payouts, four of the dearest purchases that the live site covers.
+- `.github/workflows/live-site.yml` looks from outside every 30 minutes, because a monitor on the same server cannot report that the server is down. GitHub then sends an email.
+
+### Found while checking my own work
+
+- The page first said that a payout "cannot get lost". That is not true: if our checks stop and the price goes up again before the second one, there is no payout. The page now says so.
+
+### Evidence
+
+- Tests: web 135 pass, 1 skipped (it needs a separate Postgres); keeper 34, watcher 12, shared 13, monitor 10 pass. 0 fail. Type check, lint and production build pass. Docker accepts the new `compose.yml`.
+- A trial with the production build on this computer and the real contracts: one of two watchers stopped, the keeper killed, the shop's network cut. Each time `/api/health` said what was wrong, one alert came, and one more when it worked again.
+- `pnpm demo` from a clean copy passed in 146 seconds, and the passkey wallet test passed.
+- Own-wallet run, payout of 1.20 tUSDC: `131d66f37550bc45535ad57ca77a2d270fd3e359f6a29f87cf6947284588b9ed`.
+- Two keepers, exactly 25 tUSDC once: `9894533c324439d175c03aa44028ee17a1f0cb29f00de0a4914f2be6e47ffd0c`.
+
+### Not tested
+
+- A message through the real Telegram. Nobody has made the bot yet; the tests use a pretended Telegram.
+- The GitHub workflow. It can run only after it is on GitHub, and after the live site has `/api/health`.
+
+### Known
+
+- The 60-second pool has room for about 227 tUSDC more. Protections from our own tests hold the rest until their 30 days end, from 18 January 2027.
+
+### Next
+
+- The user makes the Telegram bot (`deploy/live/README.md`, "Status and alerts").
+- The 24-hour version goes online once its DNS record and its USDC exist. Then item 11: README, licence and final runs.

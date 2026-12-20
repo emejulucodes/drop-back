@@ -30,6 +30,7 @@ services:
     environment:
       # In .env beside this file, once that site is online. Without it, no link.
       OTHER_VERSION_URL: ${OTHER_VERSION_URL:-}
+      KEEPER_URL: http://watcher:8070 # the keeper shares the watcher's network
     ports: ["127.0.0.1:3300:3000"] # only nginx on this server can reach it
     depends_on:
       db: { condition: service_healthy }
@@ -51,7 +52,8 @@ services:
     environment: { <<: *watcher-settings, PORT: 8081 }
     network_mode: service:watcher
   # The keeper accepts watchers without https only on its own machine, so these
-  # three share one network, which nothing outside them can reach.
+  # three share one network. From outside it, only the keeper's health can be
+  # read, and only by the other containers: it knows no secret and takes no orders.
   keeper:
     <<: *service
     depends_on: [watcher, watcher2]
@@ -64,7 +66,20 @@ services:
       # Used only if the attest contract accepts zkTLS readings.
       PROVER_URL: http://127.0.0.1:8090
       CLAIM_CONTRACT_ID: CDIVD67XYSKWDRHO3SIYBW67ATBLD4J6CSA3ISSTFJ4HI3UZL3PF5WKK
+      HEALTH_HOST: 0.0.0.0
+      HEALTH_PORT: 8070
     mem_limit: 256m
+  # Looks at /api/health of each site every minute, and writes to the owner.
+  monitor:
+    <<: *service
+    working_dir: /app/services/monitor
+    command: node src/main.ts
+    env_file:
+      # TELEGRAM_BOT_TOKEN and TELEGRAM_CHAT_ID. Without it, alerts are only logged.
+      - { path: ../../../secrets/monitor.env, required: false }
+    environment:
+      SITES: ${SITES:-https://drop-back.app}
+    mem_limit: 128m
   # The same shop with the real wait of 24 hours, at 24h.drop-back.app. It has its
   # own database, shop accounts and keeper. Its watchers use the same two keys,
   # but sign for other contracts, so no signature counts in both.
@@ -77,6 +92,7 @@ services:
       POLICY_CONTRACT_ID: CCENGGXRHRR6GLQDBVVQ4UWQTHRDYTD7Y46QSTN5CH7XCBZTNODIBJ75
       SITE_URL: https://24h.drop-back.app
       OTHER_VERSION_URL: https://drop-back.app
+      KEEPER_URL: http://watcher:8071
     ports: ["127.0.0.1:3301:3000"]
   watcher24:
     <<: *watcher
@@ -106,6 +122,8 @@ services:
       STORE_URL: https://24h.drop-back.app
       WATCHER_URLS: http://127.0.0.1:8082,http://127.0.0.1:8083
       CLAIM_CONTRACT_ID: CA3S3UNZAX3VNIMZMHHRX6ABB2YVWMNPHUTES4R557PCN4FBVTWFYHXX
+      HEALTH_HOST: 0.0.0.0
+      HEALTH_PORT: 8071
     mem_limit: 256m
   # Off until the live contracts accept zkTLS readings: README.md, "zkTLS".
   # It listens on 127.0.0.1 only, so it shares the keeper's network too.

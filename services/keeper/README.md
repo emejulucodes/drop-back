@@ -8,6 +8,8 @@ It has no special permission in any contract: anyone can run one, with any funde
 
 Everything it needs to carry on is on the ledger, so it can stop at any point and start again. Several keepers can run together. The contracts accept each observation once and pay each policy once, so the slower keeper's transaction fails and costs only its network fee.
 
+If no round finishes for 10 minutes, it ends itself, so that Docker starts it afresh.
+
 ## Proofs
 
 The source of proofs is one interface, `ProofSource` in `src/keeper.ts`. `src/watchers.ts` asks every watcher, checks each signature, and submits two that agree. One broken or dishonest watcher cannot stop it. `src/zktls.ts` asks our prover for a Reclaim proof instead. The `attest` contract's enabled method decides which one is used.
@@ -22,6 +24,7 @@ The source of proofs is one interface, `ProofSource` in `src/keeper.ts`. `src/wa
 | `WATCHER_URLS` | Addresses of at least two watchers, separated by commas |
 | `PROVER_URL` | Instead of `WATCHER_URLS`, if `attest` accepts zkTLS readings |
 | `STELLAR_RPC_URL` | Default `https://soroban-testnet.stellar.org` |
+| `HEALTH_PORT`, `HEALTH_HOST` | Optional. `GET /health` there shows the age of its last round, whether it sees the network, payouts that failed, and how many watchers answer. Default host `127.0.0.1` |
 
 ```bash
 pnpm --filter @dropback/keeper start

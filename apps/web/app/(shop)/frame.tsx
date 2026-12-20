@@ -90,6 +90,7 @@ export async function ShopFrame({ children }: { children: ReactNode }) {
             <Link href="/rules">Rules and limits</Link>
             <Link href="/pool">The pool</Link>
             <Link href="/help">Help</Link>
+            <Link href="/status">Status</Link>
             <Link href="/privacy">Privacy</Link>
           </nav>
         </div>

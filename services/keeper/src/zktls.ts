@@ -8,6 +8,7 @@ const PROOF_REJECTED = "Error(Contract, #313)";
  */
 const ASSUMED_LAG_SECS = 120;
 const STOP_AFTER_REJECTION_SECS = 3_600;
+const HEALTH_MS = 3_000;
 
 export interface ZkTlsSourceOptions {
   proverUrl: string;
@@ -66,6 +67,18 @@ export class ZkTlsSource implements ProofSource {
       observedAt: answer.observed_at,
       submit: () => this.#submit(answer),
     };
+  }
+
+  async answering() {
+    const answers = await fetch(`${this.#options.proverUrl}/health`, {
+      redirect: "error",
+      signal: AbortSignal.timeout(HEALTH_MS),
+    }).then(
+      (response) => response.ok,
+      () => false,
+    );
+    const isUsable = answers && this.#options.now() >= this.#stoppedUntil;
+    return { answering: isUsable ? 1 : 0, needed: 1 };
   }
 
   async #submit(reading: ZkTlsReading): Promise<string> {

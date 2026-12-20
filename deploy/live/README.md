@@ -9,7 +9,8 @@
 | `store24` | The same shop with the 24-hour wait, `127.0.0.1:3301` | nginx only |
 | `db` | Container, Postgres 18, volume `dropback_db`. `store24` uses the database `dropback24` in it | Containers only |
 | `watcher`, `watcher2` | Containers. Two of the three watchers | Containers only |
-| `keeper` | Container | Nothing; it only makes requests |
+| `keeper` | Container. It answers questions about its health on port 8070 | Containers only |
+| `monitor` | Container. Reads `/api/health` every minute and writes to the owner | Nothing; it only makes requests |
 | `watcher24`, `watcher24b`, `keeper24` | The same for the 24-hour contracts | Containers only |
 | Secrets | `/opt/dropback/secrets/*.env`, readable by root only | Each container gets its own file |
 
@@ -56,6 +57,21 @@ If `nginx.conf` changed, copy it to the path above, run `nginx -t`, and reload o
 ```bash
 docker compose logs --tail 50 keeper
 ```
+
+## Status and alerts
+
+`https://drop-back.app/status` shows visitors whether each part works. `/api/health` is the same for programs: it answers 503 if something is broken.
+
+`monitor` writes when a part is broken or low in two looks in a row, again every 6 hours, and when it works again. It looks at the pool, the keeper, the watchers, the network, the database, the shop's accounts, and the website itself. To get its messages on your phone:
+
+1. In Telegram, write `/newbot` to `@BotFather` and follow its questions. It gives you a token.
+2. Write any message to your new bot.
+3. Put `TELEGRAM_BOT_TOKEN=<the token>` in `/opt/dropback/secrets/monitor.env`, readable by root only, and run `docker compose up -d monitor`. `docker compose logs monitor` then shows your chat's number.
+4. Add `TELEGRAM_CHAT_ID=<the number>` to the same file and run `docker compose up -d monitor` again. The bot greets you.
+
+The monitor is on the same server, so it cannot tell you that the whole server is down. A GitHub workflow, `.github/workflows/live-site.yml`, looks from outside every 30 minutes. GitHub sends an email to the person who last changed that schedule when a look fails.
+
+With both versions online, set `SITES=https://drop-back.app,https://24h.drop-back.app` in `.env` beside `compose.yml`.
 
 ## zkTLS
 

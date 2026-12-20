@@ -11,6 +11,10 @@ import type { OnSigned, Outcome, Sender } from "./sender.ts";
 export class Till {
   readonly #sender: Sender;
 
+  get address(): string {
+    return this.#sender.address;
+  }
+
   constructor(sender: Sender) {
     this.#sender = sender;
   }

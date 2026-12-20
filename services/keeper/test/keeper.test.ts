@@ -37,6 +37,8 @@ class FakeNetwork implements Chain, ProofSource {
   readonly failBefore = new Set<string>();
   readonly failAfter = new Set<string>();
 
+  answering = async () => ({ answering: 2, needed: 2 });
+
   #fail(set: Set<string>, name: string) {
     if (set.delete(name)) throw new Error(`simulated failure in ${name}`);
   }
@@ -58,6 +60,7 @@ class FakeNetwork implements Chain, ProofSource {
 
   async policy(id: bigint) {
     await null;
+    this.#fail(this.failBefore, "policy");
     const found = this.policies[Number(id) - 1];
     return found && { ...found };
   }
@@ -450,4 +453,37 @@ test("a payout that is still possible comes before closing", async () => {
   await network.run(30, () => keepers);
   assert.equal(policy.paidCents, 2_500);
   assert.equal(network.expired, 0);
+});
+
+test("reports its last round, the network and payouts that failed", async () => {
+  const { net } = dropped();
+  const keeper = net.keeper();
+  assert.deepEqual(keeper.state, {
+    roundAt: START,
+    seesNetwork: true,
+    failedClaims: 0,
+  });
+  net.failBefore.add("policy");
+  await net.run(15, () => [keeper]);
+  assert.equal(keeper.state.seesNetwork, false);
+  assert.equal(keeper.state.roundAt, START + 15);
+  await net.run(60, () => [keeper]);
+  net.failBefore.add("claim");
+  await net.run(15, () => [keeper]);
+  assert.equal(keeper.state.failedClaims, 1);
+  await net.run(15, () => [keeper]);
+  assert.deepEqual(keeper.state, {
+    roundAt: net.time,
+    seesNetwork: true,
+    failedClaims: 0,
+  });
+});
+
+test("a payout that another keeper made is no failure", async () => {
+  const { net } = dropped();
+  const keeper = net.keeper();
+  await net.run(60, () => [keeper]);
+  net.failAfter.add("claim");
+  await net.run(30, () => [keeper]);
+  assert.equal(keeper.state.failedClaims, 0);
 });

@@ -66,6 +66,7 @@ contracts/shared/                       Shared types, errors and contract interf
 apps/web/                               Next.js: store, order page, dashboard, APIs
 services/watcher/                       One watcher; run three copies with three keys
 services/keeper/                        Collects readings, submits them, calls claim
+services/monitor/                       Writes to the owner when a part of the live site stops
 services/prover/                        zkFetch wrapper (only if Gate 1 passes)
 packages/shared/                        TypeScript message encoding, money helpers, config
 packages/bindings/                      Generated contract clients; never edit by hand
@@ -227,6 +228,8 @@ Say: "zkTLS proves what the store's server returned; we trust Reclaim's attestor
 **Commission.** The store sends 5% of every payment (`COMMISSION_PERCENT`) from the till to the pool with `contribute`, whether or not the purchase is protected. It does this by itself in the background, also after a restart, and exactly once for each payment. The money is real testnet money; the 5% is our own assumption, not an agreement with a shop.
 
 **Wallet.** `smart-account-kit` with a relayer that pays network fees. The shared demo relayer may refuse our domain, so deploy our own copy of its relayer proxy. Second choice, for shoppers who have their own Stellar wallet: Varial, with a clear "enable USDC" step that creates the trustline. Such an address signs the same payment and the same protection, and our server checks its signature before it opens any orders.
+
+**Status.** `/status` and `/api/health` ask every part how it is: the database, the network, the pool's free room, the keeper's last round, the watchers, and the shop's accounts. What cannot be asked is "not known", never "works". The monitor reads the public address every minute and writes to the owner by Telegram when something is broken or low twice in a row. It holds no key of any account. A keeper that finishes no round for 10 minutes ends itself and is started afresh.
 
 **Dashboard.** My protections with a status timeline (protected, first reading, waiting, second reading, paid); readings with method and explorer links; pool balance, reserved, free and exposure. Every transaction links to Stellar Expert testnet.
 

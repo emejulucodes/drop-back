@@ -1,4 +1,4 @@
-import { parseOrigin } from "@dropback/shared";
+import { parseOrigin, parsePort } from "@dropback/shared";
 import type { SigningDomain } from "@dropback/shared/signing";
 import { Keypair, Networks, StrKey } from "@stellar/stellar-sdk";
 
@@ -21,7 +21,7 @@ export function loadConfig(env: Record<string, string | undefined>): Config {
     },
     storeUrl: parseOrigin("STORE_URL", env.STORE_URL),
     host: env.HOST || "127.0.0.1",
-    port: parsePort(env.PORT || "8080"),
+    port: parsePort("PORT", env.PORT || "8080"),
   };
 }
 
@@ -37,12 +37,4 @@ function parseContract(id = ""): string {
     throw new Error("ATTEST_CONTRACT_ID must be a contract address");
   }
   return id;
-}
-
-function parsePort(value: string): number {
-  const port = Number(value);
-  if (!Number.isInteger(port) || port < 1 || port > 65_535) {
-    throw new Error("PORT must be between 1 and 65535");
-  }
-  return port;
 }

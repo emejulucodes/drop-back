@@ -13,3 +13,11 @@ export function parseOrigin(name: string, value = ""): string {
   }
   return url.origin;
 }
+
+export function parsePort(name: string, value: string): number {
+  const port = Number(value);
+  if (!Number.isInteger(port) || port < 1 || port > 65_535) {
+    throw new Error(`${name} must be between 1 and 65535`);
+  }
+  return port;
+}
