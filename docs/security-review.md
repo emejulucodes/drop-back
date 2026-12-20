@@ -63,7 +63,7 @@ Limits per address are kept in memory, so a restart clears them. People who shar
 
 ## Section 9 tests
 
-Run on 19 December 2026: 84 contract tests and 117 TypeScript tests, all passed.
+Run again on 20 December 2026: 84 contract tests and 217 TypeScript tests passed. One more needs a separate Postgres; it runs in CI.
 
 | # | Required test | Test name | Result |
 |---|---|---|---|

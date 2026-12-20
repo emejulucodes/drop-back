@@ -1040,7 +1040,7 @@ Commit `b8172a6` (item 10) is on GitHub and on `https://drop-back.app`; CI passe
 - A new wallet gets $4.00, enough for the cheapest product, and at most 5 wallets a day.
 - One day's receipts promise at most 4 USDC. The pool has room for 7.16 USDC more.
 
-### Found, and fixed here but not on the live site yet
+### Found and fixed
 
 - The server could not save resized photos, because the folder belonged to another user. It made them again for each visitor and filled the log with errors. The image now has a folder that the shop may write to.
 - "Low" for the shop's test money now means less than two gifts, not five. Most of a gift comes straight back as a payment.
@@ -1049,3 +1049,33 @@ Commit `b8172a6` (item 10) is on GitHub and on `https://drop-back.app`; CI passe
 
 - Monday, after 09:30 UTC: check the payout.
 - Item 11: README, licence and final runs.
+
+## README, licence and the owner's passkey, Sunday 20 December 2026
+
+Item 11 of the approved list, first part. **The README and licence are not on GitHub yet.**
+
+### Done
+
+- Commit `19146be` is on GitHub and on both live sites. Both databases were backed up first: 36 orders and 4 passkeys in the demo, 1 and 1 in the 24-hour version. Resized photos are now kept: the second visitor gets the saved one, and the errors in the log have stopped.
+- The main shop has its owner: the passkey that paid for order `A1BF3CE8`. Without it, a change of the main shop is still refused (403).
+- The README is new, for a judge with five minutes: what it does, one command, how it works, what is proven and what is still trusted, what is simulated, the funding as an illustration, evidence, and known limits.
+- MIT licence for the code. The photographs keep their own licence (`CREDITS.md`).
+- `deploy/README.md` says how to compare the code on the network with this repository.
+
+### Evidence
+
+- A purchase on the live site with the owner's own passkey, not a simulated one: paid `3201850297939f0df85068d949a44b7fb2e3fd1deb43a1740de9aef071fdaa33`, protected `dde8065b5762b55c8345b54f1c3cc907c47f939e3fc47545c4dab4a2aa139673`, checked twice `7f4abaf46ea666fe0e4921afd94c5d2238a8069bc096d15dd124e3eadf56ca05` `edb3268367d24683367c429afcb6bcd12e08b2ef9211e4bb12617568812a8955`, and 1.60 tUSDC paid by the server's keeper `a9538d49b25f8f89e8dda73ca3cefb4f46615746eeadd35e049c11d033286beb`.
+- Two more of the same owner: 1.20 tUSDC for a notebook `3e60929e4c859c8271fe6bdea75a4b213a3189756bddf6e01af61e9244100478`, and order `A1BF3CE8`, paid `713507d673675f62b11d596f601f1aca221f690ee288806b9a49930339cb9fa3` and protected `9f1b7dcbd021ea93569961a25aad0834ee3bea99e771a30406c7e458e51009b7`.
+- The code of all eight contracts on the network has the fingerprint in our files.
+- Contract tests 84 pass; TypeScript tests 217 pass, 1 skipped (it needs a separate Postgres).
+- 17 transactions and 4 sites linked from the README and guides were opened: all answer.
+
+### Found while checking
+
+- A build of the newest source gives other fingerprints for `pool`, `policy` and `claim` than the deployed ones. Reason: the types that they share with `attest` gained the zkTLS entries after the deployment. Their own code is unchanged, and the deployed commits `56a6c5a` and `bdb1216` reproduce every fingerprint exactly.
+
+### Next
+
+- Monday, after 09:30 UTC: the first 24-hour payout.
+- The final runs of step 3: the live journey three times, once on a phone and once with two visitors at the same time.
+- The video, and its link in the README.
