@@ -1210,3 +1210,9 @@ The owner's new film script says that AI agents act as the watchers. They were p
 - The new steps, tried in a fresh clone with new keys: `pnpm wallet:testnet` bought, protected and was paid, with a simulated passkey. Claims `84dbc325662cb237e480d68daebf19bee5c9413a712973ae6be711a05fbcb7b9` and `7d960d0b62a54af70bf9b86d1981d7df830842e6841f35aa7244a50c9c4ff025`, checked on the network.
 - README: sections "Who it is for" and "How to run", the purchase with AI agents, that no whole zkTLS payout was shown yet, and the limit of one check at a time. `.env.example` no longer says that three people hold the live watcher keys.
 - Lint, types, 227 TypeScript tests and 84 contract tests pass.
+
+### Live, Sunday 20 December 2026, 18:50 UTC
+
+- Pushed up to `d7e9fc8`; CI passed. The GitHub page now has a description and the website.
+- Both sites run that commit. Both databases were backed up first (`20261220T184951Z-*.sql.gz`). Both status pages: all "ok".
+- **Mistake, corrected within minutes:** the new folder came without `deploy/live/.env`, so the monitor watched only one site and the demo site had no link to the 24-hour version. The first start also left the 24-hour programs on the old code. The update steps in `deploy/live/README.md` now cover both.

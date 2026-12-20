@@ -52,10 +52,10 @@ git archive HEAD | ssh root@158.220.74.246 'cd /opt/dropback && docker compose -
 ```
 
 ```bash
-ssh root@158.220.74.246 'cd /opt/dropback && docker tag dropback dropback:before && mv src "src.$(date -u +%Y%m%dT%H%M%SZ)" && mv src.new src && cd src/deploy/live && docker compose build store && docker compose up -d'
+ssh root@158.220.74.246 'cd /opt/dropback && docker tag dropback dropback:before && cp -p src/deploy/live/.env src.new/deploy/live/.env && mv src "src.$(date -u +%Y%m%dT%H%M%SZ)" && mv src.new src && cd src/deploy/live && docker compose build store && docker compose --profile 24h up -d'
 ```
 
-Always unpack into an empty folder. Over the old one, files that we deleted stay behind and break the build. To go back, rename the folders again and run `docker tag dropback:before dropback` before `docker compose up -d`.
+Without `.env`, the monitor forgets the second site; without `--profile 24h`, the 24-hour version keeps running the old code. Always unpack into an empty folder. Over the old one, files that we deleted stay behind and break the build. To go back, rename the folders again and run `docker tag dropback:before dropback` before `docker compose up -d`.
 
 If `nginx.conf` changed, copy it to the path above, run `nginx -t`, and reload only if that passes.
 
