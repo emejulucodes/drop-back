@@ -1,19 +1,47 @@
-/* The opening scene */
+/* The opening slides */
 .hero {
   position: relative;
-  height: calc(100svh - 84px);
-  min-height: 580px;
-  max-height: 980px;
+  background: var(--graphite);
+}
+.slides {
+  display: flex;
+  height: calc(100svh - 84px - 64px);
+  min-height: 560px;
+  max-height: 920px;
+  margin: 0;
+  padding: 0;
+  overflow-x: auto;
+  list-style: none;
+  scroll-behavior: smooth;
+  scroll-snap-type: x mandatory;
+  scrollbar-width: none;
+}
+.slides::-webkit-scrollbar {
+  display: none;
+}
+.slides > li {
+  position: relative;
+  flex: 0 0 100%;
+  scroll-snap-align: start;
+  scroll-snap-stop: always;
+}
+.slide {
+  position: relative;
+  height: 100%;
   overflow: hidden;
-  background: #e6b71b;
   color: var(--ink);
   transition: color 900ms;
 }
-.hero img {
+.slide img {
   position: absolute;
   width: 100%;
   height: 100%;
   object-fit: cover;
+}
+.lamp {
+  background: #e6b71b;
+}
+.lamp img {
   object-position: 55% 100%;
 }
 .night {
@@ -28,21 +56,69 @@
 .dark .night {
   opacity: 1;
 }
+.deskSlide {
+  background: #d9d8d3;
+  color: var(--graphite);
+}
+.deskSlide img {
+  object-position: 50% 40%;
+}
+/* The words sit on the wall; a soft light keeps them readable. */
+.deskSlide::before {
+  content: "";
+  position: absolute;
+  z-index: 1;
+  inset: 0;
+  background: linear-gradient(
+    180deg,
+    rgb(240 239 235 / 0.92),
+    rgb(240 239 235 / 0.55) 38%,
+    transparent 60%
+  );
+}
+.protectSlide {
+  background: #0d0d0e;
+  color: #ffffff;
+}
+.protectPhoto {
+  position: absolute;
+  inset: 45% 0 0;
+  mask-image: linear-gradient(transparent, #000000 35%);
+}
+.protectPhoto img {
+  object-position: 50% 60%;
+}
+.back {
+  color: #4fd69c;
+}
 .heroText {
   position: relative;
+  z-index: 2;
   display: flex;
   flex-direction: column;
   height: 100%;
   padding: 32px var(--edge) 28px;
 }
-.heroText h1 {
-  font-size: clamp(46px, 13vw, 64px);
+.kicker {
+  margin-bottom: 14px;
+  font-size: 15px;
+  font-weight: 600;
+  letter-spacing: 0.01em;
+  opacity: 0.8;
+}
+.heroText h1,
+.heroText h2 {
+  font-size: clamp(42px, 12vw, 64px);
+  font-weight: 600;
   letter-spacing: -0.055em;
   line-height: 0.95;
+  text-wrap: balance;
 }
-.heroText p {
+.heroText > p:not(.kicker) {
+  max-width: 34ch;
   margin-top: 16px;
   font-size: 19px;
+  line-height: 1.4;
 }
 .heroActions {
   display: grid;
@@ -51,22 +127,29 @@
   margin-top: auto;
 }
 .heroText .heroBuy,
-.switch {
+.heroText .switch {
   display: inline-flex;
   align-items: center;
   justify-content: center;
   gap: 8px;
   min-height: 52px;
-  padding: 0 18px;
+  padding: 0 22px;
   white-space: nowrap;
   border: 0;
-  border-radius: 12px;
+  border-radius: 999px;
   background: #ffffff;
   color: var(--graphite);
   font-size: 16px;
   font-weight: 600;
   text-decoration: none;
   cursor: pointer;
+  transition:
+    scale 300ms var(--ease),
+    background 300ms;
+}
+.heroText .heroBuy:active,
+.heroText .switch:active {
+  scale: 0.97;
 }
 .heroText .heroBuy {
   background: var(--graphite);
@@ -76,8 +159,103 @@
   background: var(--yellow);
   color: var(--ink);
 }
-.hero :focus-visible {
+.deskSlide .heroText .switch {
+  background: rgb(255 255 255 / 0.85);
+}
+.protectSlide .heroText .heroBuy {
+  background: #ffffff;
+  color: var(--graphite);
+}
+.protectSlide .heroText .switch {
+  background: rgb(255 255 255 / 0.14);
+  color: #ffffff;
+}
+.slide :focus-visible {
   outline-color: currentColor;
+}
+
+/* The row that chooses a slide */
+.slideNav {
+  display: flex;
+  align-items: stretch;
+  gap: 8px;
+  height: 64px;
+  padding: 0 var(--edge);
+  border-bottom: 1px solid var(--rule);
+  background: #ffffff;
+}
+.slideTabs {
+  display: grid;
+  flex: 1;
+  grid-auto-columns: 1fr;
+  grid-auto-flow: column;
+  gap: 16px;
+}
+.slideTabs button {
+  position: relative;
+  min-width: 0;
+  padding: 18px 0 0;
+  overflow: hidden;
+  border: 0;
+  background: none;
+  color: var(--soft);
+  font: inherit;
+  font-size: 14px;
+  text-align: left;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.slideTabs [aria-current] {
+  color: var(--graphite);
+  font-weight: 600;
+}
+.slideLine {
+  position: absolute;
+  top: 8px;
+  left: 0;
+  right: 0;
+  height: 3px;
+  border-radius: 3px;
+  background: var(--rule);
+  overflow: hidden;
+}
+.slideLine::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: var(--graphite);
+  transform: scaleX(0);
+  transform-origin: left;
+}
+[aria-current] > .slideLine::after {
+  transform: scaleX(1);
+}
+.slideLine[data-moving]::after {
+  animation: fill linear both;
+  animation-duration: inherit;
+}
+.pause {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  margin: auto 0;
+  border: 1px solid var(--rule);
+  border-radius: 50%;
+  background: #ffffff;
+  color: var(--graphite);
+  cursor: pointer;
+}
+@keyframes fill {
+  from {
+    transform: scaleX(0);
+  }
+  to {
+    transform: scaleX(1);
+  }
 }
 
 /* Departments */
@@ -413,17 +591,36 @@
 }
 
 @media (min-width: 800px) {
-  .hero img {
+  .lamp img {
     object-position: 100% 60%;
+  }
+  .deskSlide img {
+    object-position: 50% 62%;
+  }
+  .deskSlide::before {
+    background: linear-gradient(
+      90deg,
+      rgb(240 239 235 / 0.94),
+      rgb(240 239 235 / 0.6) 34%,
+      transparent 58%
+    );
+  }
+  .protectPhoto {
+    inset: 0 0 0 38%;
+    mask-image: linear-gradient(90deg, transparent, #000000 30%);
+  }
+  .protectPhoto img {
+    object-position: 50% 50%;
   }
   .heroText {
     justify-content: center;
     padding-bottom: 8vh;
   }
-  .heroText h1 {
+  .heroText h1,
+  .heroText h2 {
     font-size: clamp(52px, 6vw, 104px);
   }
-  .heroText p {
+  .heroText > p:not(.kicker) {
     margin-top: 24px;
     font-size: 22px;
   }
@@ -431,6 +628,12 @@
     display: flex;
     gap: 12px;
     margin-top: 32px;
+  }
+  .slideTabs {
+    gap: 32px;
+  }
+  .slideTabs button {
+    font-size: 15px;
   }
   .promises {
     grid-template-columns: repeat(4, 1fr);
@@ -501,16 +704,20 @@
   }
 }
 @media (prefers-reduced-motion: no-preference) {
-  .heroText h1,
-  .heroText p,
-  .heroActions {
+  .slides > li:not([inert]) :is(.kicker, h1, h2, p, .heroActions) {
     animation: arrive 900ms var(--ease) both;
   }
-  .heroText p {
-    animation-delay: 120ms;
+  .slides > li:not([inert]) :is(h1, h2) {
+    animation-delay: 60ms;
   }
-  .heroActions {
+  .slides > li:not([inert]) .heroText > p:not(.kicker) {
+    animation-delay: 140ms;
+  }
+  .slides > li:not([inert]) .heroActions {
     animation-delay: 220ms;
+  }
+  .slides > li:not([inert]) .slide > img {
+    animation: settle 1600ms var(--ease) both;
   }
   @supports (animation-timeline: view()) {
     .tile {
@@ -521,9 +728,17 @@
   }
 }
 @media (prefers-reduced-motion: reduce) {
-  .hero,
+  .slide,
   .night {
     transition: none;
+  }
+  .slides {
+    scroll-behavior: auto;
+  }
+}
+@keyframes settle {
+  from {
+    scale: 1.06;
   }
 }
 @keyframes arrive {

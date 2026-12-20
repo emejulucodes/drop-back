@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { getImageProps } from "next/image";
+import Image, { getImageProps } from "next/image";
 import Link from "next/link";
 import { Suspense } from "react";
 import { formatAgo, formatUsd, formatUsdc } from "../../lib/format.ts";
@@ -11,7 +11,7 @@ import type { Offer } from "../../lib/shop/store.ts";
 import { PriceExample } from "../ui/example.tsx";
 import { Icon } from "../ui/icons.tsx";
 import { Cards } from "./card.tsx";
-import { Hero } from "./hero.tsx";
+import { Hero, LampSlide } from "./hero.tsx";
 import styles from "./home.module.css";
 import { Picture } from "./picture.tsx";
 import { RecentlyViewed } from "./viewed.tsx";
@@ -66,6 +66,9 @@ export default async function HomePage() {
   ]);
   const find = (id: string) => offers.find(({ product }) => product.id === id);
   const lamp = find("globe");
+  const forDesk = offers.filter(({ product }) => product.category === "desk");
+  const deskCount = forDesk.length;
+  const deskFrom = Math.min(...forDesk.map(({ priceCents }) => priceCents));
   const small = offers
     .filter(({ priceCents, stock }) => priceCents < 1_000 && stock > 0)
     .slice(0, 4);
@@ -75,11 +78,72 @@ export default async function HomePage() {
   );
   return (
     <>
-      <Hero
-        day={<Scene name="" />}
-        night={<Scene name="-night" />}
-        price={formatUsd(lamp?.priceCents ?? 0)}
-      />
+      <Hero labels={["The lamp", "Your desk", "Money back"]}>
+        <LampSlide
+          day={<Scene name="" />}
+          night={<Scene name="-night" />}
+          price={formatUsd(lamp?.priceCents ?? 0)}
+        />
+        <div className={`${styles.slide} ${styles.deskSlide}`}>
+          <Image
+            alt="A wooden desk with a keyboard, speakers, headphones and plants, by a window"
+            fill
+            sizes="100vw"
+            src="/products/desk.jpg"
+          />
+          <div className={styles.heroText}>
+            <p className={styles.kicker}>{deskCount} things for your desk</p>
+            <h2>
+              A desk you
+              <br />
+              want to sit at.
+            </h2>
+            <p>
+              A keyboard, a mouse, a notebook and more, from{" "}
+              {formatUsd(deskFrom)}.
+            </p>
+            <div className={styles.heroActions}>
+              <Link className={styles.heroBuy} href="/shop?category=desk">
+                Shop the desk
+              </Link>
+              <Link className={styles.switch} href="/shop">
+                See everything
+              </Link>
+            </div>
+          </div>
+        </div>
+        <div className={`${styles.slide} ${styles.protectSlide}`}>
+          <span className={styles.protectPhoto}>
+            <Image
+              alt=""
+              fill
+              sizes="(min-width: 800px) 62vw, 100vw"
+              src="/products/headphones.jpg"
+            />
+          </span>
+          <div className={styles.heroText}>
+            <p className={styles.kicker}>On every purchase, free</p>
+            <h2>
+              Cheaper next week?
+              <br />
+              <span className={styles.back}>The difference comes back.</span>
+            </h2>
+            <p>
+              Protect what you buy. If our price falls within {WINDOW_DAYS}{" "}
+              days, the difference goes to your wallet on its own, up to{" "}
+              {CAP_PERCENT}% of what you paid.
+            </p>
+            <div className={styles.heroActions}>
+              <Link className={styles.heroBuy} href="/dropback">
+                How it works
+              </Link>
+              <Link className={styles.switch} href="/shop">
+                Start shopping
+              </Link>
+            </div>
+          </div>
+        </div>
+      </Hero>
       <ul aria-label="Why shop here" className={styles.promises}>
         <li>
           <Icon name="shield" size={26} />
