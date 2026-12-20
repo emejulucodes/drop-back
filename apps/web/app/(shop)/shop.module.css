@@ -1146,21 +1146,6 @@
   display: grid;
   gap: 32px;
 }
-.orderPhoto {
-  position: relative;
-  min-height: 260px;
-  overflow: hidden;
-  border-radius: 24px;
-}
-.orderPhoto img {
-  object-fit: cover;
-}
-.shop .ordered h1 {
-  font-size: clamp(36px, 4.4vw, 56px);
-}
-.shop .ordered .rows {
-  margin-top: 24px;
-}
 .owner {
   display: flex;
   flex-wrap: wrap;
@@ -1203,9 +1188,6 @@
   }
   .besidePhoto {
     order: 2;
-  }
-  .orderPhoto {
-    min-height: 460px;
   }
   .links {
     display: flex;
@@ -1320,8 +1302,13 @@
     top: 88px;
   }
   .ordered {
-    grid-template-columns: 1fr 1fr;
-    gap: 64px;
+    grid-template-columns: 1fr minmax(360px, 440px);
+    align-items: start;
+    gap: 56px;
+  }
+  .ordered > :last-child {
+    position: sticky;
+    top: 88px;
   }
 }
 @media (min-width: 1100px) {
@@ -1391,6 +1378,17 @@
   min-height: 44px;
   color: var(--graphite);
 }
+.progress [data-done] > span {
+  display: inline-flex;
+  width: auto;
+  height: auto;
+  gap: 8px;
+  min-height: 44px;
+  border: 0;
+  color: var(--graphite);
+  font-size: inherit;
+}
+.progress [data-done] svg,
 .progress a svg {
   padding: 3px;
   border-radius: 50%;
@@ -1815,5 +1813,195 @@
     flex-direction: column;
     align-items: end;
     align-self: stretch;
+  }
+}
+
+/* Order confirmation */
+.receiptSide {
+  display: grid;
+  gap: 20px;
+  min-width: 0;
+}
+.thanks {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+}
+.shop .thanks h1 {
+  font-size: clamp(30px, 3.6vw, 44px);
+  line-height: 1.1;
+}
+.thanks p {
+  margin-top: 6px;
+  color: var(--soft);
+  font-variant-numeric: tabular-nums;
+}
+.paidMark {
+  display: grid;
+  flex: none;
+  width: 56px;
+  height: 56px;
+  place-items: center;
+  border-radius: 50%;
+  background: #0b7a4b;
+  color: #ffffff;
+  animation: paidIn 500ms var(--ease) both;
+}
+@keyframes paidIn {
+  from {
+    opacity: 0;
+    scale: 0.6;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .paidMark {
+    animation: none;
+  }
+}
+.boughtCard {
+  display: grid;
+  grid-template-columns: 96px 1fr;
+  gap: 16px;
+  padding: 18px;
+  border: 1px solid var(--rule);
+  border-radius: 20px;
+}
+.boughtText {
+  display: grid;
+  gap: 4px;
+  min-width: 0;
+}
+.boughtText .sums {
+  margin-top: 10px;
+}
+.fell {
+  margin-top: 8px;
+  padding: 8px 12px;
+  border-radius: 12px;
+  background: #fff3b8;
+  font:
+    500 14px / 20px "Figtree Variable",
+    sans-serif;
+}
+.next,
+.record {
+  padding: 22px;
+  border-radius: 20px;
+  background: var(--wash);
+}
+.next h2,
+.record h2 {
+  margin-bottom: 14px;
+  font-size: 18px;
+  letter-spacing: -0.01em;
+}
+.next ol {
+  display: grid;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.next li {
+  position: relative;
+  display: grid;
+  grid-template-columns: 28px 1fr;
+  gap: 14px;
+  padding-bottom: 18px;
+}
+.next li:last-child {
+  padding-bottom: 0;
+}
+.next li:not(:last-child)::after {
+  position: absolute;
+  top: 30px;
+  bottom: 2px;
+  left: 13.5px;
+  width: 1px;
+  background: var(--rule);
+  content: "";
+}
+.next li[data-state="done"]:not(:last-child)::after {
+  background: #0b7a4b;
+}
+.nextMark {
+  display: grid;
+  width: 28px;
+  height: 28px;
+  place-items: center;
+  border: 1px solid var(--rule);
+  border-radius: 50%;
+  background: #ffffff;
+  color: var(--soft);
+  font-size: 13px;
+  font-weight: 600;
+}
+.next [data-state="done"] .nextMark {
+  border-color: #0b7a4b;
+  background: #0b7a4b;
+  color: #ffffff;
+}
+.next [data-state="now"] .nextMark {
+  border-color: var(--graphite);
+  background: var(--graphite);
+  color: #ffffff;
+}
+.next p {
+  display: grid;
+  gap: 2px;
+  padding-top: 3px;
+  color: var(--soft);
+  font-size: 15px;
+}
+.next strong {
+  color: var(--graphite);
+  font-weight: 600;
+}
+.next [data-state="off"] strong {
+  color: var(--soft);
+}
+.record p {
+  display: grid;
+  grid-template-columns: 20px 1fr;
+  gap: 12px;
+  color: var(--soft);
+  font-size: 15px;
+}
+.record p + p {
+  margin-top: 12px;
+}
+.record svg {
+  margin-top: 1px;
+  color: var(--graphite);
+}
+.orderLinks {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 24px;
+}
+.orderLinks a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+}
+@media (min-width: 700px) {
+  .boughtCard {
+    grid-template-columns: 120px 1fr;
+    gap: 20px;
+  }
+}
+@media (max-width: 899px) {
+  .ordered {
+    gap: 20px;
+  }
+  .receiptSide {
+    display: contents;
+  }
+  .ordered > :last-child {
+    order: 1;
+  }
+  .receiptSide > .next,
+  .receiptSide > .record,
+  .receiptSide > .orderLinks {
+    order: 2;
   }
 }

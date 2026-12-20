@@ -14,13 +14,16 @@ export function Progress({ step }: { step: 1 | 2 | 3 }) {
     <ol aria-label="Your progress" className={styles.progress}>
       {STEPS.map(({ name, href }, index) => {
         const number = index + 1;
-        if (number < step && href) {
+        if (number < step) {
+          const done = (
+            <>
+              <Icon name="check" size={16} />
+              {name}
+            </>
+          );
           return (
-            <li key={name}>
-              <Link href={href}>
-                <Icon name="check" size={16} />
-                {name}
-              </Link>
+            <li data-done="" key={name}>
+              {href ? <Link href={href}>{done}</Link> : <span>{done}</span>}
             </li>
           );
         }
