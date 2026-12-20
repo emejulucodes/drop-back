@@ -15,7 +15,7 @@ export const metadata: Metadata = {
 
 const PROOFS: Record<string, string> = {
   Watchers:
-    "Two of three independent keys must agree on the price. Each watcher reads the shop's public price itself. On the live site an AI agent, Anthropic's Claude, also opens the item's page and says what it costs. If the two differ, the watcher signs nothing. The agent never sets the price and never holds the key. In this demonstration our own team runs the watchers on the same computer as the shop, so they are not independent yet. The product needs three operators on separate servers.",
+    "Two of three independent keys must agree on the price. Each watcher reads the shop's public price itself. On the live site an AI agent, an open model (Qwen) that runs on our own server, also opens the item's page and says what it costs. If the two differ, the watcher signs nothing. The agent never sets the price and never holds the key. In this demonstration our own team runs the watchers on the same computer as the shop, so they are not independent yet. The product needs three operators on separate servers.",
   ZkTls:
     "zkTLS proves what the store's server returned; we trust Reclaim's attestor signature for that.",
 };

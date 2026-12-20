@@ -32,11 +32,11 @@ Reads a price from the store and signs what it saw. The `attest` contract accept
 
 ## The AI agent
 
-With `PRICE_AGENT=on`, the watcher also asks Claude (`claude-opus-5-5`) what the product costs. The agent has one tool, `open_page`, which opens pages of this shop only. It opens `/listings/<listing_id>`, reads it, and answers with a price and the words that show it. It is not told which price to expect.
+With `AGENT_URL`, the watcher also asks an AI model what the product costs. The agent has two tools: `open_page`, which opens pages of this shop only, and `report_price`. It opens `/listings/<listing_id>`, reads it, and reports the price as the page shows it. It is not told which price to expect.
 
-The watcher signs only if that price equals the price endpoint's. So the agent can hold a signature back, but it can never set the price, and it never sees the key.
+The watcher signs only if that price stands on a page that the agent opened, and equals the price endpoint's. So the agent can hold a signature back, but it can never set the price, and it never sees the key.
 
-Each look is a paid request to Anthropic, usually two messages. After a failure the wait doubles, up to 15 minutes, and one watcher looks at most 200 times a day. If the model declines a request, Anthropic lets another of its models answer.
+The model is Qwen3.5 4B (Apache 2.0), run by [Ollama](https://ollama.com) on our own server: no account, key or bill. After a failure the wait doubles, up to 15 minutes, and one watcher looks at most 200 times a day, so a fault cannot keep the server busy.
 
 ## Run one
 
@@ -45,8 +45,8 @@ Each look is a paid request to Anthropic, usually two messages. After a failure 
 | `WATCHER_SECRET` | This watcher's secret key. Create it on the host and never share it |
 | `ATTEST_CONTRACT_ID` | `contracts.attest.id` in `deploy/testnet.json`. It changes with each deployment |
 | `STORE_URL` | `https://drop-back.app` |
-| `PRICE_AGENT` | `on` to use the AI agent. Without it, the price endpoint alone is enough |
-| `ANTHROPIC_API_KEY` | Needed if the agent is on. Create it at platform.claude.com, and set a spending limit there |
+| `AGENT_URL` | Where the AI model runs, such as `http://127.0.0.1:11434`. Without it, the price endpoint alone is enough |
+| `AGENT_MODEL` | Default `qwen3.5:4b` |
 | `HOST`, `PORT` | Default `127.0.0.1` and `8080` |
 
 ```bash

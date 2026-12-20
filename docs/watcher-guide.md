@@ -4,7 +4,7 @@ For a person who agreed to run one watcher on their own server. It takes about h
 
 ## What you are agreeing to
 
-A watcher reads a price from the shop's public address and signs what it saw. Ours also use an AI agent, which needs a paid key of your own: see "The AI agent" in [its README](../services/watcher/README.md). Without one, leave `PRICE_AGENT` out. A contract on Stellar pays a shopper only if two of three watchers signed the same price at the same time. Today one person holds all three keys. Your part is to hold one that nobody else has ever seen.
+A watcher reads a price from the shop's public address and signs what it saw. Ours also use an AI agent, which needs about 4 GB of memory more: see "The AI agent" in [its README](../services/watcher/README.md). On a smaller server, leave `AGENT_URL` out. A contract on Stellar pays a shopper only if two of three watchers signed the same price at the same time. Today one person holds all three keys. Your part is to hold one that nobody else has ever seen.
 
 - It is on Stellar's test network. No money here has any value, and your key holds none.
 - Your key can do one thing: sign prices. It cannot move anything.

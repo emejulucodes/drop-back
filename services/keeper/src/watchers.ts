@@ -5,7 +5,7 @@ import type { Proof, ProofSource } from "./keeper.ts";
 const MIN_SIGNATURES = 2;
 const HEALTH_MS = 3_000;
 /** Longer than a watcher's AI agent may take. */
-const OBSERVE_MS = 50_000;
+const OBSERVE_MS = 160_000;
 
 /** A watcher's answer. Keys and signatures are in hexadecimal. */
 export interface SignedPrice {

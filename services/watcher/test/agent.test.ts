@@ -1,10 +1,9 @@
 // A real watcher and a real store page. Only the AI model is replaced, by a
-// server that answers as the Claude API does, so that tests cost nothing.
+// server that answers as Ollama does.
 import assert from "node:assert/strict";
 import { createServer, type RequestListener, type Server } from "node:http";
 import type { AddressInfo } from "node:net";
 import { afterEach, test } from "node:test";
-import Anthropic from "@anthropic-ai/sdk";
 import { priceBody } from "@dropback/shared";
 import { Keypair } from "@stellar/stellar-sdk";
 import { PriceAgent, pageText } from "../src/agent.ts";
@@ -29,16 +28,23 @@ async function listen(server: Server): Promise<string> {
 }
 
 type Json = Record<string, unknown>;
-const opens = (path: string): Json => ({
-  stop_reason: "tool_use",
-  content: [{ type: "tool_use", id: "t1", name: "open_page", input: { path } }],
-});
-const says = (price_cents: unknown, evidence: unknown = "$6.40"): Json => ({
-  stop_reason: "end_turn",
-  content: [{ type: "text", text: JSON.stringify({ price_cents, evidence }) }],
-});
+const message = (content: Json): Json => ({ choices: [{ message: content }] });
+const calls = (name: string, input: unknown) =>
+  message({
+    content: "",
+    tool_calls: [
+      {
+        id: "t1",
+        type: "function",
+        function: { name, arguments: JSON.stringify(input) },
+      },
+    ],
+  });
+const opens = (path: string) => calls("open_page", { path });
+const says = (price: unknown) => calls("report_price", { price });
+const LOOKS = opens(`/listings/${LISTING}`);
 
-/** `turns` are the model's answers. The last one repeats. */
+/** `turns` are the model's answers, over and over. */
 async function setup(turns: Json[], page = PAGE, status = 200) {
   let now = 1_800_000_000;
   const asked: Json[] = [];
@@ -54,21 +60,15 @@ async function setup(turns: Json[], page = PAGE, status = 200) {
     createServer(async (request, response) => {
       let text = "";
       for await (const chunk of request) text += chunk;
-      const turn = turns[Math.min(asked.length, turns.length - 1)];
+      const turn = turns[asked.length % turns.length];
       asked.push(JSON.parse(text));
       response.writeHead(status, { "Content-Type": "application/json" });
-      response.end(
-        JSON.stringify({
-          id: "m",
-          type: "message",
-          role: "assistant",
-          ...turn,
-        }),
-      );
+      response.end(JSON.stringify(turn));
     }),
   );
   const agent = new PriceAgent({
-    client: new Anthropic({ apiKey: "not-a-key", baseURL }),
+    url: baseURL,
+    model: "test-model",
     storeUrl,
     timeoutMs: 2_000,
     now: () => now,
@@ -101,10 +101,10 @@ async function setup(turns: Json[], page = PAGE, status = 200) {
 
 /** What the tool gave back to the model, in its second request. */
 const toolResult = (asked: Json[]) =>
-  (asked[1] as { messages: { content: Json[] }[] }).messages[2]?.content[0];
+  (asked[1] as { messages: { content: string }[] }).messages[3]?.content ?? "";
 
 test("signs when the agent reads the same price on the page", async () => {
-  const w = await setup([opens(`/listings/${LISTING}`), says(640)]);
+  const w = await setup([LOOKS, says("$6.40")]);
   const { body, status } = await w.observe();
   assert.equal(status, 200);
   assert.equal(body.price_cents, 640);
@@ -112,18 +112,19 @@ test("signs when the agent reads the same price on the page", async () => {
     `/api/price/${LISTING}`,
     `/listings/${LISTING}`,
   ]);
-  assert.match(String(toolResult(w.asked)?.content), /\$6\.40/);
+  assert.match(toolResult(w.asked), /\$6\.40/);
   // The agent must find the price itself, so nobody tells it what to expect.
   assert.doesNotMatch(JSON.stringify(w.asked[0]), /640|6\.40/);
   assert.deepEqual((await w.health()).agent, {
-    model: "claude-opus-5-5",
+    model: "test-model",
     works: true,
   });
 });
 
 test("does not sign when the agent reads another price", async () => {
-  for (const price of [800, 100, 641]) {
-    const w = await setup([says(price)]);
+  for (const price of ["$8.00", "$1.00", "$6.41", "$1,640.00"]) {
+    const page = PAGE.replace("$6.40", price);
+    const w = await setup([LOOKS, says(price)], page);
     assert.deepEqual(await w.observe(), {
       status: 409,
       body: { error: "agent_disagrees" },
@@ -133,24 +134,35 @@ test("does not sign when the agent reads another price", async () => {
 });
 
 test("does not sign when the agent finds no clear price", async () => {
-  const w = await setup([says(null, "no price")]);
+  const w = await setup([LOOKS, says("")]);
   const { body } = await w.observe();
   assert.deepEqual(body, { error: "agent_sees_no_price" });
 });
 
+test("does not believe a price that is on no page it opened", async () => {
+  const cases: [Json[], string][] = [
+    [[says("$6.40")], PAGE], // opened nothing
+    [[opens("/nowhere-else"), says("$6.40")], "<p>Nothing here</p>"],
+    [[LOOKS, says("$6.40")], PAGE.replace("$6.40", "$16.40")],
+    [[LOOKS, says("$6.40")], PAGE.replace("$6.40", "$6.405")],
+  ];
+  for (const [turns, page] of cases) {
+    const w = await setup(turns, page);
+    assert.deepEqual((await w.observe()).body, { error: "agent_unavailable" });
+  }
+});
+
 test("does not sign when the agent fails", async () => {
   const bad: [Json, number][] = [
-    [{ type: "error", error: { type: "api_error", message: "down" } }, 400],
-    [{ stop_reason: "refusal", content: [] }, 200],
-    [{ stop_reason: "max_tokens", content: [] }, 200],
+    [{ error: { message: "model not found" } }, 404],
+    [{}, 200],
+    [message({ content: "It costs $6.40." }), 200], // never uses a tool
+    [says(640), 200],
     [says("640"), 200],
-    [says(6.4), 200],
-    [says(-640), 200],
-    [says(640, 5), 200],
-    [
-      { stop_reason: "end_turn", content: [{ type: "text", text: "$6.40" }] },
-      200,
-    ],
+    [says("about $6.40"), 200],
+    [says("-$6.40"), 200],
+    [calls("open_page", "nonsense"), 200],
+    [calls("buy", {}), 200],
     [opens("/shop"), 200], // never answers
   ];
   for (const [turn, status] of bad) {
@@ -173,21 +185,27 @@ test("the agent can open pages of this shop only", async () => {
     "/\\example.com/",
     "file:///etc/passwd",
   ]) {
-    const w = await setup([opens(path), says(640)]);
+    const w = await setup([opens(path), says("$6.40")]);
     await w.observe();
-    assert.equal(toolResult(w.asked)?.is_error, true, path);
+    assert.match(toolResult(w.asked), /not a page of this shop/, path);
     assert.deepEqual(w.visited, [`/api/price/${LISTING}`]);
   }
 });
 
-test("waits longer after each failure, so a fault costs little", async () => {
-  const w = await setup([says(800)]);
+test("refuses a page that is too long for the model", async () => {
+  const w = await setup([LOOKS, says("$6.40")], PAGE + "word ".repeat(5_000));
+  assert.deepEqual((await w.observe()).body, { error: "agent_unavailable" });
+  assert.match(toolResult(w.asked), /too long/);
+});
+
+test("waits longer after each failure, so a fault does not keep the server busy", async () => {
+  const w = await setup([LOOKS, says("$8.00")]);
   await w.observe();
   assert.deepEqual((await w.observe()).body, { error: "agent_waits" });
-  assert.equal(w.asked.length, 1);
+  assert.equal(w.asked.length, 2);
   w.pass(30);
   await w.observe();
-  assert.equal(w.asked.length, 2);
+  assert.equal(w.asked.length, 4);
   w.pass(30);
   assert.deepEqual((await w.observe()).body, { error: "agent_waits" });
   // One day of asking every 15 seconds.
@@ -195,17 +213,17 @@ test("waits longer after each failure, so a fault costs little", async () => {
     w.pass(1_500);
     await w.observe();
   }
-  assert.ok(w.asked.length < 60);
+  assert.ok(w.asked.length < 120);
 });
 
 test("stops at the daily limit, says so, and goes on the next day", async (t) => {
   t.mock.method(console, "log", () => {}); // 200 equal lines
-  const w = await setup([says(640)]);
+  const w = await setup([LOOKS, says("$6.40")]);
   for (let i = 0; i < 200; i += 1) {
     assert.equal((await w.observe()).status, 200);
   }
   assert.deepEqual((await w.observe()).body, { error: "agent_daily_limit" });
-  assert.equal(w.asked.length, 200);
+  assert.equal(w.asked.length, 400);
   assert.equal((await w.health()).agent.works, false);
   w.pass(86_400);
   assert.equal((await w.observe()).status, 200);

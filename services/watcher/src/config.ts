@@ -9,15 +9,19 @@ export interface Config {
   storeUrl: string;
   host: string;
   port: number;
-  /** The key of the AI agent, if this watcher uses one. */
-  anthropicKey?: string;
+  /** Where this watcher's AI agent runs, if it uses one. */
+  agent?: { url: string; model: string };
 }
 
 /** Reads and checks the settings. Errors never repeat a secret. */
 export function loadConfig(env: Record<string, string | undefined>): Config {
-  const anthropicKey = parseAgent(env);
   return {
-    ...(anthropicKey && { anthropicKey }),
+    ...(env.AGENT_URL && {
+      agent: {
+        url: parseOrigin("AGENT_URL", env.AGENT_URL),
+        model: env.AGENT_MODEL || "qwen3.5:4b",
+      },
+    }),
     key: parseKey(env.WATCHER_SECRET),
     domain: {
       networkPassphrase: env.STELLAR_NETWORK_PASSPHRASE || Networks.TESTNET,
@@ -27,17 +31,6 @@ export function loadConfig(env: Record<string, string | undefined>): Config {
     host: env.HOST || "127.0.0.1",
     port: parsePort("PORT", env.PORT || "8080"),
   };
-}
-
-/** A watcher that should use an agent must never quietly work without one. */
-function parseAgent(env: Record<string, string | undefined>) {
-  const { ANTHROPIC_API_KEY, PRICE_AGENT = "" } = env;
-  if (PRICE_AGENT === "" || PRICE_AGENT === "off") return undefined;
-  if (PRICE_AGENT !== "on") throw new Error("PRICE_AGENT must be on or off");
-  if (!ANTHROPIC_API_KEY) {
-    throw new Error("ANTHROPIC_API_KEY is needed if PRICE_AGENT is on");
-  }
-  return ANTHROPIC_API_KEY;
 }
 
 function parseKey(secret = ""): Keypair {

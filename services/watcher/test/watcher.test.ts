@@ -269,17 +269,12 @@ test("configuration mistakes stop the service at once", () => {
   assert.equal(config.storeUrl, "https://drop-back.app");
   assert.equal(config.domain.networkPassphrase, domain.networkPassphrase);
   assert.equal(config.port, 8080);
-  // A key alone turns nothing on, so nothing is paid for by accident.
-  assert.equal(
-    loadConfig({ ...good, ANTHROPIC_API_KEY: "k" }).anthropicKey,
-    undefined,
-  );
-  const withAgent = { ...good, ANTHROPIC_API_KEY: "k", PRICE_AGENT: "on" };
-  assert.equal(loadConfig(withAgent).anthropicKey, "k");
-  assert.throws(
-    () => loadConfig({ ...good, PRICE_AGENT: "on" }),
-    /ANTHROPIC_API_KEY/,
-  );
+  assert.equal(config.agent, undefined);
+  const AGENT_URL = "http://127.0.0.1:11434";
+  assert.deepEqual(loadConfig({ ...good, AGENT_URL }).agent, {
+    url: AGENT_URL,
+    model: "qwen3.5:4b",
+  });
   for (const url of ["http://localhost:3000", "http://127.0.0.1:3000/"]) {
     loadConfig({ ...good, STORE_URL: url });
   }
@@ -296,7 +291,7 @@ test("configuration mistakes stop the service at once", () => {
     ["STORE_URL", "ftp://localhost"],
     ["PORT", "abc"],
     ["PORT", "70000"],
-    ["PRICE_AGENT", "yes"],
+    ["AGENT_URL", "http://models.example"],
   ] as const) {
     assert.throws(
       () => loadConfig({ ...good, [name]: value }),

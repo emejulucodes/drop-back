@@ -50,13 +50,9 @@ export function createWatcher(options: WatcherOptions): Server {
       listing_id,
       storeTimeoutMs,
     );
-    const sighting = await options.agent?.confirm(listing_id, price);
-    if (sighting) {
-      const { evidence } = sighting;
-      // On one line, because a page wrote it.
-      console.log(
-        `the agent read ${price} cents for ${listing_id}: ${JSON.stringify(evidence)}`,
-      );
+    if (options.agent) {
+      await options.agent.confirm(listing_id, price);
+      console.log(`the agent read ${price} cents for ${listing_id} too`);
     }
     const signature = signReading(options.key, options.domain, {
       listingId: listing_id,

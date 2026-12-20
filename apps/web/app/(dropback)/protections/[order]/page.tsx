@@ -187,7 +187,7 @@ function answers(view: ProtectionView): {
             ? `The shop now asks ${formatUsd(shopPriceCents)}. We are checking it.`
             : "We are checking a lower price.",
         next: "AI agents are reading the shop's page. Two of them must agree on the price.",
-        when: "Usually within a minute.",
+        when: "Usually within a few minutes.",
       };
     case "waiting":
       return {

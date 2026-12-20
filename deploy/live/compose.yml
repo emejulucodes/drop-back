@@ -39,18 +39,33 @@ services:
     <<: *service
     working_dir: /app/services/watcher
     command: node src/main.ts
-    env_file:
-      [../../../secrets/watcher.env, &agent-key ../../../secrets/agent.env]
+    env_file: ../../../secrets/watcher.env
     environment: &watcher-settings
-      PRICE_AGENT: "on" # needs ANTHROPIC_API_KEY in agent.env
+      AGENT_URL: http://127.0.0.1:11434 # the service `model`
       STORE_URL: https://drop-back.app
       ATTEST_CONTRACT_ID: CCI5N46SOMVXINE3KNI2XZHKB7VFRFKQSGXC7IUKYNN63G4QTC4RNNPT
     mem_limit: 256m
+  # The watchers' AI model. It shares their network and listens only there. Other
+  # sites run on this server, so it gets half of the processor at most, and gives
+  # its memory back when nobody has asked for ten minutes. README.md, "AI model".
+  model:
+    <<: *service
+    image: ollama/ollama:0.40.25
+    depends_on: [watcher]
+    network_mode: service:watcher
+    environment:
+      OLLAMA_HOST: 127.0.0.1:11434
+      OLLAMA_CONTEXT_LENGTH: 8192
+      OLLAMA_KEEP_ALIVE: 10m
+      OLLAMA_NUM_PARALLEL: 1
+    volumes: [models:/root/.ollama]
+    cpus: 3
+    mem_limit: 5g
   # DEMO ONLY: a second key on the same server, so that payouts work before other
   # people run watchers. Whoever controls this server controls both keys.
   watcher2:
     <<: *watcher
-    env_file: [../../../secrets/watcher2.env, *agent-key]
+    env_file: ../../../secrets/watcher2.env
     environment: { <<: *watcher-settings, PORT: 8081 }
     network_mode: service:watcher
   # The keeper accepts watchers without https only on its own machine, so these
@@ -100,7 +115,7 @@ services:
     <<: *watcher
     profiles: [24h]
     environment: &watcher24-settings
-      PRICE_AGENT: "on"
+      AGENT_URL: http://127.0.0.1:11434
       STORE_URL: https://24h.drop-back.app
       ATTEST_CONTRACT_ID: CC2ZK2SBUFZEVO53XRZ7FUJ7MJ3KNRJPPZP4PPZ3IUJ3CPUSSQ6QYWN7
       PORT: 8082
@@ -109,7 +124,7 @@ services:
   watcher24b:
     <<: *watcher
     profiles: [24h]
-    env_file: [../../../secrets/watcher2.env, *agent-key]
+    env_file: ../../../secrets/watcher2.env
     environment: { <<: *watcher24-settings, PORT: 8083 }
     depends_on: [watcher]
     network_mode: service:watcher
@@ -144,5 +159,6 @@ services:
     volumes: [proofs:/data]
     mem_limit: 1g
 volumes:
+  models:
   proofs:
   db:

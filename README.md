@@ -62,7 +62,7 @@ A payout needs all of this, checked by `claim`: the purchase is active and unpai
 |---|---|
 | Could a shopper claim to have paid more? | No. The contract accepts only a receipt that the store signed |
 | Could our server invent a price drop? | Not with one key. Two of three allowed watchers must sign the same price, and each reads it itself. But see the next row |
-| What do the AI agents do? | On the live sites, each watcher sends an AI agent (Anthropic's Claude) to the item's public page, as a shopper would go. It must find the same price there as the shop's price data gives. If not, the watcher signs nothing. The agent never sets the price and never sees the key, so a wrong or tricked answer can delay a payout, but not cause one: [`agent.ts`](services/watcher/src/agent.ts). `pnpm demo` needs no keys, so its watchers read only the price data |
+| What do the AI agents do? | On the live sites, each watcher sends an AI agent to the item's public page, as a shopper would go. It must find the same price there as the shop's price data gives. If not, the watcher signs nothing. The agent never sets the price and never sees the key, so a wrong or tricked answer can delay a payout, but not cause one: [`agent.ts`](services/watcher/src/agent.ts). The model is open (Qwen3.5 4B) and runs on our own server. It is a download of several gigabytes, so `pnpm demo` leaves it out, and its watchers read only the price data |
 | Are those three keys independent today? | **No.** On the live site, two watchers run on the shop's own server, and one developer made all three keys. Whoever controls that server could sign a false price. The product needs three operators on separate servers |
 | Could anybody stop a payout? | Anybody may call `claim`, not only our keeper, and the money can only go to the shopper. But if nobody takes the two readings while the price is low, there is nothing to claim |
 | Could the pool promise more than it has? | No. Each payout is set aside beforehand, and new protections stop at 80% of the pool |
@@ -87,7 +87,7 @@ The shop, because a shopper who is covered has less reason to wait for a sale. T
 | Working product | The [live site](https://drop-back.app) and its [status page](https://drop-back.app/status); `pnpm demo`; the transactions below |
 | Innovation | A price drop proven to a contract, and paid without a claim form. `attest` binds a zkTLS proof to one website, listing, price and time: [`zktls.rs`](contracts/attest/src/zktls.rs) |
 | Market fit | Any shop could add it: its server signs a receipt and publishes a price. Shoppers confirm with a passkey and read dollars; addresses and transactions are behind "See the proof" |
-| Code quality | 84 contract tests and 225 TypeScript tests, also run in [CI](https://github.com/emejulucodes/drob-back/actions); [our security review](docs/security-review.md), with the attacks tried; [every step and mistake](BUILD_LOG.md) |
+| Code quality | 84 contract tests and 227 TypeScript tests, also run in [CI](https://github.com/emejulucodes/drob-back/actions); [our security review](docs/security-review.md), with the attacks tried; [every step and mistake](BUILD_LOG.md) |
 
 One purchase on the live site, paid with the project owner's own passkey. The shop's keeper did everything after the price drop:
 
@@ -105,7 +105,7 @@ All addresses, settings and transactions: [demo](deploy/testnet.json), [24-hour 
 
 ## Known limits
 
-- The AI agents need Anthropic's service. While it does not answer, payouts wait, and the status page says so.
+- The AI model runs on one server without a graphics card, so a check takes longer than a plain program would. If it stops, payouts wait, and the status page says so.
 - The page and the price data come from the same shop. The agents catch a shop that shows one price and reports another, not a shop that lies in both.
 - A dishonest store controls its own prices and receipts. Proof shows what the store published, not that it was fair.
 - A returned item is not noticed: its protection still pays.

@@ -1158,23 +1158,23 @@ The owner's new film script says that AI agents act as the watchers. They were p
 
 ### Done
 
-- With `PRICE_AGENT=on`, a watcher asks Claude (`claude-opus-5-5`) what the item costs. The agent opens the shop's page with its one tool and answers without knowing which price we expect. The watcher signs only if that equals the price endpoint. So a wrong or tricked answer can hold a signature back, but not make a false one. Contracts and keys are unchanged.
+- The first version, commit `0882318`, used Claude and needed a paid key. The owner asked for a free AI instead. Online free plans are too small: Groq allows 100 requests a day, and a payout needs 8. So the agent now uses an open model, Qwen3.5 4B (Apache 2.0), on our own server.
+- With `AGENT_URL`, a watcher asks that model what the item costs. The agent opens the shop's page and answers without knowing which price we expect. The watcher signs only if that price stands on a page the agent opened, and equals the price endpoint. So a wrong or tricked answer can hold a signature back, but not make a false one. Contracts and keys are unchanged.
 - `/listings/<listing_id>` is a new public page, because every visitor has their own prices and the product pages depend on a cookie. It shows the catalogue's name, not a name that a visitor typed, so nobody can write to the agent through it.
-- Cost is limited: the wait after a failed look doubles up to 15 minutes, and one watcher looks at most 200 times a day.
+- The load is limited: the wait after a failed look doubles up to 15 minutes, and one watcher looks at most 200 times a day.
 - A watcher whose agent fails does not count as answering, so `/status` and the monitor's messages report it.
-- `@anthropic-ai/sdk` 1.23.0 is a new dependency of the watcher: the official client for the Claude API.
-- `pnpm demo` uses no agent, because it must run without keys. The README says so.
+- `pnpm demo` uses no agent, because the model is a large download. The README says so.
 
 ### Evidence
 
-- 225 TypeScript tests pass, 8 of them new (one more needs a separate Postgres); lint, type check and build pass. The new tests replace only the AI model, with a local server.
+- 227 TypeScript tests pass, 10 of them new (one more needs a separate Postgres); lint, type check and build pass. The new tests replace only the AI model, with a local server.
 - `pnpm demo`, without an AI key: passed in 185 seconds. Payout of 25 tUSDC `467104bf525a368dd67a00f1dfe528e515b10d7383910fa53383dccaffbd6fea`; forged reading failed `1d6cb85c23efb28c3fb398323f8aaefce925a8216feaf547ba3935522deb1a5d`; second claim failed `b773d96ffdbd3800ad4d58c42484196363d8929be1e1cc62401ab4b81ed0b57d`.
 
 ### Not checked yet
 
-- No real answer from the AI has been seen: that needs the owner's key. Until then the live sites keep the old watchers.
+- The real model has not read a page yet. That needs two downloads on the server: the Ollama program (3.5 GB) and the model (3.3 GB). Until then the live sites keep the old watchers.
 
 ### Next
 
-- The owner puts the key on the server. Then: a real look at the fixed listing `kb-7f3a`, the update of both sites, a new recorded purchase, and the film from the new script.
+- After the owner's yes: download, measure speed and accuracy on real pages, update both sites, record a new purchase, and make the film from the new script.
 - Monday, after 09:30 UTC: the first 24-hour payout.
