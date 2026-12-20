@@ -4,7 +4,7 @@ import Link from "next/link";
 import { findProduct, orderName } from "../../../lib/catalogue.ts";
 import { formatMoment, formatUsd, formatUsdc } from "../../../lib/format.ts";
 import { visit } from "../../../lib/page.ts";
-import { getChain } from "../../../lib/server.ts";
+import { readEvents } from "../../../lib/protection-view.ts";
 import { readWallet } from "../../../lib/shopper-wallet.ts";
 import type { Protection } from "../../../lib/timeline.ts";
 import { gapNote } from "../../../lib/version.ts";
@@ -13,6 +13,7 @@ import { PriceExample } from "../../ui/example.tsx";
 import { Icon } from "../../ui/icons.tsx";
 import { Saved, SignIn } from "../../ui/passkey.tsx";
 import styles from "../dropback.module.css";
+import { OldNews } from "../old-news.tsx";
 
 export const metadata: Metadata = {
   title: { absolute: "My protections | DropBack" },
@@ -22,8 +23,7 @@ export default async function ProtectionsPage() {
   const { sessionId, store } = await visit();
   const orders = await store.orders(sessionId);
   const drops = await store.drops(orders, sessionId);
-  const { events, minGapSecs, token } = await getChain();
-  await events.refresh();
+  const { events, isFresh, minGapSecs, token } = await readEvents();
   const items = orders.flatMap((order) => {
     const protection = events.protection(order.id);
     return protection ? [{ order, protection }] : [];
@@ -34,6 +34,15 @@ export default async function ProtectionsPage() {
     (sum, { protection }) => sum + (protection.payout?.stroops ?? 0n),
     0n,
   );
+  if (items.length === 0 && orders.length > 0 && !isFresh) {
+    return (
+      <div className={styles.page}>
+        <AutoRefresh seconds={15} />
+        <h1>My protections</h1>
+        <OldNews />
+      </div>
+    );
+  }
   if (items.length === 0) {
     return (
       <div className={styles.hero}>
@@ -60,6 +69,7 @@ export default async function ProtectionsPage() {
     <div className={styles.page}>
       {open.length > 0 && <AutoRefresh seconds={5} />}
       <h1>My protections</h1>
+      {!isFresh && <OldNews />}
       <dl className={styles.totals}>
         <div>
           <dt>Sent to you</dt>

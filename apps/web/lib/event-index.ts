@@ -34,6 +34,8 @@ export interface History {
 }
 
 const MIN_REFRESH_MS = 2_000;
+/** While the network is away, only one visitor in this time waits for it. */
+const RETRY_MS = 10_000;
 
 /**
  * Everything that our contracts announced, kept in memory for all visitors. It
@@ -50,18 +52,30 @@ export class EventIndex {
   #cursor?: string;
   #refreshedAt = Number.NEGATIVE_INFINITY;
   #refreshing?: Promise<void>;
+  #failure?: { at: number; error: unknown };
 
   constructor(read: EventReader, history?: History) {
     this.#read = read;
     this.#history = history;
   }
 
-  /** Visitors who ask at the same moment share one request. */
+  /**
+   * Visitors who ask at the same moment share one request. After a failure,
+   * everything that was read before is still here.
+   */
   refresh(now = Date.now()): Promise<void> {
     if (now - this.#refreshedAt < MIN_REFRESH_MS) return Promise.resolve();
+    if (this.#failure && now - this.#failure.at < RETRY_MS) {
+      return Promise.reject(this.#failure.error);
+    }
     this.#refreshing ??= this.#readAll()
       .then(() => {
         this.#refreshedAt = now;
+        this.#failure = undefined;
+      })
+      .catch((error) => {
+        this.#failure = { at: now, error };
+        throw error;
       })
       .finally(() => {
         this.#refreshing = undefined;

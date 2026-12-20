@@ -41,7 +41,10 @@ export interface SignedReceipt {
 }
 
 export type ReceiptRefusal =
-  Exclude<ReceiptAnswer, "allowed"> | "price_already_lower" | "not_covered";
+  | Exclude<ReceiptAnswer, "allowed">
+  | "price_already_lower"
+  | "not_covered"
+  | "pool_full";
 
 export interface StoreOptions {
   repository: StoreRepository;
@@ -51,6 +54,8 @@ export interface StoreOptions {
   domain: SigningDomain;
   /** The most that one day's receipts may pay out, over all visitors. */
   dailyLimitCents: number;
+  /** Whether the pool can still promise a payout of this many cents. */
+  poolHasRoom?: (cents: number) => Promise<boolean>;
   /** Dearer purchases cannot be protected. No limit unless it is set. */
   coverUpToCents?: number;
   /** Unix time in seconds. Tests replace it. */
@@ -63,6 +68,7 @@ export class Store {
   constructor(options: StoreOptions) {
     this.#options = {
       coverUpToCents: Number.POSITIVE_INFINITY,
+      poolHasRoom: async () => true,
       now: () => Math.floor(Date.now() / 1_000),
       ...options,
     };
@@ -268,6 +274,10 @@ export class Store {
     const price = await repository.price(order.listingId);
     if (price === undefined || price < order.pricePaidCents) {
       return "price_already_lower";
+    }
+    // Asked first: a receipt that the contract refuses would still count.
+    if (!(await this.#options.poolHasRoom(capCents(order.pricePaidCents)))) {
+      return "pool_full";
     }
     const issuedAt = this.#options.now();
     const answer = await repository.allowReceipt(

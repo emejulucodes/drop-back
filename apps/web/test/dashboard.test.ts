@@ -184,7 +184,8 @@ test("the index survives a failure and repeated or unknown events", async () => 
   });
   await assert.rejects(index.refresh(0), /network/);
   fail = false;
-  await index.refresh(0);
+  await assert.rejects(index.refresh(9_999), /network/); // it waits a little
+  await index.refresh(10_000);
   assert.equal(index.protection("order")?.expiredTx, "end");
   assert.equal(index.readings("mug-1").length, 1);
 });

@@ -5,6 +5,8 @@ import { ShopperError } from "./shopper-error.ts";
 const KEY = "halfwatt-checkout";
 const POLL_MS = 2_000;
 const POLLS = 45;
+/** How long a payment may wait behind others before the shop begins with it. */
+const LOST_POLLS = 15;
 
 export interface Checkout {
   id: string;
@@ -55,9 +57,13 @@ function savedCheckout(): Checkout | undefined {
   return text ? JSON.parse(text) : undefined;
 }
 
+type Status = { status?: string; page?: string };
+
 /** The page to show if this checkout is already paid. */
 export async function checkoutStatus({ id }: Checkout) {
-  return result(await fetch(`/api/checkout/${id}`), id);
+  const answer = await readStatus(fetch(`/api/checkout/${id}`));
+  if (!answer) throw new Error("the checkout's status is unknown");
+  return result(answer, id);
 }
 
 /** Pays, and returns the page to show. */
@@ -66,27 +72,52 @@ export async function sendPayment(
   approval: string,
   wallet?: SavedWallet,
 ): Promise<string> {
-  const response = await fetch(`/api/checkout/${id}`, {
-    method: "POST",
-    // The wallet's details let the passkey open these orders elsewhere.
-    body: JSON.stringify({ approval, wallet }),
-  });
-  const page = await result(response, id);
+  const answer = await readStatus(
+    fetch(`/api/checkout/${id}`, {
+      method: "POST",
+      // The wallet's details let the passkey open these orders elsewhere.
+      body: JSON.stringify({ approval, wallet }),
+    }),
+  );
+  // Without an answer it may be paid, so ask until the shop knows.
+  const page = await result(answer ?? { status: "pending" }, id, !answer);
   if (page) return page;
   throw new ShopperError(
     "The network did not accept the payment, so nothing was paid. Please try again.",
   );
 }
 
-/** `undefined` if nothing was paid and the checkout is still open. */
+/**
+ * `undefined` if the connection broke, or something before the shop answered:
+ * that says nothing about the payment.
+ */
+async function readStatus(
+  request: Promise<Response>,
+): Promise<Status | undefined> {
+  try {
+    const answer: Status = await (await request).json();
+    return answer.status ? answer : undefined;
+  } catch {
+    return undefined;
+  }
+}
+
+/**
+ * Waits for the end of a payment. `undefined` if nothing was paid and the
+ * checkout is still open. After a lost answer the shop may not have begun with
+ * the payment yet, so "refused" counts only if it stays like that.
+ */
 async function result(
-  response: Response,
+  first: Status,
   id: string,
+  wasLost = false,
 ): Promise<string | undefined> {
-  let answer = await response.json();
-  for (let poll = 0; answer.status === "pending" && poll < POLLS; poll += 1) {
+  let answer = first;
+  for (let poll = 0; poll < POLLS; poll += 1) {
+    const isOpen = wasLost && answer.status === "refused" && poll < LOST_POLLS;
+    if (answer.status !== "pending" && !isOpen) break;
     await new Promise((resolve) => setTimeout(resolve, POLL_MS));
-    answer = await (await fetch(`/api/checkout/${id}`)).json();
+    answer = (await readStatus(fetch(`/api/checkout/${id}`))) ?? answer;
   }
   switch (answer.status) {
     case "paid":
@@ -96,7 +127,7 @@ async function result(
       return undefined;
     case "pending":
       throw new ShopperError(
-        "Your payment is on its way, but the network is slow. Do not pay again. Your order will appear under My orders.",
+        "Your payment may be on its way, but the network is slow. Wait a minute, then look under My orders. If it is not there, press the button again: you cannot pay twice.",
       );
     case "expired":
     case "not_found":
@@ -105,6 +136,6 @@ async function result(
         "This checkout was open for too long. Nothing was paid. Please try again.",
       );
     default:
-      throw new Error(`the payment's status: ${response.status}`);
+      throw new Error(`the payment's status: ${answer.status}`);
   }
 }

@@ -901,7 +901,7 @@ Item 6 of the approved list. **The contracts are on testnet. The website for the
 
 ## Own Stellar wallet and more test money, Sunday 20 December 2026
 
-Item 6b of the approved list. **Not on GitHub or the live site yet.**
+Item 6b of the approved list.
 
 ### Done
 
@@ -930,4 +930,49 @@ Item 6b of the approved list. **Not on GitHub or the live site yet.**
 
 ### Next
 
-- Put both versions online, then item 7: failure handling.
+- Item 7: failure handling. The 24-hour version goes online once its DNS record and its USDC exist.
+
+## Own wallet live, Sunday 20 December 2026
+
+Commit `ffb396d` (items 6 and 6b) is on GitHub and on `https://drop-back.app`. The 24-hour version stays switched off there. The database was backed up first: 34 orders, 3 passkeys and 2 starter gifts before and after. Migration 7 ran. 14 pages answer 200.
+
+## When something fails, Sunday 20 December 2026
+
+Item 7 of the approved list. **Not on GitHub or the live site yet.**
+
+### Done
+
+- **Lost answers.** The store sends the same transaction again until the network has decided, and always asks for the result as well. Sending the same one twice cannot charge twice. If the shopper's browser loses the answer, the page finds the payment by itself and opens the order.
+- **Slow or missing network.** Every question to the network now has a time limit. Pages open with what we already know and say that it may be old. An order page never claims "not protected" when it cannot know.
+- **Full pool.** The order page says so before the shopper signs, and the store then signs no receipt. If the pool fills up in between, the contract refuses and the shopper reads why.
+- **Other refusals** of the contract (receipt too old, order already protected) are explained in plain words.
+- An unpaid checkout ends after 15 minutes. The database has time limits too.
+- While the store restarts, visitors see a page that tries again by itself (`deploy/live/unavailable.html`).
+
+### Found while checking my own work
+
+- On the old version with a silent network, `/pool` and `/dropback` had not finished after 20 seconds.
+- My first repair sent a payment again but never asked whether it had arrived. Found by a run in which every answer to a sending was lost.
+- The page that follows a protection cancelled its own question when the network was slower than its interval, so it never moved. It now waits for each answer.
+- The test browser's script waited for ever after that browser had ended. It now stops with an error.
+- The passkey test still expected an error message after a lost answer. The page now recovers without one, so the test asks for that, and for exactly one charge.
+
+### Evidence
+
+- Web tests: 126 pass, 0 fail, 1 skipped (it needs a separate Postgres). Keeper tests: 31 pass. Type check, lint and production build pass.
+- Network silent: pages open after 5 to 10 seconds. Network down: at once. All answer 200.
+- Whole journeys on testnet with a disturbed network (own wallet, simulated extension, each paid 1.20 tUSDC):
+  - every answer to a sending lost (17 times): payment `5d4e7ee9fc108d06384c1eb8d54bf188483e544acb747c581667e8c45edd1ef3`, payout after 99 seconds `203333d22cc4a10eeee180840b8ac6000eabdf1598cd2a1c970de53a9cf7573c`
+  - every answer 3 seconds late: payment `ffca849d4a774e32114669a9f88b63f0cabfad1240cc876140bdc6fd9c11e9ca`, payout after 96 seconds `7907afd86fceb5e78271dbf3e0f2a1590fdb9a86b2ec9421fe125a5740f0a3e2`
+- `pnpm wallet:testnet`: passed. The payment whose answer was lost, charged once: `7e45b3714d60fc397c8784b5b947eb97d2c0b263a99e2c684e7f15bd8a9f7cb0`.
+- `pnpm e2e:testnet`, two keepers, one killed and restarted: exactly 25 tUSDC, once: `d236e76ab409057aa875751d91adbef6095ec8be85c22b2df08a19b2cf3812bc`.
+- `pnpm demo` from a clean copy: passed in 146 seconds.
+
+### Not tested
+
+- A really full pool in the browser. The contract and the store have tests for it. The page was looked at in a copy that was told that the pool is full.
+- The restart page behind nginx; that is checked with the next update of the server.
+
+### Next
+
+- Item 10: health checks, a status page, and alerts for a low pool or a stopped keeper.

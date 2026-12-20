@@ -5,7 +5,7 @@ import {
   formatUsd,
   formatUsdc,
 } from "../../lib/format.ts";
-import { getChain } from "../../lib/server.ts";
+import { readEvents } from "../../lib/protection-view.ts";
 import styles from "./dropback.module.css";
 
 /** The newest payouts on the network. They are public, and name nobody. */
@@ -37,9 +37,9 @@ export async function RecentPayouts() {
 
 async function read() {
   try {
-    const { events } = await getChain();
-    await events.refresh();
-    return events.payouts(5);
+    const { events, isFresh } = await readEvents();
+    const payouts = events.payouts(5);
+    return isFresh || payouts.length > 0 ? payouts : undefined;
   } catch (error) {
     console.error("the network did not answer:", error);
     return undefined;

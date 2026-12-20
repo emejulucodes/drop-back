@@ -61,6 +61,11 @@ export class Chrome {
 
   private constructor(socket: WebSocket) {
     this.#socket = socket;
+    // Otherwise a script would wait for ever for a browser that is gone.
+    socket.addEventListener("close", () => {
+      const error = { message: "the test browser has ended" };
+      for (const answer of this.#waiting.values()) answer({ error });
+    });
     socket.addEventListener("message", ({ data }) => {
       const message = JSON.parse(String(data)) as Message;
       if (message.id) this.#waiting.get(message.id)?.(message);
@@ -170,10 +175,14 @@ export class Chrome {
   async send<T>(method: string, params: object = {}): Promise<T> {
     this.#lastId += 1;
     const id = this.#lastId;
+    if (this.#socket.readyState !== WebSocket.OPEN) {
+      throw new Error(`${method}: the test browser has ended`);
+    }
     const answer = await new Promise<Message>((resolve) => {
       this.#waiting.set(id, resolve);
       this.#socket.send(JSON.stringify({ id, method, params }));
     });
+    this.#waiting.delete(id);
     if (answer.error) throw new Error(`${method}: ${answer.error.message}`);
     return answer.result as T;
   }

@@ -10,7 +10,12 @@ export interface Database {
 }
 
 export async function openDatabase(url: string): Promise<Database> {
-  const pool = new pg.Pool({ connectionString: url });
+  const pool = new pg.Pool({
+    connectionString: url,
+    // Say that something is wrong instead of waiting for ever.
+    connectionTimeoutMillis: 5_000,
+    query_timeout: 30_000,
+  });
   // Without this, a dropped idle connection would end the whole process.
   pool.on("error", (error) => console.error("database:", error.message));
   await migrate(pool);

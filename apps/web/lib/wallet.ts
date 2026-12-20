@@ -1,7 +1,7 @@
 // Paying and protecting with the shopper's wallet. Runs in the browser only.
 import { Client as Policies } from "@dropback/bindings/policy";
 import { type Transfer, transferApproval } from "@dropback/shared/transfer";
-import { Networks, rpc, type xdr } from "@stellar/stellar-sdk";
+import { Networks, type xdr } from "@stellar/stellar-sdk";
 import {
   IndexedDBStorage,
   SmartAccountKit,
@@ -21,15 +21,18 @@ import {
   enableAsset,
 } from "./own-wallet.ts";
 import type { SavedWallet } from "./passkey.ts";
+import { rpcServer, TESTNET_RPC_URL } from "./rpc.ts";
 import { ShopperError } from "./shopper-error.ts";
 import { savedWallet } from "./sign-in.ts";
 import type { SignedReceipt } from "./store.ts";
 import { WALLET_WASM_HASH, WEBAUTHN_VERIFIER } from "./wallet-config.ts";
 
 const NETWORK = {
-  rpcUrl: "https://soroban-testnet.stellar.org",
+  rpcUrl: TESTNET_RPC_URL,
   networkPassphrase: Networks.TESTNET,
 };
+
+const network = () => rpcServer(NETWORK.rpcUrl, 20_000);
 
 const RELAY_URL = "/api/relay";
 /**
@@ -40,6 +43,9 @@ const RELAY_URL = "/api/relay";
 const PASSKEY_RULE = 0;
 /** About 10 minutes. The store's receipt does not last longer either. */
 const SIGNATURE_LEDGERS = 120;
+
+const POOL_FULL =
+  "Everything in the pool is promised to other shoppers right now. Nothing was protected. You can try again later, as long as the price has not fallen.";
 
 /** A passkey wallet that we create, or the shopper's own Stellar wallet. */
 export type WalletKind = "passkey" | "own";
@@ -217,7 +223,7 @@ async function preparePayment(
 ) {
   const [balance, { sequence: latestLedger }] = await Promise.all([
     readBalance(checkout.id, owner),
-    new rpc.Server(NETWORK.rpcUrl).getLatestLedger(),
+    network().getLatestLedger(),
   ]);
   if (balance < transfer.stroops) {
     throw new ShopperError(
@@ -251,9 +257,14 @@ async function prepareCall(
   policyContractId: string,
 ): Promise<ProtectionCall> {
   const signed = await requestReceipt(orderId, owner);
-  const policies = new Policies({ ...NETWORK, contractId: policyContractId });
-  const { built, simulation, simulationData } =
-    await policies.create_policy(signed);
+  const policies = new Policies({
+    ...NETWORK,
+    contractId: policyContractId,
+    server: network(),
+  });
+  const { built, simulation, simulationData } = await askContract(() =>
+    policies.create_policy(signed),
+  );
   const operation = built?.operations[0];
   const [approval, ...others] = simulationData.result.auth;
   if (
@@ -266,6 +277,29 @@ async function prepareCall(
   }
   const { latestLedger } = simulation;
   return { func: operation.func, approval, latestLedger };
+}
+
+/** The `policy` contract's refusals that a shopper can do something about. */
+const CONTRACT_REFUSALS: Record<string, string> = {
+  "104": POOL_FULL,
+  "205": "That took longer than 10 minutes. Nothing was protected. Try again.",
+  "206":
+    "This order is protected already. This page will show it in a few seconds.",
+};
+
+/** Reads the answer too, because a refusal appears only there. */
+async function askContract<T extends { simulationData: unknown }>(
+  ask: () => Promise<T>,
+): Promise<T> {
+  try {
+    const answer = await ask();
+    void answer.simulationData;
+    return answer;
+  } catch (error) {
+    const [, code = ""] = /Error\(Contract, #(\d+)\)/.exec(String(error)) ?? [];
+    const message = CONTRACT_REFUSALS[code];
+    throw message ? new ShopperError(message) : error;
+  }
 }
 
 /** The store answers only after the network has confirmed the transaction. */
@@ -283,6 +317,11 @@ async function send(
       wallet,
     }),
   });
+  if (response.status === 429) {
+    throw new ShopperError(
+      "This connection has sent many transactions. Nothing was protected. Please wait a minute, or try again tomorrow.",
+    );
+  }
   const { success, hash, error } = await response.json();
   if (!success) throw new Error(`the relayer answered: ${error}`);
   return hash;
@@ -322,6 +361,7 @@ async function openWallet(kit: SmartAccountKit): Promise<string> {
 }
 
 const REFUSALS: Record<string, string> = {
+  pool_full: POOL_FULL,
   order_not_found: "This order does not belong to this browser.",
   price_already_lower:
     "The price has already dropped, so this order can no longer be protected.",

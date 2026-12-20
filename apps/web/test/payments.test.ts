@@ -52,6 +52,15 @@ test("orders exist only after the payment succeeded", async () => {
   );
 });
 
+test("an old checkout says so before the shopper signs", async () => {
+  const { clock, network, pay, payments } = await shop();
+  assert.equal(await payments.status("pay", SESSION), "refused");
+  clock.now += 901;
+  assert.equal(await payments.status("pay", SESSION), "expired");
+  assert.equal(await pay(), "expired");
+  assert.equal(network.sent.size, 0);
+});
+
 test("paying many times at once, and again later, pays once", async () => {
   const { network, orders, pay } = await shop();
   const answers = await Promise.all([pay(), pay(), pay()]);

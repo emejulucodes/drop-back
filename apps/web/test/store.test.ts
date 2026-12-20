@@ -265,6 +265,20 @@ test("the daily limit is 20 USDC unless it is set", () => {
   }
 });
 
+test("a full pool gives no receipt, and uses nothing up", async () => {
+  const visitor = new Visitor();
+  const { orderId } = await visitor.buy();
+  const { room } = network;
+  network.room = 19_999_999n; // the mug may cost the pool $2.00
+  for (let i = 0; i < 4; i += 1) {
+    const { body, status } = await visitor.receipt(orderId);
+    assert.deepEqual([status, body], [409, { error: "pool_full" }]);
+  }
+  network.room = 20_000_000n;
+  assert.equal((await visitor.receipt(orderId)).status, 200);
+  network.room = room;
+});
+
 test("the owner must be a wallet or account address", async () => {
   const visitor = new Visitor();
   const { orderId } = await visitor.buy();

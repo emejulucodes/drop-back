@@ -51,9 +51,10 @@ const ORDERED =
   "location.pathname.startsWith('/orders/') && document.readyState === 'complete' && location.href";
 
 /** Pays at the checkout with the passkey, and returns the order's address. */
-async function buy(name = "a payment"): Promise<string> {
+async function buy(name = "a payment", trouble?: string): Promise<string> {
   const started = Date.now();
   await chrome.open(`${SITE}/checkout/${PRODUCT}`);
+  if (trouble) await chrome.evaluate(trouble);
   await press(PAY);
   const result = String(await chrome.until(`${ALERT} ?? (${ORDERED})`, 90));
   assert.match(result, /\/orders\/[0-9a-f]{64}$/, name);
@@ -262,8 +263,9 @@ if (isLocal) {
   assert.equal(await ownerOf(third), wallet);
 
   // The answer gets lost on the way back, after the network took the payment.
-  await chrome.open(`${SITE}/checkout/${PRODUCT}`);
-  await chrome.evaluate(`
+  // The page must find the payment by itself, and not pay again.
+  const before = await balanceOf(wallet);
+  const lostAnswer = `
     const original = window.fetch;
     window.fetch = async (url, options) => {
       const answer = await original(url, options);
@@ -271,12 +273,9 @@ if (isLocal) {
       if (!isPayment) return answer;
       window.fetch = original;
       throw new TypeError("the test lost the answer");
-    }`);
-  await press(PAY);
-  assert.match(String(await chrome.until(ALERT, 90)), CONNECTION);
-  const paid = await balanceOf(wallet);
-  await buy("a lost answer: pressing again finds the payment");
-  assert.equal(await balanceOf(wallet), paid, "it paid twice");
+    }`;
+  await buy("a lost answer: the page finds the payment by itself", lostAnswer);
+  assert.equal(before - (await balanceOf(wallet)), 60_000_000n);
   await expectRefused("a fourth protection", /3 purchases/);
   assert.equal(payments.size, 4, "every order has its own payment");
 } else {

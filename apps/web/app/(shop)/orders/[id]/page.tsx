@@ -4,7 +4,10 @@ import { notFound } from "next/navigation";
 import { findProduct, orderName } from "../../../../lib/catalogue.ts";
 import { formatMoment, formatUsd } from "../../../../lib/format.ts";
 import { visit } from "../../../../lib/page.ts";
-import { readProtections } from "../../../../lib/protection-view.ts";
+import {
+  poolHasRoom,
+  readProtections,
+} from "../../../../lib/protection-view.ts";
 import { COMMISSION_PERCENT } from "../../../../lib/rules.ts";
 import { getFeePayer, policyContractId } from "../../../../lib/server.ts";
 import { isOwnWallet } from "../../../../lib/wallet-kind.ts";
@@ -25,8 +28,8 @@ export default async function OrderPage({
   if (!order) notFound();
   const price = (await store.price(order.listingId)) ?? order.pricePaidCents;
   const addresses = await store.wallets(sessionId);
-  const protections = await readProtections([order]);
-  const protection = protections?.get(order.id);
+  const { found, isFresh } = await readProtections([order]);
+  const protection = found.get(order.id);
   const product = findProduct(order.product);
   const name = orderName(order);
   return (
@@ -83,7 +86,12 @@ export default async function OrderPage({
         <Cover
           canPay={getFeePayer() !== undefined}
           covered={store.covers(order.pricePaidCents)}
-          network={protections !== undefined}
+          hasRoom={
+            protection || !isFresh
+              ? true
+              : await poolHasRoom(order.pricePaidCents)
+          }
+          network={isFresh}
           order={order}
           own={addresses.length > 0 && isOwnWallet({ addresses })}
           policyContractId={policyContractId()}

@@ -12,6 +12,7 @@ import { Challenges } from "./passkey.ts";
 import { type PaymentNetwork, Payments } from "./payments.ts";
 import { PostgresRepository } from "./postgres-repository.ts";
 import type { StoreRepository } from "./repository.ts";
+import { TESTNET_RPC_URL } from "./rpc.ts";
 import { toStroops } from "./rules.ts";
 import { Sender } from "./sender.ts";
 import { Store } from "./store.ts";
@@ -206,8 +207,7 @@ async function paymentNetwork(): Promise<PaymentNetwork> {
   };
 }
 
-const rpcUrl = () =>
-  process.env.STELLAR_RPC_URL || "https://soroban-testnet.stellar.org";
+const rpcUrl = () => process.env.STELLAR_RPC_URL || TESTNET_RPC_URL;
 export const policyContractId = () =>
   process.env.POLICY_CONTRACT_ID || deployment.contracts.policy.id;
 export const networkPassphrase = () =>
@@ -224,6 +224,7 @@ async function createStore(): Promise<Store> {
     products: PRODUCTS,
     dailyLimitCents: parseDailyLimit(env.DAILY_LIMIT_CENTS),
     coverUpToCents: parseCoverLimit(env),
+    poolHasRoom: async (cents) => (await getChain()).hasRoom(toStroops(cents)),
     signer: Keypair.fromSecret(secret),
     domain: {
       networkPassphrase: networkPassphrase(),

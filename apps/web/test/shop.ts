@@ -30,6 +30,8 @@ export class FakeNetwork implements PaymentNetwork, CommissionNetwork {
   /** What the pool received. */
   readonly contributed: bigint[] = [];
   readonly sent = new Map<string, Outcome>();
+  /** What the pool can still promise. */
+  room = 1_000_000_000n;
   next: Outcome = "done";
   #count = 0;
   readonly #name = Keypair.random().publicKey();
@@ -78,6 +80,7 @@ export function startFakeNetwork(): FakeNetwork {
     dropbackChain: Promise.resolve({
       tokenContractId: TOKEN,
       balance: async () => 100_000_000n,
+      hasRoom: async (stroops: bigint) => stroops <= network.room,
     }),
     dropbackCommissions: getRepository().then(
       (repository) => new Commissions(repository, network),

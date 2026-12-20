@@ -6,16 +6,17 @@ import {
   BASE_FEE,
   Networks,
   Operation,
-  rpc,
   TransactionBuilder,
   type xdr,
 } from "@stellar/stellar-sdk";
+import { rpcServer, TESTNET_RPC_URL } from "./rpc.ts";
 import { ShopperError } from "./shopper-error.ts";
 import { signInMessage } from "./wallet-message.ts";
 
 const TESTNET = { networkPassphrase: Networks.TESTNET };
 const DECLINED = -4;
-const server = () => new rpc.Server("https://soroban-testnet.stellar.org");
+/** Friendbot answers only when the account exists, which takes a while. */
+const server = () => rpcServer(TESTNET_RPC_URL, 30_000);
 
 /** The shopper said no in the wallet's window. */
 export class Declined extends Error {}

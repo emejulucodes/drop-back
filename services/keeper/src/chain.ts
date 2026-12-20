@@ -8,6 +8,8 @@ import type { Chain, Policy, Reading } from "./keeper.ts";
 import type { SignedPrice } from "./watchers.ts";
 
 const POLICY_NOT_FOUND = 207;
+/** Without a limit, one connection that hangs would stop every payout. */
+const REQUEST_MS = 15_000;
 
 export interface NetworkOptions {
   /** Pays the network fees. It has no special permission in any contract. */
@@ -44,6 +46,7 @@ export class StellarChain implements Chain {
     const shared = {
       rpcUrl,
       networkPassphrase,
+      server: new rpc.Server(rpcUrl, { timeout: REQUEST_MS }),
       publicKey: key.publicKey(),
       ...basicNodeSigner(key, networkPassphrase),
     };

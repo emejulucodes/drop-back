@@ -25,6 +25,7 @@ export type PayAnswer =
   | "pending"
   /** Not sent, or failed on the network. The shopper still has the money. */
   | "refused"
+  /** The same, and it is too late to pay for this checkout. */
   | "expired"
   | "not_found";
 
@@ -82,9 +83,6 @@ export class Payments {
     if (before !== "refused") return before;
     const payment = await repository.payment(sessionId, paymentId);
     if (!payment) return "not_found";
-    if (payment.createdAt + CHECKOUT_LIFETIME_SECS < this.#now()) {
-      return "expired";
-    }
     try {
       await this.#network.pay(payment, approval, async (tx, validUntil) => {
         if (!(await repository.startPayment(paymentId, tx, validUntil))) {
@@ -106,7 +104,9 @@ export class Payments {
     const payment = await this.#repository.payment(sessionId, paymentId);
     if (!payment) return "not_found";
     if (payment.paidAt !== undefined) return "paid";
-    return this.#settle(payment);
+    const answer = await this.#settle(payment);
+    const isOver = payment.createdAt + CHECKOUT_LIFETIME_SECS < this.#now();
+    return answer === "refused" && isOver ? "expired" : answer;
   }
 
   /** Finishes what a crash interrupted, for one visitor or for all. */

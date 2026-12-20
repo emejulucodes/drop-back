@@ -13,6 +13,7 @@ import { AutoRefresh } from "../../../auto-refresh.tsx";
 import { Curve, type Gap } from "../../../ui/curve.tsx";
 import { Countdown } from "../../countdown.tsx";
 import styles from "../../dropback.module.css";
+import { OldNews } from "../../old-news.tsx";
 import { ProgressLine } from "../../progress.tsx";
 import { Proof } from "../../proof.tsx";
 
@@ -39,6 +40,7 @@ export default async function ProtectionPage({
       <div className={styles.hero}>
         <p>{name}</p>
         <h1 aria-live="polite">{now}</h1>
+        {!view.isFresh && <OldNews />}
         {payout && (
           <p className={styles.actions}>
             <Link

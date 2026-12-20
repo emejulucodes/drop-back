@@ -14,6 +14,8 @@ interface Props {
   /** Whether this server can pay the network fees. */
   canPay: boolean;
   covered: boolean;
+  /** Whether the pool can still promise a payout for this. */
+  hasRoom: boolean;
   /** False if the Stellar network did not answer. */
   network: boolean;
   order: Order;
@@ -40,6 +42,7 @@ export function Cover(props: Props) {
 function content({
   canPay,
   covered,
+  hasRoom,
   network,
   order,
   own,
@@ -109,6 +112,19 @@ function content({
           {canPay
             ? "DropBack has a small pool of test money, so it covers only low prices for now."
             : "This shop has no account to pay the network fees (RELAYER_SECRET)."}
+        </p>
+      </>
+    );
+  }
+  if (!hasRoom) {
+    return (
+      <>
+        <h2>The pool is full right now.</h2>
+        <p>
+          It has promised other shoppers as much as it safely can. Room comes
+          back when their cover ends or the shop adds money. You can still protect this
+          later, as long as its price has not fallen.{" "}
+          <Link href="/pool">See the pool</Link>
         </p>
       </>
     );

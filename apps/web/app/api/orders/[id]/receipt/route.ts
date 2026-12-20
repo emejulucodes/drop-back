@@ -9,6 +9,7 @@ const STATUS: Record<ReceiptRefusal, number> = {
   order_not_found: 404,
   price_already_lower: 409,
   not_covered: 409,
+  pool_full: 409,
   protection_limit: 429,
   daily_limit: 429,
 };

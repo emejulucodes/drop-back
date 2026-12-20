@@ -2,7 +2,7 @@ import { Client as Attest, Method } from "@dropback/bindings/attest";
 import { Client as Claim } from "@dropback/bindings/claim";
 import { Client as Policies } from "@dropback/bindings/policy";
 import { Client as Pool } from "@dropback/bindings/pool";
-import { rpc } from "@stellar/stellar-sdk";
+import type { rpc } from "@stellar/stellar-sdk";
 import { Client as TokenClient } from "@stellar/stellar-sdk/contract";
 import {
   type DropBackEvent,
@@ -10,6 +10,7 @@ import {
   type EventPage,
   type History,
 } from "./event-index.ts";
+import { rpcServer } from "./rpc.ts";
 
 /** The network drops its oldest ledgers while we ask; stay clear of them. */
 const OLDEST_LEDGER_MARGIN = 100;
@@ -44,7 +45,9 @@ export class Chain {
 
   /** Finds the other contracts through the `policy` contract's settings. */
   static async connect(options: ChainOptions): Promise<Chain> {
-    const { history, policyContractId, ...network } = options;
+    const { history, policyContractId, ...rest } = options;
+    const server = rpcServer(rest.rpcUrl);
+    const network = { ...rest, server };
     const policies = new Policies({ ...network, contractId: policyContractId });
     const { claim: claimId, pool } = (await policies.config()).result;
     if (!claimId) throw new Error("the policy contract is not wired");
@@ -52,7 +55,6 @@ export class Chain {
     const settings = (await claim.config()).result;
     const attest = new Attest({ ...network, contractId: settings.attest });
     const { methods } = (await attest.config()).result;
-    const server = new rpc.Server(network.rpcUrl);
     const poolClient = new Pool({ ...network, contractId: pool });
     const tokenContractId = (await poolClient.config()).result.token;
     const token = await TokenClient.from<Token>({
@@ -109,6 +111,12 @@ export class Chain {
   /** What an address holds, in stroops. */
   async balance(id: string): Promise<bigint> {
     return (await this.#token.balance({ id })).result;
+  }
+
+  /** Whether the pool can still promise this much. Its contract decides. */
+  async hasRoom(stroops: bigint): Promise<boolean> {
+    const { balance, maxExposureBps, reserved } = await this.pool();
+    return (reserved + stroops) * 10_000n <= balance * BigInt(maxExposureBps);
   }
 
   /** Amounts are in stroops. */

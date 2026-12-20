@@ -43,7 +43,7 @@ export default async function OrdersPage({
     );
   }
   const offers = await store.offers(sessionId);
-  const protections = await readProtections(orders);
+  const { found, isFresh } = await readProtections(orders);
   return (
     <div className={styles.page}>
       <div className={styles.pageTop}>
@@ -70,12 +70,12 @@ export default async function OrdersPage({
               <span className={styles.itemText}>
                 <Link href={`/orders/${order.id}`}>{orderName(order)}</Link>
                 <span>{formatMoment(order.createdAt, true)}</span>
-                {protections && !protections.has(order.id) ? (
+                {isFresh && !found.has(order.id) ? (
                   <Link href={`/orders/${order.id}`}>
                     <Icon name="shield" size={18} /> Protect this price
                   </Link>
                 ) : (
-                  <Cover protection={protections?.get(order.id)} />
+                  <Cover protection={found.get(order.id)} />
                 )}
               </span>
               <span className={styles.amount}>
@@ -85,10 +85,10 @@ export default async function OrdersPage({
           );
         })}
       </ul>
-      {!protections && (
+      {!isFresh && (
         <p role="status">
-          We cannot reach the Stellar network, so we cannot show which orders
-          are protected. Your protections are safe.
+          We cannot reach the Stellar network, so a new protection or payout may
+          be missing here. Your protections are safe.
         </p>
       )}
       <Saved wallet={await readWallet(store, sessionId)} />

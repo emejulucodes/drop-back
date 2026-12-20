@@ -1,16 +1,22 @@
+import { setTimeout as sleep } from "node:timers/promises";
 import {
   BASE_FEE,
   Keypair,
   Operation,
   rpc,
+  type Transaction,
   TransactionBuilder,
   type xdr,
 } from "@stellar/stellar-sdk";
+import { rpcServer } from "./rpc.ts";
 
 /** 1 XLM. Protecting a purchase with a passkey cost 0.52 XLM when measured. */
 const MAX_FEE_STROOPS = 10_000_000n;
 const TIMEOUT_SECS = 60;
+/** Our clock and the network's may differ. */
+const SPARE_SECS = 10;
 const POLL_MS = 500;
+const REQUEST_MS = 15_000;
 
 /** The network would not accept this call, so it was never sent. */
 export class CallRefused extends Error {}
@@ -35,7 +41,7 @@ export class Sender {
   constructor(secret: string, rpcUrl: string, networkPassphrase: string) {
     this.#keypair = Keypair.fromSecret(secret);
     this.address = this.#keypair.publicKey();
-    this.#server = new rpc.Server(rpcUrl);
+    this.#server = rpcServer(rpcUrl, REQUEST_MS);
     this.#networkPassphrase = networkPassphrase;
   }
 
@@ -79,18 +85,41 @@ export class Sender {
     transaction.sign(this.#keypair);
     const hash = Buffer.from(transaction.hash()).toString("hex");
     await onSigned?.(hash, Number(transaction.timeBounds?.maxTime ?? 0));
-    const sent = await this.#server.sendTransaction(transaction);
-    if (sent.status !== "PENDING") {
-      throw new Error(`transaction ${hash} was not sent: ${sent.status}`);
-    }
-    const done = await this.#server.pollTransaction(hash, {
-      attempts: (TIMEOUT_SECS * 1_000) / POLL_MS,
-      sleepStrategy: () => POLL_MS,
-    });
-    if (done.status !== "SUCCESS") {
-      throw new Error(`transaction ${hash} ended as ${done.status}`);
-    }
+    await this.#deliver(transaction, hash);
     return hash;
+  }
+
+  /**
+   * Sends it until the network has decided. Sending the same transaction twice is
+   * harmless, so a lost answer or a busy network is no reason to give up. Nothing
+   * else leaves this account until then: it would take the same number.
+   */
+  async #deliver(transaction: Transaction, hash: string): Promise<void> {
+    const deadline = Date.now() + (TIMEOUT_SECS + SPARE_SECS) * 1_000;
+    let isAccepted = false;
+    let isFirst = true;
+    while (Date.now() < deadline) {
+      if (!isAccepted) {
+        const status = await this.#server.sendTransaction(transaction).then(
+          (answer) => answer.status,
+          (error) => noAnswer(hash, error),
+        );
+        // Later on, an error can also mean that the first one has succeeded.
+        if (status === "ERROR" && isFirst) {
+          throw new Error(`transaction ${hash} was not accepted`);
+        }
+        isAccepted = status !== undefined && status !== "TRY_AGAIN_LATER";
+      }
+      const found = await this.#server.getTransaction(hash).then(
+        (answer) => answer.status,
+        (error) => noAnswer(hash, error),
+      );
+      if (found === "SUCCESS") return;
+      if (found === "FAILED") throw new Error(`transaction ${hash} failed`);
+      isFirst = false;
+      await sleep(POLL_MS);
+    }
+    throw new Error(`the network did not decide about transaction ${hash}`);
   }
 
   /** What became of a transaction that was signed earlier. */
@@ -105,4 +134,9 @@ export class Sender {
     }
     return found.latestLedgerCloseTime > validUntil ? "failed" : "pending";
   }
+}
+
+function noAnswer(hash: string, error: unknown): undefined {
+  const reason = error instanceof Error ? error.message : String(error);
+  console.error(`transaction ${hash}, will ask again: ${reason}`);
 }

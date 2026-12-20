@@ -1,8 +1,25 @@
 import { soldAs } from "./catalogue.ts";
 import { visit } from "./page.ts";
 import type { Order } from "./repository.ts";
+import { capCents, toStroops } from "./rules.ts";
 import { getChain } from "./server.ts";
 import { type Protection, timeline } from "./timeline.ts";
+
+/**
+ * The contracts, with their newest events. If the network does not answer, the
+ * events that we know already have to do, and `isFresh` is false.
+ */
+export async function readEvents() {
+  const chain = await getChain();
+  const isFresh = await chain.events.refresh().then(
+    () => true,
+    (error) => {
+      console.error("the network did not answer:", error);
+      return false;
+    },
+  );
+  return { ...chain, events: chain.events, isFresh };
+}
 
 /**
  * One protected order, as its shopper may see it. `undefined` if the visitor
@@ -12,10 +29,12 @@ export async function loadProtection(orderId: string) {
   const { store, sessionId } = await visit();
   const order = await store.order(orderId, sessionId);
   if (!order) return undefined;
-  const { contracts, events, minGapSecs, token } = await getChain();
-  await events.refresh();
+  const { contracts, events, isFresh, minGapSecs, token } = await readEvents();
   const protection = events.protection(order.id);
-  if (!protection) return undefined;
+  if (!protection) {
+    if (!isFresh) throw new Error("this order may be protected; nobody knows");
+    return undefined;
+  }
   const droppedAt = (await store.drops([order], sessionId)).get(order.id);
   const steps = timeline(
     protection,
@@ -33,6 +52,7 @@ export async function loadProtection(orderId: string) {
     current: steps.find(({ state }) => state === "current")?.name,
     droppedAt,
     first,
+    isFresh,
     minGapSecs,
     order,
     product: soldAs(order),
@@ -55,22 +75,32 @@ export type ProtectionView = NonNullable<
 >;
 
 /**
- * The protections of these orders, by order ID. `undefined` if the Stellar
- * network does not answer: an order page must open without it.
+ * The protections of these orders, by order ID. An order page must open without
+ * the Stellar network, so this never fails.
  */
-export async function readProtections(
-  orders: Order[],
-): Promise<Map<string, Protection> | undefined> {
+export async function readProtections(orders: Order[]) {
+  const found = new Map<string, Protection>();
   try {
-    const { events } = await getChain();
-    await events.refresh();
-    const found = orders.flatMap(({ id }) => {
+    const { events, isFresh } = await readEvents();
+    for (const { id } of orders) {
       const protection = events.protection(id);
-      return protection ? [[id, protection] as const] : [];
-    });
-    return new Map(found);
+      if (protection) found.set(id, protection);
+    }
+    return { found, isFresh };
   } catch (error) {
-    console.error("the network did not answer:", error);
-    return undefined;
+    console.error("the contracts could not be read:", error);
+    return { found, isFresh: false };
+  }
+}
+
+/** Whether a purchase at this price still fits. The contract has the last word. */
+export async function poolHasRoom(pricePaidCents: number): Promise<boolean> {
+  try {
+    return await (await getChain()).hasRoom(
+      toStroops(capCents(pricePaidCents)),
+    );
+  } catch (error) {
+    console.error("the pool could not be read:", error);
+    return true;
   }
 }

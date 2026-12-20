@@ -119,7 +119,7 @@ test("an event that could not be kept is read again", async () => {
   );
   await assert.rejects(index.refresh(0), /database/);
   fail = false;
-  await index.refresh(0);
+  await index.refresh(10_000);
   await history.save([created], "9"); // twice changes nothing
   assert.deepEqual(asked, [undefined, undefined]);
   assert.equal((await history.load()).events.length, 1);
