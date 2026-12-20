@@ -1,12 +1,14 @@
-// Makes the store's till ready: funds its account, accepts tUSDC and adds test
-// money for new visitors.
+// Makes the store's accounts ready. The till gets an account, accepts tUSDC and
+// gets test money for new visitors. The relayer gets an account, so that it can
+// pay network fees.
 //
 //   pnpm till:testnet [amount]
-import { explorer, keyFromEnv } from "./lib/network.ts";
+import { ensureFunded, explorer, keyFromEnv } from "./lib/network.ts";
 import { giveTokens } from "./lib/till.ts";
 
 const till = keyFromEnv("TILL_SECRET");
 const amount = process.argv[2] ?? "1000";
+await ensureFunded(keyFromEnv("RELAYER_SECRET").publicKey());
 const hash = await giveTokens(keyFromEnv("TOKEN_ISSUER_SECRET"), [
   { key: till, amount },
 ]);

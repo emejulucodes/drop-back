@@ -4,13 +4,18 @@
 
 - **Try it:** [drop-back.app](https://drop-back.app), on Stellar testnet. You need a fingerprint, a face or a screen lock; no extension, no seed phrase. The shop gives you the test money.
 - **One real payout** from that site: [$1.60 for mugs that fell from $8.00 to $6.40](https://stellar.expert/explorer/testnet/tx/a9538d49b25f8f89e8dda73ca3cefb4f46615746eeadd35e049c11d033286beb).
-- **Run it yourself:** one command, below.
+- **Run it yourself:** one command, in [How to run](#how-to-run).
 
 Everything is on testnet. No money here has any value.
 
-## Run it
+## Who it is for
 
-Needs only Node.js 22.19+ and pnpm. No Rust, keys, wallet or account.
+- **Shoppers** who buy online and do not want to watch a price for a month, keep proof and argue with a shop. They confirm with a passkey, read dollars, and do nothing after that.
+- **Online shops** that want people to buy today instead of waiting for a sale. A shop signs a receipt, publishes a price and pays a small share of each sale into the pool.
+
+## How to run
+
+**The demo: one command.** It needs only Node.js 22.19+ and pnpm. No environment variables, Rust, keys, wallet or account.
 
 ```bash
 git clone https://github.com/emejulucodes/drob-back.git && cd drob-back
@@ -28,6 +33,18 @@ PASS  the pool holds 981 tUSDC, and nothing is reserved
 
 DEMO PASSED in 146 seconds.
 ```
+
+**The live site: nothing to install.** Open [drop-back.app](https://drop-back.app), buy something for up to $10.00, protect it, and lower its price yourself on the order page. The money arrives about three minutes later.
+
+**The shop on your own computer.** It needs its own contracts, because only the holder of our keys can sign receipts for ours. These commands create testnet keys in `.env`, deploy, fund the shop's accounts and start it:
+
+```bash
+pnpm keys && pnpm deploy:testnet && pnpm till:testnet && pnpm dev -p 3200
+```
+
+Then open `http://localhost:3200`. You can buy and protect there, but `pnpm dev` starts no watchers and no keeper, so nothing pays out by itself. With the shop still running, `pnpm wallet:testnet` in a second terminal starts them, and goes from the payment to the payout in Chrome with a simulated passkey. `pnpm deploy:testnet` writes your contract addresses into `deploy/testnet.json`.
+
+`pnpm keys` makes every secret that this needs. All other settings are optional and explained in [`.env.example`](.env.example).
 
 ## How it works
 
@@ -67,7 +84,7 @@ A payout needs all of this, checked by `claim`: the purchase is active and unpai
 | Could anybody stop a payout? | Anybody may call `claim`, not only our keeper, and the money can only go to the shopper. But if nobody takes the two readings while the price is low, there is nothing to claim |
 | Could the pool promise more than it has? | No. Each payout is set aside beforehand, and new protections stop at 80% of the pool |
 
-**zkTLS is built and tested, but the live sites do not use it.** `attest` can also accept a proof from Reclaim. zkTLS proves what the store's server returned; we trust Reclaim's attestor signature for that. Reclaim's own contract checks only that signature, and not which website it is about. So ours rebuilds the signed message itself, from text fixed at deployment. On a [trial contract](https://stellar.expert/explorer/testnet/contract/CCPJJWANZ5D6JUDESAOMHSNK4KGNKO27OF24EUUMSK5WIG2OFOBMUN4F), [our real proof was accepted](https://stellar.expert/explorer/testnet/tx/6ade2a82a3a2b3d7a4985c9aa4cc9872dc67cc57788550cb59b1ab4039b5ee5c), while [a genuine proof about another website](https://stellar.expert/explorer/testnet/tx/46013ffbc2885be5688aaeb2bd5054b5e23773b72044e0502df21062aca812d1), [a changed price](https://stellar.expert/explorer/testnet/tx/9ce72e9fbeb4f156396555e69c491d601d0e7b16851bcbd3245e30b3435001a5) and [the same proof again](https://stellar.expert/explorer/testnet/tx/b502ce67b251a2f34e1ce42230e0785ef4fb9b5f94011bc699073851f0e360db) failed. That contract accepts proofs up to 30 days old, because these were saved earlier; the real limit is 15 minutes. `pnpm zktls:testnet` repeats it.
+**zkTLS is built and tested, but the live sites do not use it.** `attest` can also accept a proof from Reclaim. zkTLS proves what the store's server returned; we trust Reclaim's attestor signature for that. Reclaim's own contract checks only that signature, and not which website it is about. So ours rebuilds the signed message itself, from text fixed at deployment. On a [trial contract](https://stellar.expert/explorer/testnet/contract/CCPJJWANZ5D6JUDESAOMHSNK4KGNKO27OF24EUUMSK5WIG2OFOBMUN4F), [our real proof was accepted](https://stellar.expert/explorer/testnet/tx/6ade2a82a3a2b3d7a4985c9aa4cc9872dc67cc57788550cb59b1ab4039b5ee5c), while [a genuine proof about another website](https://stellar.expert/explorer/testnet/tx/46013ffbc2885be5688aaeb2bd5054b5e23773b72044e0502df21062aca812d1), [a changed price](https://stellar.expert/explorer/testnet/tx/9ce72e9fbeb4f156396555e69c491d601d0e7b16851bcbd3245e30b3435001a5) and [the same proof again](https://stellar.expert/explorer/testnet/tx/b502ce67b251a2f34e1ce42230e0785ef4fb9b5f94011bc699073851f0e360db) failed. That contract accepts proofs up to 30 days old, because these were saved earlier; the real limit is 15 minutes. `pnpm zktls:testnet` repeats it. **Not shown yet:** a whole purchase paid out with fresh zkTLS proofs. Our two attempts failed before that, for reasons in the [build log](BUILD_LOG.md).
 
 ## What is simulated
 
@@ -99,13 +116,15 @@ One purchase on the live site, paid with the project owner's own passkey. The sh
 | [Second check, $6.40](https://stellar.expert/explorer/testnet/tx/edb3268367d24683367c429afcb6bcd12e08b2ef9211e4bb12617568812a8955) | 02:38:56 |
 | [**1.60 tUSDC to the shopper**](https://stellar.expert/explorer/testnet/tx/a9538d49b25f8f89e8dda73ca3cefb4f46615746eeadd35e049c11d033286beb) | 02:39:01 |
 
+The same journey later that day, with the AI agents reading the page before the watchers signed. Here the passkey was simulated: [paid $8.00](https://stellar.expert/explorer/testnet/tx/81741be9d8d905f1df7fd08d738c906789389f719c57b2d05b5cbe67a9bc334c), [protected](https://stellar.expert/explorer/testnet/tx/59f11499cf972484096d030950ae8b2d15f6a233f117a84653abb7f12833f4b8), [first check](https://stellar.expert/explorer/testnet/tx/0a6dfe0fbfba6b231d060b288988f7bbe858abc4d18c040e87009e6f03ed3b76), [second check](https://stellar.expert/explorer/testnet/tx/67aa29434db6b16f506f58b8ec8961cf262d93091c28d9bde98ddfd611cad946), [1.60 tUSDC paid](https://stellar.expert/explorer/testnet/tx/557d6ca9b0b5482f13c4114f0c8a3fc455b2c71afc32465bee063288da383c7c).
+
 The $120.00 to $95.00 run by a script, with two keepers, of which one was killed and restarted halfway: [protected](https://stellar.expert/explorer/testnet/tx/f14fdd2fd99638cd2e83b5ceeccb87079c492bee8256f660d27e3f947614d21f), [first check](https://stellar.expert/explorer/testnet/tx/07a2b3d2b39e0891323f9e002797e0eb767dad5cd812292b93206885fa7010a3), [second check](https://stellar.expert/explorer/testnet/tx/292882735a75ea5574f3b31051c76a1f0b95123c8b6d799719111dc674d1869b), [25 tUSDC paid](https://stellar.expert/explorer/testnet/tx/464d6c5b73fcfe5aba23185d56032469b4e421d69d167e44311ad94346f3a279). And [a forged price](https://stellar.expert/explorer/testnet/tx/c30f5c75784a2c9570b9cc7d74b03c34759c962d120a5995f1ba8954ca865d92), with genuine signatures that were made for another price: refused.
 
 All addresses, settings and transactions: [demo](deploy/testnet.json), [24-hour version](deploy/testnet-24h.json). How to check that the code on the network is the code in this repository: [deploy/README.md](deploy/README.md).
 
 ## Known limits
 
-- The AI model runs on one server without a graphics card, so a check takes longer than a plain program would. If it stops, payouts wait, and the status page says so.
+- The AI model runs on one server without a graphics card, so a check takes longer than a plain program would. If it stops, payouts wait, and the status page says so. All watchers share it, and the keeper looks at one item at a time, so many shoppers at once would wait for each other.
 - The page and the price data come from the same shop. The agents catch a shop that shows one price and reports another, not a shop that lies in both.
 - A dishonest store controls its own prices and receipts. Proof shows what the store published, not that it was fair.
 - A returned item is not noticed: its protection still pays.
@@ -124,7 +143,7 @@ Needs Node.js 22.19+, pnpm, rustup and Stellar CLI 30.1.0. `rust-toolchain.toml`
 
 | Task | Command |
 |---|---|
-| Run the site | `pnpm keys` and `pnpm till:testnet` once, then `pnpm dev` |
+| Run the site | See [How to run](#how-to-run) |
 | Check TypeScript | `pnpm lint && pnpm typecheck && pnpm test && pnpm build` |
 | Check contracts | `cargo fmt --all --check && cargo clippy --workspace --all-targets -- -D warnings && cargo test --workspace` |
 | Build contracts | `stellar contract build --locked --out-dir target/contracts` |

@@ -1200,3 +1200,13 @@ The owner's new film script says that AI agents act as the watchers. They were p
 - Most likely cause: the Mac, on battery, went to sleep in the middle of the run. Its power log shows only a short wake-up from sleep at 16:59:26 UTC, seconds before the start, and it was going in and out of sleep again at the end. The script stood still for more than nine minutes. The RPC was healthy afterwards. This says nothing about zkTLS itself.
 - **Still not shown:** a full zkTLS payout. Shown until now: a real proof accepted by the contract on testnet. Both live sites use watchers and are not affected; both answered "ok" afterwards.
 - Next, only if the owner wants it: one more run with the Mac on power and kept awake (`caffeinate -i pnpm zktls:e2e`). It needs two proofs.
+
+## The repository against the hackathon's requirements, Sunday 20 December 2026
+
+- Read the official rules on DoraHacks. Submissions opened on 14 December; our first commit is of 19 December.
+- A fresh clone of the public repository (`52c8774`): `pnpm install && pnpm demo` passed, 165 seconds, all in all under 4 minutes. Payout `763b47b9dc00d01d6a6b5b61a774acb6f14e08570c3ff1d16fd8cee96eccfde3`.
+- Checked by program: all 15 transaction links of the README as it was, with the outcome that it claims; all 9 contracts exist with the code in `deploy/`; no broken link; no Stellar key, API key, bot token or private key in the whole history.
+- **Found and fixed:** the README's steps to run the shop locally could not work for anybody else. They used our contracts with the reader's new keys, and nothing funded the account that pays network fees. Now `pnpm deploy:testnet` comes first, and `pnpm till:testnet` also funds that account.
+- The new steps, tried in a fresh clone with new keys: `pnpm wallet:testnet` bought, protected and was paid, with a simulated passkey. Claims `84dbc325662cb237e480d68daebf19bee5c9413a712973ae6be711a05fbcb7b9` and `7d960d0b62a54af70bf9b86d1981d7df830842e6841f35aa7244a50c9c4ff025`, checked on the network.
+- README: sections "Who it is for" and "How to run", the purchase with AI agents, that no whole zkTLS payout was shown yet, and the limit of one check at a time. `.env.example` no longer says that three people hold the live watcher keys.
+- Lint, types, 227 TypeScript tests and 84 contract tests pass.
