@@ -13,7 +13,7 @@ export async function RecentPayouts() {
   const payouts = await read();
   if (!payouts) return <p>We cannot reach the Stellar network right now.</p>;
   if (payouts.length === 0) {
-    return <p>There was no payout in the last 7 days. Yours could be next.</p>;
+    return <p>There is no payout to show yet. Yours could be the first.</p>;
   }
   return (
     <ul className={styles.recent}>

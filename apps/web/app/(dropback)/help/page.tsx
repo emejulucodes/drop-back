@@ -60,11 +60,20 @@ const TOPICS: { title: string; questions: [string, ReactNode][] }[] = [
     ],
   },
   {
-    title: "This device",
+    title: "Coming back",
     questions: [
       [
+        "Can I use another phone or computer?",
+        "Yes, if your passkey is there too. Apple, Google and most password managers copy passkeys to your other devices. Sign in from My orders.",
+      ],
+      [
         "My orders have disappeared.",
-        "Orders open only in the browser where you placed them. If you cleared its cookies, we cannot show them again. Protections still pay out.",
+        <>
+          If you protected at least one of them, open{" "}
+          <Link href="/orders">My orders</Link> and sign in with your passkey.
+          Orders that you never protected open only in the browser where you
+          placed them. Protections pay out either way.
+        </>,
       ],
       [
         "Who are you?",

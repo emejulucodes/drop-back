@@ -1,3 +1,5 @@
+import type { Database } from "./database.ts";
+import type { Passkey, SavedWallet } from "./passkey.ts";
 import type {
   Listing,
   NewOrder,
@@ -7,58 +9,13 @@ import type {
   StoreRepository,
 } from "./repository.ts";
 
-/** The part of a `pg` pool that this needs. */
-export interface Database {
-  query(
-    text: string,
-    values?: unknown[],
-  ): Promise<{ rows: Record<string, unknown>[] }>;
-}
-
-const SCHEMA = [
-  "CREATE TABLE IF NOT EXISTS sessions (id text PRIMARY KEY)",
-  `CREATE TABLE IF NOT EXISTS listings (
-    id text PRIMARY KEY,
-    session_id text NOT NULL REFERENCES sessions,
-    product text NOT NULL,
-    price_cents integer NOT NULL CHECK (price_cents > 0)
-  )`,
-  // Added after the first release.
-  "ALTER TABLE listings ADD COLUMN IF NOT EXISTS dropped_at bigint",
-  "CREATE INDEX IF NOT EXISTS listings_session ON listings (session_id)",
-  // One copy of each product, even when two requests arrive together.
-  "CREATE UNIQUE INDEX IF NOT EXISTS listings_product ON listings (session_id, product)",
-  // `protection` numbers a session's protected orders 1, 2, 3. The unique rule
-  // keeps the limit even when two requests arrive at the same moment.
-  `CREATE TABLE IF NOT EXISTS orders (
-    id text PRIMARY KEY,
-    session_id text NOT NULL REFERENCES sessions,
-    listing_id text NOT NULL REFERENCES listings,
-    product text NOT NULL,
-    price_paid_cents integer NOT NULL,
-    created_at bigint NOT NULL,
-    sequence bigint GENERATED ALWAYS AS IDENTITY,
-    protection integer,
-    UNIQUE (session_id, protection)
-  )`,
-  // What each day's receipts could pay out in total.
-  `CREATE TABLE IF NOT EXISTS daily_promises (
-    day bigint PRIMARY KEY,
-    cents bigint NOT NULL
-  )`,
-];
 const UNIQUE_VIOLATION = "23505";
 
 export class PostgresRepository implements StoreRepository {
   readonly #database: Database;
 
-  /** Creates any missing tables. */
-  static async open(database: Database): Promise<PostgresRepository> {
-    for (const statement of SCHEMA) await database.query(statement);
-    return new PostgresRepository(database);
-  }
-
-  private constructor(database: Database) {
+  /** The database must be up to date: see `migrate`. */
+  constructor(database: Database) {
     this.#database = database;
   }
 
@@ -85,7 +42,8 @@ export class PostgresRepository implements StoreRepository {
   async addListing(sessionId: string, listing: Listing) {
     await this.#rows(
       `INSERT INTO listings (id, session_id, product, price_cents)
-       VALUES ($2, $1, $3, $4) ON CONFLICT (session_id, product) DO NOTHING`,
+       VALUES ($2, $1, $3, $4) 
+       ON CONFLICT (session_id, product) WHERE NOT retired DO NOTHING`,
       [sessionId, listing.id, listing.product, listing.priceCents],
     );
   }
@@ -100,6 +58,7 @@ export class PostgresRepository implements StoreRepository {
       product: String(row.product),
       priceCents: Number(row.price_cents),
       ...(row.dropped_at !== null && { droppedAt: Number(row.dropped_at) }),
+      ...(row.retired === true && { retired: true as const }),
     }));
   }
 
@@ -225,6 +184,62 @@ export class PostgresRepository implements StoreRepository {
        )
        FROM own, promise WHERE orders.id = own.id RETURNING orders.id`,
       [sessionId, orderId, payoutCents, day, perDayCents, perSession],
+    );
+    return rows.length === 1;
+  }
+
+  async linkPasskey(
+    { credentialId, publicKey, wallet }: Passkey,
+    sessionId: string,
+  ) {
+    // Asked first: the new link itself would make the session look taken.
+    const isFree = !(await this.hasPasskey(sessionId));
+    const [row] = await this.#rows(
+      `INSERT INTO passkeys (credential_id, public_key, session_id, wallet)
+       VALUES ($1, $2, $3, $4)
+       ON CONFLICT (credential_id, public_key) DO UPDATE SET wallet = $4
+       RETURNING session_id`,
+      [credentialId, publicKey, sessionId, JSON.stringify(wallet)],
+    );
+    const home = String(row?.session_id);
+    if (isFree && home !== sessionId) await this.#move(sessionId, home);
+    return home;
+  }
+
+  /** One statement, so an order is never without its listing. */
+  async #move(from: string, to: string) {
+    await this.#rows(
+      `WITH moved AS (
+         UPDATE listings SET session_id = $2, retired = retired OR EXISTS (
+           SELECT FROM listings AS own WHERE own.session_id = $2
+             AND own.product = listings.product AND NOT own.retired
+         )
+         WHERE session_id = $1
+       )
+       UPDATE orders SET session_id = $2, protection = protection + (
+         SELECT coalesce(max(protection), 0) FROM orders WHERE session_id = $2
+       )
+       WHERE session_id = $1`,
+      [from, to],
+    );
+  }
+
+  async passkeys(credentialId: string) {
+    const rows = await this.#rows(
+      "SELECT * FROM passkeys WHERE credential_id = $1",
+      [credentialId],
+    );
+    return rows.map((row) => ({
+      credentialId,
+      publicKey: String(row.public_key),
+      wallet: row.wallet as SavedWallet,
+    }));
+  }
+
+  async hasPasskey(sessionId: string) {
+    const rows = await this.#rows(
+      "SELECT FROM passkeys WHERE session_id = $1 LIMIT 1",
+      [sessionId],
     );
     return rows.length === 1;
   }

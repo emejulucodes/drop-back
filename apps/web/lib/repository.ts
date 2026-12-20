@@ -1,9 +1,13 @@
+import type { Passkey } from "./passkey.ts";
+
 export interface Listing {
   id: string;
   product: string;
   priceCents: number;
   /** Unix time in seconds of the last price drop, by the store's clock. */
   droppedAt?: number;
+  /** No longer for sale, but orders placed on it still follow its price. */
+  retired?: true;
 }
 
 export interface Order {
@@ -64,4 +68,17 @@ export interface StoreRepository {
     payoutCents: number,
     limits: ReceiptLimits,
   ): Promise<ReceiptAnswer>;
+  /**
+   * Links a passkey to a session, and returns the session that it opens. That is
+   * the passkey's first one: the orders of this session move there, unless
+   * another passkey opens this session.
+   */
+  linkPasskey(passkey: Passkey, sessionId: string): Promise<string>;
+  /**
+   * The passkeys with this ID. Nobody can stop a stranger from making a key with
+   * the same ID, so the caller must check which of them signed.
+   */
+  passkeys(credentialId: string): Promise<Passkey[]>;
+  /** Whether a passkey opens this session. */
+  hasPasskey(sessionId: string): Promise<boolean>;
 }

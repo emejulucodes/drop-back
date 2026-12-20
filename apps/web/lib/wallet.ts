@@ -6,6 +6,8 @@ import {
   SmartAccountKit,
   type TransactionResult,
 } from "smart-account-kit";
+import type { SavedWallet } from "./passkey.ts";
+import { savedWallet } from "./sign-in.ts";
 import type { SignedReceipt } from "./store.ts";
 import { WALLET_WASM_HASH, WEBAUTHN_VERIFIER } from "./wallet-config.ts";
 
@@ -45,7 +47,7 @@ export async function protectOrder(
     relayerUrl: `${location.origin}${RELAY_URL}`,
     rpName: "DropBack",
     storage: new IndexedDBStorage(),
-    // It finds wallets made in other browsers. Orders belong to one browser.
+    // It finds wallets made in other browsers. Our own sign-in does that.
     indexerUrl: false,
   });
   try {
@@ -69,7 +71,8 @@ export async function protectOrder(
       expiration: call.latestLedger + SIGNATURE_LEDGERS,
     });
     onProgress("sending");
-    return await send(call.func, approved);
+    const wallet = kit.credentialId && (await savedWallet(kit.credentialId));
+    return await send(call.func, approved, wallet || undefined);
   } catch (error) {
     if (wasCancelled(error)) {
       throw new ShopperError(
@@ -115,12 +118,15 @@ async function prepareCall(
 async function send(
   func: xdr.HostFunction,
   approved: xdr.SorobanAuthorizationEntry,
+  wallet?: SavedWallet,
 ): Promise<string> {
   const response = await fetch(RELAY_URL, {
     method: "POST",
     body: JSON.stringify({
       func: func.toXdr("base64"),
       auth: [approved.toXdr("base64")],
+      // So that the passkey can open this wallet in another browser.
+      wallet,
     }),
   });
   const { success, hash, error } = await response.json();
@@ -154,6 +160,8 @@ async function openWallet(kit: SmartAccountKit): Promise<string> {
   }
   const wallet = await kit.createWallet("DropBack", "DropBack wallet", {
     autoSubmit: true,
+    // The device keeps the passkey, so it can offer it when signing in.
+    authenticatorSelection: { residentKey: "required" },
   });
   succeeded(wallet.submitResult);
   return wallet.contractId;

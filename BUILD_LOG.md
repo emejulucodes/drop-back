@@ -712,3 +712,39 @@ The owner approved the shop's look, but found DropBack's own pages generic, and 
 ### Next
 
 Item 2: numbered database migrations, permanent protection history and passkey sign-in.
+
+## Migrations, permanent history and passkey sign-in, Sunday 20 December 2026
+
+Item 2 of the approved list. **Committed locally; not on the live site yet.**
+
+### Done
+
+- **Migrations.** `lib/migrations.ts` holds three numbered changes. The store applies what is missing when it starts, each completely or not at all, and two stores that start together take turns. The first change accepts the live database as it is.
+- **Permanent history.** The contracts' events are kept in the store's database, saved together with the reading position. A protection no longer disappears after a restart once testnet has forgotten it (7 days).
+- **Passkey sign-in.** The passkey that approves a first protection also opens that visitor's orders, without an extra question. In an empty browser, "Sign in with your passkey" brings back the orders and the wallet. Orders placed before signing in move along. There is a sign-out, offered only if the visitor can come back.
+- Help, privacy and empty pages say how this works.
+
+### Security decisions
+
+- A passkey is linked only if it signed exactly that approval **and** the order belongs to the visitor's session. The network's acceptance alone is not enough: anyone can write a wallet contract that names a stranger's public key.
+- Signing in needs a fresh random value that works once, for 5 minutes, and the browser's own statement that it was on our site, with the fingerprint, face or screen lock checked.
+- A passkey never takes over orders that another passkey opens.
+
+### Evidence
+
+- 139 TypeScript tests pass, 19 more than before; one more needs a database server and runs in CI only. Lint, type checks and the production build pass.
+- Against testnet, with a temporary database: 223 real events kept (84 protections, 78 readings, 61 payouts), the same 223 after a restart, and no duplicates after a simulated long absence.
+- Wallet test on the **production build**, with a **simulated** authenticator: after two protections all cookies and storage were deleted, a third item was bought, and the passkey opened all three orders. The third purchase was protected with the same wallet: `7c5a58a57a62d47788bad0d8083f4a2d2290b4ce052a6428db3fbdd906ecbeef`. All three were paid; one claim is `3862b46af356e400a1d8be675e583911904bf531b0673ba51f9770001e8f001c`.
+- `pnpm demo` passed in 130 seconds: payout `8613cb4bdf6d7300ba8a66b8411a4b550a8d6eaef1dedd340f6b3eb69a7c4c2a`. After that run only the browser's sign-in code, button spacing and the wallet test changed.
+
+### Problems
+
+- The first browser run found a real fault that the unit tests had missed: browsers' `Buffer` does not know `base64url`, so nobody could have signed in. Fixed.
+- Two stopped test runs left four protected $6.00 purchases that reserve 6 tUSDC in the pool until they expire, after 19 January 2027.
+- Orders that were never protected still open only in their own browser.
+- Not tested: a real passkey on a phone, and one that is synced to a second device.
+- The migrations have not run on the live database yet. Back it up first.
+
+### Next
+
+Item 3: real on-chain payment, one order per payment, a starter balance and the wallet's balance.

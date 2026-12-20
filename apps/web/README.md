@@ -28,7 +28,15 @@ The demo store and the dashboard. Products, checkout and delivery are simulated.
 
 ## Where the dashboard's figures come from
 
-Only from the contracts. `lib/event-index.ts` keeps the contracts' events in memory, shared by all visitors, and asks the network only for what is new. The store's database supplies just the visitor's order IDs. Testnet keeps 7 days of events, so an older protection disappears from this page after the store restarts; the contracts still hold it and can still pay it.
+Only from the contracts. `lib/event-index.ts` keeps the contracts' events in memory, shared by all visitors, and asks the network only for what is new. The store's database supplies just the visitor's order IDs. Testnet keeps 7 days of events, so `lib/event-history.ts` also keeps them in the store's database. Without `DATABASE_URL`, an older protection disappears from the pages after a restart; the contracts still hold it and can still pay it.
+
+## The database
+
+`lib/migrations.ts` holds numbered changes. The store applies the missing ones when it starts, each completely or not at all, and records them in `schema_migrations`. Add new ones at the end; never change one that has run.
+
+## Signing in
+
+There are no accounts. The passkey that approves a first protection becomes the key to that visitor's orders. `lib/approval.ts` links them only if the passkey signed exactly that approval and the order belongs to the visitor's session. To sign in, the passkey signs a random value that works once, for 5 minutes (`lib/passkey.ts`). Orders made before signing in move to the visitor's others. Orders that were never protected open only in their own browser.
 
 ## Run it
 

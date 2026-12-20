@@ -14,6 +14,7 @@ import type { Protection } from "../../../lib/timeline.ts";
 import { AutoRefresh } from "../../auto-refresh.tsx";
 import { PriceExample } from "../../ui/example.tsx";
 import { Icon } from "../../ui/icons.tsx";
+import { Saved, SignIn } from "../../ui/passkey.tsx";
 import styles from "../dropback.module.css";
 
 export const metadata: Metadata = {
@@ -45,17 +46,15 @@ export default async function ProtectionsPage() {
             ? "You have orders. Open one and protect it before its price falls."
             : "Buy something in the shop, then protect it from the order page."}
         </p>
-        <p className={styles.actions}>
+        <div className={styles.actions}>
           <Link
             className={styles.button}
             href={orders.length > 0 ? "/orders" : "/shop?sort=price"}
           >
             {orders.length > 0 ? "See my orders" : "Go to the shop"}
           </Link>
-        </p>
-        <p className={styles.small}>
-          This page reads the test network, which remembers 7 days.
-        </p>
+          <SignIn className={styles.plain} />
+        </div>
         <PriceExample />
       </div>
     );
@@ -92,6 +91,7 @@ export default async function ProtectionsPage() {
           </li>
         ))}
       </ul>
+      <Saved isSaved={await store.isSaved(sessionId)} />
       <p className={styles.small}>
         Demo gap: {formatDuration(minGapSecs)} between the two checks; product
         rule: 24 hours. Payouts are in {token}

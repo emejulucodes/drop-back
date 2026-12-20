@@ -1,3 +1,4 @@
+import type { Passkey } from "./passkey.ts";
 import type {
   Listing,
   NewOrder,
@@ -17,6 +18,10 @@ interface Session {
 export class MemoryRepository implements StoreRepository {
   readonly #sessions = new Map<string, Session>();
   readonly #listings = new Map<string, Listing>();
+  readonly #passkeys = new Map<
+    string,
+    { passkey: Passkey; sessionId: string }
+  >();
   readonly #promised = new Map<number, number>();
 
   async createSession(sessionId: string, listings: Listing[]) {
@@ -31,8 +36,10 @@ export class MemoryRepository implements StoreRepository {
 
   async addListing(sessionId: string, listing: Listing) {
     const own = this.#sessions.get(sessionId)?.listings;
-    const products = [...(own?.values() ?? [])].map(({ product }) => product);
-    if (!own || products.includes(listing.product)) return;
+    const isSold = [...(own?.values() ?? [])].some(
+      ({ product, retired }) => product === listing.product && !retired,
+    );
+    if (!own || isSold) return;
     const copy = { ...listing };
     own.set(copy.id, copy);
     this.#listings.set(copy.id, copy);
@@ -96,5 +103,47 @@ export class MemoryRepository implements StoreRepository {
     this.#promised.set(limits.day, promised);
     protectedOrders.add(orderId);
     return "allowed";
+  }
+
+  async linkPasskey(passkey: Passkey, sessionId: string) {
+    const key = `${passkey.credentialId} ${passkey.publicKey}`;
+    const known = this.#passkeys.get(key);
+    const isFree = !(await this.hasPasskey(sessionId));
+    this.#passkeys.set(key, { sessionId, ...known, passkey });
+    if (!known) return sessionId;
+    if (isFree) this.#move(sessionId, known.sessionId);
+    return known.sessionId;
+  }
+
+  #move(fromId: string, toId: string) {
+    const from = this.#sessions.get(fromId);
+    const to = this.#sessions.get(toId);
+    if (!from || !to) return;
+    const sold = [...to.listings.values()].filter(({ retired }) => !retired);
+    for (const listing of from.listings.values()) {
+      if (sold.some(({ product }) => product === listing.product)) {
+        listing.retired = true;
+      }
+      to.listings.set(listing.id, listing);
+    }
+    for (const order of from.orders.values()) {
+      to.orders.set(order.id, { ...order, sessionId: toId });
+    }
+    for (const id of from.protectedOrders) to.protectedOrders.add(id);
+    from.listings.clear();
+    from.orders.clear();
+    from.protectedOrders.clear();
+  }
+
+  async passkeys(credentialId: string) {
+    return [...this.#passkeys.values()].flatMap(({ passkey }) =>
+      passkey.credentialId === credentialId ? [passkey] : [],
+    );
+  }
+
+  async hasPasskey(sessionId: string) {
+    return [...this.#passkeys.values()].some(
+      (item) => item.sessionId === sessionId,
+    );
   }
 }

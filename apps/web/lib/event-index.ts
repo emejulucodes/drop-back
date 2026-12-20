@@ -26,14 +26,24 @@ export interface EventPage {
 /** Reads the page after `cursor`, or the oldest page the network still has. */
 export type EventReader = (cursor?: string) => Promise<EventPage>;
 
+/** Keeps events for longer than the network does. */
+export interface History {
+  load(): Promise<{ events: DropBackEvent[]; cursor?: string }>;
+  /** Keeps these events, and that everything before `cursor` was read. */
+  save(events: DropBackEvent[], cursor: string): Promise<void>;
+}
+
 const MIN_REFRESH_MS = 2_000;
 
 /**
  * Everything that our contracts announced, kept in memory for all visitors. It
- * reads only what is new, and can be lost at any time: the network has it.
+ * reads only what is new. Without a history, a restart loses what the network
+ * has forgotten too.
  */
 export class EventIndex {
   readonly #read: EventReader;
+  readonly #history?: History;
+  #loaded = false;
   readonly #byOrder = new Map<string, Protection>();
   readonly #byPolicy = new Map<bigint, Protection>();
   readonly #readings = new Map<string, Map<bigint, Reading>>();
@@ -41,8 +51,9 @@ export class EventIndex {
   #refreshedAt = Number.NEGATIVE_INFINITY;
   #refreshing?: Promise<void>;
 
-  constructor(read: EventReader) {
+  constructor(read: EventReader, history?: History) {
     this.#read = read;
+    this.#history = history;
   }
 
   /** Visitors who ask at the same moment share one request. */
@@ -80,8 +91,17 @@ export class EventIndex {
   }
 
   async #readAll() {
+    if (this.#history && !this.#loaded) {
+      const { events, cursor } = await this.#history.load();
+      for (const event of events) this.#add(event);
+      this.#cursor = cursor;
+      this.#loaded = true;
+    }
     for (;;) {
       const page = await this.#read(this.#cursor);
+      if (page.events.length > 0 || page.upToDate) {
+        await this.#history?.save(page.events, page.cursor);
+      }
       for (const event of page.events) this.#add(event);
       this.#cursor = page.cursor;
       if (page.upToDate) return;

@@ -2,6 +2,7 @@ import { randomBytes } from "node:crypto";
 import { type SigningDomain, signReceipt } from "@dropback/shared/signing";
 import type { Keypair } from "@stellar/stellar-sdk";
 import { type Product, SAMPLE_LISTING } from "./catalogue.ts";
+import type { Passkey } from "./passkey.ts";
 import type {
   Listing,
   Order,
@@ -119,15 +120,15 @@ export class Store {
   async dropPrice(productId: string, sessionId?: string): Promise<boolean> {
     const { products, repository } = this.#options;
     const product = products.find(({ id }) => id === productId);
-    const listings = await this.#listings(sessionId);
-    const listing = product && findListing(listings, product);
-    if (!sessionId || !listing) return false;
-    await repository.dropPrice(
-      sessionId,
-      listing.id,
-      product.lowPriceCents,
-      this.#options.now(),
+    const listings = (await this.#listings(sessionId)).filter(
+      (listing) => listing.product === productId,
     );
+    if (!sessionId || !product || listings.length === 0) return false;
+    const now = this.#options.now();
+    // Older copies too, so that every order of this product follows its price.
+    for (const { id } of listings) {
+      await repository.dropPrice(sessionId, id, product.lowPriceCents, now);
+    }
     return true;
   }
 
@@ -150,6 +151,20 @@ export class Store {
 
   async orders(sessionId?: string): Promise<Order[]> {
     return sessionId ? this.#options.repository.orders(sessionId) : [];
+  }
+
+  /** Returns the session that this passkey opens from now on. */
+  async linkPasskey(passkey: Passkey, sessionId: string): Promise<string> {
+    return this.#options.repository.linkPasskey(passkey, sessionId);
+  }
+
+  async passkeys(credentialId: string): Promise<Passkey[]> {
+    return this.#options.repository.passkeys(credentialId);
+  }
+
+  /** Whether the visitor can come back with a passkey. */
+  async isSaved(sessionId?: string): Promise<boolean> {
+    return sessionId ? this.#options.repository.hasPasskey(sessionId) : false;
   }
 
   /** Signs what the shopper paid, so the contract need not trust the shopper. */
@@ -215,4 +230,6 @@ const newListing = ({ id, priceCents }: Product): Listing => ({
 });
 
 const findListing = (listings: Listing[], product: Product) =>
-  listings.find((listing) => listing.product === product.id);
+  listings.find(
+    (listing) => listing.product === product.id && !listing.retired,
+  );

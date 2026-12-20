@@ -717,6 +717,9 @@
 .besidePhoto img {
   object-fit: cover;
 }
+.below {
+  margin-top: 12px;
+}
 .beside .empty {
   align-self: center;
   padding: 48px var(--edge) 72px;

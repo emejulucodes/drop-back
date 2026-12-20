@@ -56,3 +56,7 @@ export function addressOf(request: Request): string | undefined {
     .map((group) => Number.parseInt(group, 16).toString(16))
     .join(":");
 }
+
+/** The host that the visitor's browser asked for. Our nginx passes it on. */
+export const hostOf = (request: Request): string =>
+  request.headers.get("host") ?? "";

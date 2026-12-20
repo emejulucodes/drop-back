@@ -1,7 +1,15 @@
 import { randomUUID } from "node:crypto";
+import { readApproval } from "../../../lib/approval.ts";
 import { RelayRefused } from "../../../lib/fee-payer.ts";
-import { getFeePayer, getRelayLimit } from "../../../lib/server.ts";
-import { addressOf } from "../../../lib/visitor-limit.ts";
+import {
+  getFeePayer,
+  getRelayLimit,
+  getStore,
+  networkPassphrase,
+  policyContractId,
+} from "../../../lib/server.ts";
+import { sessionCookie, sessionFrom } from "../../../lib/session.ts";
+import { addressOf, hostOf } from "../../../lib/visitor-limit.ts";
 
 const MAX_BODY_LENGTH = 16_384;
 
@@ -20,12 +28,38 @@ export async function POST(request: Request): Promise<Response> {
   try {
     const body = await request.text();
     if (body.length > MAX_BODY_LENGTH) throw new RelayRefused("too long");
-    return Response.json({ success: true, hash: await feePayer.send(body) });
+    const hash = await feePayer.send(body);
+    const headers = await savePasskey(request, body).catch((error) => {
+      console.error("the passkey was not saved:", error);
+      return undefined; // the protection itself did succeed
+    });
+    return Response.json({ success: true, hash }, { headers });
   } catch (error) {
     if (error instanceof RelayRefused) return failure(error.message, 400);
     console.error("relay:", error);
     return failure("the transaction could not be sent", 502);
   }
+}
+
+/**
+ * From now on, the passkey that protected this order opens the visitor's
+ * orders. If it already opens others, the visitor continues with all of them.
+ */
+async function savePasskey(request: Request, body: string) {
+  const approval = readApproval(body, {
+    host: hostOf(request),
+    networkPassphrase: networkPassphrase(),
+    policyContractId: policyContractId(),
+  });
+  const here = sessionFrom(request.headers.get("cookie"));
+  const store = await getStore();
+  if (!approval || !here || !(await store.order(approval.orderId, here))) {
+    return undefined;
+  }
+  const home = await store.linkPasskey(approval.passkey, here);
+  const hasMoved =
+    home !== here && (await store.order(approval.orderId, home)) !== undefined;
+  return hasMoved ? { "Set-Cookie": sessionCookie(home) } : undefined;
 }
 
 const failure = (error: string, status: number) =>

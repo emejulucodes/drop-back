@@ -97,6 +97,15 @@ export class Chrome {
     return credentials.length;
   }
 
+  /** Deletes the site's cookies and storage. Passkeys are not part of them. */
+  async forget(site: string): Promise<void> {
+    await this.open("about:blank");
+    await this.send("Storage.clearDataForOrigin", {
+      origin: new URL(site).origin,
+      storageTypes: "all",
+    });
+  }
+
   /** The size, scale and touch of a phone. It is still desktop Chrome. */
   async likePhone(): Promise<void> {
     await this.send("Emulation.setDeviceMetricsOverride", {

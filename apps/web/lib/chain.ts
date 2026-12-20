@@ -8,6 +8,7 @@ import {
   type DropBackEvent,
   EventIndex,
   type EventPage,
+  type History,
 } from "./event-index.ts";
 
 /** The network drops its oldest ledgers while we ask; stay clear of them. */
@@ -18,6 +19,7 @@ export interface ChainOptions {
   policyContractId: string;
   rpcUrl: string;
   networkPassphrase: string;
+  history?: History;
 }
 
 /** Reads the contracts. It holds no key and sends no transaction. */
@@ -32,7 +34,7 @@ export class Chain {
 
   /** Finds the other contracts through the `policy` contract's settings. */
   static async connect(options: ChainOptions): Promise<Chain> {
-    const { policyContractId, ...network } = options;
+    const { history, policyContractId, ...network } = options;
     const policies = new Policies({ ...network, contractId: policyContractId });
     const { claim: claimId, pool } = (await policies.config()).result;
     if (!claimId) throw new Error("the policy contract is not wired");
@@ -46,8 +48,9 @@ export class Chain {
       symbol(): Promise<{ result: string }>;
     }>({ ...network, contractId: (await poolClient.config()).result.token });
     return new Chain({
-      events: new EventIndex((cursor) =>
-        readEvents(server, { attest, claim, policies }, cursor),
+      events: new EventIndex(
+        (cursor) => readEvents(server, { attest, claim, policies }, cursor),
+        history,
       ),
       minGapSecs: Number(settings.min_gap_secs),
       methods: methods.map((method) => Method[method]),
@@ -123,22 +126,36 @@ async function readEvents(
       topics: [claim.claimPaidEventFilter()],
     },
   ];
-  const response = await server.getEvents(
-    cursor
-      ? { cursor, filters, limit: PAGE_SIZE }
-      : { startLedger: await oldestLedger(server), filters, limit: PAGE_SIZE },
-  );
+  const fromOldest = async () =>
+    server.getEvents({
+      startLedger: await oldestLedger(server),
+      filters,
+      limit: PAGE_SIZE,
+    });
+  const response = cursor
+    ? await server
+        .getEvents({ cursor, filters, limit: PAGE_SIZE })
+        .catch(async (error) => {
+          if (ledgerOf(cursor) >= (await oldestLedger(server))) throw error;
+          // This store was away for longer than the network remembers.
+          console.error("events were missed since", cursor);
+          return fromOldest();
+        })
+    : await fromOldest();
   return {
     events: response.events.flatMap((event) => toEvent(contracts, event) ?? []),
     cursor: response.cursor,
-    // A cursor starts with its ledger number, in the upper 32 of 64 bits. One
-    // request covers a limited number of ledgers, so an empty page is no proof.
+    // One request covers a limited number of ledgers, so an empty page is no
+    // proof that there is nothing more.
     upToDate:
       response.events.length < PAGE_SIZE &&
-      Number(BigInt(response.cursor.split("-")[0] ?? 0) >> 32n) >=
-        response.latestLedger - 1,
+      ledgerOf(response.cursor) >= response.latestLedger - 1,
   };
 }
+
+/** A cursor starts with its ledger number, in the upper 32 of 64 bits. */
+const ledgerOf = (cursor: string) =>
+  Number(BigInt(cursor.split("-")[0] ?? 0) >> 32n);
 
 async function oldestLedger(server: rpc.Server): Promise<number> {
   return (await server.getHealth()).oldestLedger + OLDEST_LEDGER_MARGIN;

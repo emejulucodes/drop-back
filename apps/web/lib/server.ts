@@ -1,10 +1,12 @@
 import { Keypair, Networks, StrKey } from "@stellar/stellar-sdk";
-import pg from "pg";
 import deployment from "../../../deploy/testnet.json" with { type: "json" };
 import { PRODUCTS } from "./catalogue.ts";
 import { Chain } from "./chain.ts";
+import { type Database, openDatabase } from "./database.ts";
+import { EventHistory } from "./event-history.ts";
 import { FeePayer } from "./fee-payer.ts";
 import { MemoryRepository } from "./memory-repository.ts";
+import { Challenges } from "./passkey.ts";
 import { PostgresRepository } from "./postgres-repository.ts";
 import type { StoreRepository } from "./repository.ts";
 import { Store } from "./store.ts";
@@ -13,6 +15,9 @@ import { VisitorLimit } from "./visitor-limit.ts";
 // Next.js may load this file more than once in one process, so the store is
 // kept where every copy finds the same one.
 const shared = globalThis as {
+  dropbackDatabase?: Promise<Database>;
+  dropbackChallenges?: Challenges;
+  dropbackSignInLimit?: VisitorLimit;
   dropbackStore?: Promise<Store>;
   dropbackChain?: Promise<Chain>;
   dropbackFeePayer?: FeePayer;
@@ -23,6 +28,7 @@ const shared = globalThis as {
 const RECEIPTS_PER_ADDRESS = 6;
 /** A protection needs one, or two with a new wallet. The rest is for retries. */
 const RELAYS_PER_ADDRESS = 24;
+const SIGN_INS_PER_ADDRESS = 100;
 
 export function getReceiptLimit(): VisitorLimit {
   shared.dropbackReceiptLimit ??= new VisitorLimit(RECEIPTS_PER_ADDRESS);
@@ -32,6 +38,27 @@ export function getReceiptLimit(): VisitorLimit {
 export function getRelayLimit(): VisitorLimit {
   shared.dropbackRelayLimit ??= new VisitorLimit(RELAYS_PER_ADDRESS);
   return shared.dropbackRelayLimit;
+}
+
+export function getSignInLimit(): VisitorLimit {
+  shared.dropbackSignInLimit ??= new VisitorLimit(SIGN_INS_PER_ADDRESS);
+  return shared.dropbackSignInLimit;
+}
+
+export function getChallenges(): Challenges {
+  shared.dropbackChallenges ??= new Challenges();
+  return shared.dropbackChallenges;
+}
+
+/** `undefined` if this store keeps everything in memory. */
+async function getDatabase(): Promise<Database | undefined> {
+  const url = process.env.DATABASE_URL;
+  if (!url) return undefined;
+  shared.dropbackDatabase ??= openDatabase(url).catch((error) => {
+    shared.dropbackDatabase = undefined; // try again on the next request
+    throw error;
+  });
+  return shared.dropbackDatabase;
 }
 
 export function getStore(): Promise<Store> {
@@ -44,15 +71,23 @@ export function getStore(): Promise<Store> {
 
 /** The contracts that this store's receipts are for. */
 export function getChain(): Promise<Chain> {
-  shared.dropbackChain ??= Chain.connect({
-    policyContractId: policyContractId(),
-    networkPassphrase: networkPassphrase(),
-    rpcUrl: rpcUrl(),
-  }).catch((error) => {
+  shared.dropbackChain ??= connectChain().catch((error) => {
     shared.dropbackChain = undefined; // try again on the next request
     throw error;
   });
   return shared.dropbackChain;
+}
+
+async function connectChain(): Promise<Chain> {
+  const database = await getDatabase();
+  return Chain.connect({
+    policyContractId: policyContractId(),
+    networkPassphrase: networkPassphrase(),
+    rpcUrl: rpcUrl(),
+    ...(database && {
+      history: new EventHistory(database, policyContractId()),
+    }),
+  });
 }
 
 /** Pays shoppers' network fees. `undefined` if RELAYER_SECRET is not set. */
@@ -72,7 +107,7 @@ const rpcUrl = () =>
   process.env.STELLAR_RPC_URL || "https://soroban-testnet.stellar.org";
 export const policyContractId = () =>
   process.env.POLICY_CONTRACT_ID || deployment.contracts.policy.id;
-const networkPassphrase = () =>
+export const networkPassphrase = () =>
   process.env.STELLAR_NETWORK_PASSPHRASE || Networks.TESTNET;
 
 async function createStore(): Promise<Store> {
@@ -122,12 +157,8 @@ export function parseCoverLimit(
 async function openRepository(
   env: Record<string, string | undefined>,
 ): Promise<StoreRepository> {
-  if (env.DATABASE_URL) {
-    const pool = new pg.Pool({ connectionString: env.DATABASE_URL });
-    // Without this, a dropped idle connection would end the whole process.
-    pool.on("error", (error) => console.error("database:", error.message));
-    return PostgresRepository.open(pool);
-  }
+  const database = await getDatabase();
+  if (database) return new PostgresRepository(database);
   if (env.NODE_ENV === "production" && env.ALLOW_MEMORY_STORE !== "1") {
     throw new Error(
       "DATABASE_URL is not set. A restart would lose every listing, and protected purchases could no longer be checked.",

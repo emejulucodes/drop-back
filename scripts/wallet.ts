@@ -160,6 +160,22 @@ async function startWatchersAndKeeper() {
   services.startKeeper("keeper", keeper, claim.id, SITE, watchers);
 }
 
+/** Opens the orders again in a browser that has only the passkey left. */
+async function signIn(orders: number) {
+  const button = "document.querySelector('[data-sign-in]')";
+  await chrome.open(`${SITE}/orders`);
+  await chrome.until(
+    `${button} && Object.keys(${button}).some((key) => key.startsWith('__reactProps'))`,
+  );
+  await chrome.evaluate(`${button}.click()`);
+  await chrome.until(
+    "!!document.querySelector('form[action=\"/api/passkey/sign-out\"]')",
+  );
+  const links = `new Set([...document.querySelectorAll('main a[href^="/orders/"]')].map((a) => a.href)).size`;
+  await chrome.until(`${links} === ${orders}`);
+  console.log(`✓ the passkey opened ${orders} orders in an empty browser`);
+}
+
 let wallet = "";
 await buy();
 const firstOrder = String(await chrome.evaluate("location.href"));
@@ -184,13 +200,19 @@ if (isLocal) {
   assert.equal(await ownerOf(second), wallet);
   assert.equal(await chrome.passkeyCount(), 1);
 
+  await chrome.forget(SITE);
   await buy();
-  await chrome.open(await chrome.evaluate("location.href").then(String));
-  await expectProtected("a third purchase");
+  const thirdOrder = String(await chrome.evaluate("location.href"));
+  await signIn(3);
+  await chrome.open(thirdOrder);
+  const third = await expectProtected("a purchase made before signing in");
+  assert.equal(await ownerOf(third), wallet);
   await buy();
   await expectRefused("a fourth purchase", /3 purchases/);
 } else {
   wallet = await ownerOf(await expectProtected("a first purchase"));
+  await chrome.forget(SITE);
+  await signIn(1);
 }
 assert.equal(await chrome.passkeyCount(), 1);
 await chrome.open(`${SITE}/protections`);

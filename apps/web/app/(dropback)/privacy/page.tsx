@@ -9,7 +9,7 @@ export const metadata: Metadata = {
 const KEPT = [
   [
     "Your orders",
-    "What you bought, its price and the time. They belong to a random number in a cookie, not to a name. The cookie lasts 60 days.",
+    "What you bought, its price and the time. They belong to a random number in a cookie, not to a name. The cookie lasts 60 days. After your first protection, your passkey opens them too.",
   ],
   [
     "Your bag",
@@ -21,7 +21,7 @@ const KEPT = [
   ],
   [
     "Your passkey",
-    "Your fingerprint or face never leaves your device. The network receives only the public half of a key, which cannot unlock anything.",
+    "Your fingerprint or face never leaves your device. We and the network receive only the public half of a key, which cannot unlock anything.",
   ],
   [
     "Your internet address",
@@ -54,8 +54,10 @@ export default function PrivacyPage() {
         </p>
         <h2>If you clear your cookies</h2>
         <p>
-          The shop can no longer show you your orders. Protections carry on, and
-          a payout still reaches your wallet.
+          If you protected something, sign in with your passkey and everything
+          is back. If not, the shop can no longer show you your orders.
+          Protections carry on either way, and a payout still reaches your
+          wallet.
         </p>
       </section>
     </div>

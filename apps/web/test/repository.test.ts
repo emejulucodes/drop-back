@@ -3,22 +3,29 @@ import { randomUUID } from "node:crypto";
 import { after, test } from "node:test";
 import { PGlite } from "@electric-sql/pglite";
 import pg from "pg";
+import { type Database, migrate } from "../lib/database.ts";
 import { MemoryRepository } from "../lib/memory-repository.ts";
+import type { Passkey } from "../lib/passkey.ts";
 import { PostgresRepository } from "../lib/postgres-repository.ts";
 import type { StoreRepository } from "../lib/repository.ts";
+import { WALLET } from "./device.ts";
 
 // Every version must behave the same. PGlite is Postgres compiled to run in
 // this process. CI sets TEST_DATABASE_URL to repeat the tests on a real server,
 // where requests also run at the same time.
+async function open(database: Database) {
+  await migrate(database);
+  return new PostgresRepository(database);
+}
 const versions: [string, () => Promise<StoreRepository>][] = [
   ["memory", async () => new MemoryRepository()],
-  ["PGlite", async () => PostgresRepository.open(new PGlite())],
+  ["PGlite", async () => open(new PGlite())],
 ];
 const url = process.env.TEST_DATABASE_URL;
 if (url) {
   const pool = new pg.Pool({ connectionString: url });
   after(() => pool.end());
-  versions.push(["Postgres server", async () => PostgresRepository.open(pool)]);
+  versions.push(["Postgres server", async () => open(pool)]);
 }
 
 const id = () => randomUUID();
@@ -43,8 +50,8 @@ async function session(repository: StoreRepository) {
   return { sessionId, listing, other, order };
 }
 
-for (const [name, open] of versions) {
-  const ready = open();
+for (const [name, start] of versions) {
+  const ready = start();
 
   test(`${name}: a session gets a new product once`, async () => {
     const repository = await ready;
@@ -239,6 +246,74 @@ for (const [name, open] of versions) {
     assert.equal(await ask(a), "protection_limit");
     assert.equal(await ask(b), "allowed");
   });
+
+  const newPasskey = (): Passkey => ({
+    credentialId: id(),
+    publicKey: id(),
+    wallet: WALLET,
+  });
+
+  test(`${name}: a passkey brings two visits together`, async () => {
+    const repository = await ready;
+    const first = await session(repository);
+    const later = await session(repository);
+    const passkey = newPasskey();
+    const { sessionId } = first;
+    assert.equal(await repository.hasPasskey(sessionId), false);
+    assert.equal(await repository.linkPasskey(passkey, sessionId), sessionId);
+    assert.equal(await repository.hasPasskey(sessionId), true);
+    assert.deepEqual(await repository.passkeys(passkey.credentialId), [
+      passkey,
+    ]);
+
+    const orders = [await first.order(), await later.order()];
+    const ask = async (owner: string, index: number) =>
+      repository.allowReceipt(owner, orders[index]?.id ?? "", 200, roomy);
+    assert.equal(await ask(first.sessionId, 0), "allowed");
+    assert.equal(await ask(later.sessionId, 1), "allowed");
+
+    assert.equal(
+      await repository.linkPasskey(passkey, later.sessionId),
+      sessionId,
+    );
+    const ids = (await repository.orders(sessionId)).map((order) => order.id);
+    assert.deepEqual(ids.sort(), orders.map((order) => order?.id).sort());
+    assert.deepEqual(await repository.orders(later.sessionId), []);
+    assert.equal(await ask(sessionId, 0), "allowed");
+    assert.equal(await ask(sessionId, 1), "allowed");
+    // One of each product is for sale. The other still has its own price.
+    const listings = await repository.listings(sessionId);
+    const sold = listings.filter(({ retired }) => !retired);
+    assert.deepEqual(
+      sold.map(({ id }) => id).sort(),
+      [first.listing.id, first.other.id].sort(),
+    );
+    assert.equal(listings.length, 4);
+    assert.equal(
+      await repository.dropPrice(sessionId, later.listing.id, 640, 9),
+      true,
+    );
+    assert.equal(await repository.price(later.listing.id), 640);
+    assert.equal(await repository.price(first.listing.id), 800);
+  });
+
+  test(`${name}: a passkey never takes another passkey's orders`, async () => {
+    const repository = await ready;
+    const a = await session(repository);
+    const b = await session(repository);
+    const ours = newPasskey();
+    await repository.linkPasskey(ours, a.sessionId);
+    await repository.linkPasskey(newPasskey(), b.sessionId);
+    const order = await b.order();
+    assert.equal(await repository.linkPasskey(ours, b.sessionId), a.sessionId);
+    assert.deepEqual(await repository.orders(b.sessionId), [order]);
+    assert.deepEqual(await repository.orders(a.sessionId), []);
+    // A key with the same ID is another passkey.
+    const copy = { ...newPasskey(), credentialId: ours.credentialId };
+    const c = await session(repository);
+    assert.equal(await repository.linkPasskey(copy, c.sessionId), c.sessionId);
+    assert.equal((await repository.passkeys(ours.credentialId)).length, 2);
+  });
 }
 
 test("Postgres: a database from before drop times keeps working", async () => {
@@ -253,7 +328,7 @@ test("Postgres: a database from before drop times keeps working", async () => {
     );
     INSERT INTO sessions VALUES ('old');
     INSERT INTO listings VALUES ('mug-old', 'old', 'mug', 800);`);
-  const repository = await PostgresRepository.open(database);
+  const repository = await open(database);
   const listing = { id: "mug-old", product: "mug" };
   assert.deepEqual(await repository.listings("old"), [
     { ...listing, priceCents: 800 },
@@ -262,6 +337,6 @@ test("Postgres: a database from before drop times keeps working", async () => {
   assert.deepEqual(await repository.listings("old"), [
     { ...listing, priceCents: 640, droppedAt: 5 },
   ]);
-  await PostgresRepository.open(database); // every later start
+  await open(database); // every later start
   assert.equal((await repository.listings("old"))[0]?.droppedAt, 5);
 });

@@ -15,6 +15,13 @@ export function sessionFrom(cookieHeader: string | null): string | undefined {
  * SameSite, and scripts cannot read it.
  */
 export function sessionCookie(sessionId: string): string {
+  return cookie(sessionId, MAX_AGE_SECS);
+}
+
+/** Makes the browser forget its session. */
+export const endedSessionCookie = () => cookie("", 0);
+
+function cookie(value: string, maxAge: number): string {
   const secure = process.env.NODE_ENV === "production" ? "; Secure" : "";
-  return `${NAME}=${sessionId}; Path=/; Max-Age=${MAX_AGE_SECS}; HttpOnly; SameSite=Lax${secure}`;
+  return `${NAME}=${value}; Path=/; Max-Age=${maxAge}; HttpOnly; SameSite=Lax${secure}`;
 }

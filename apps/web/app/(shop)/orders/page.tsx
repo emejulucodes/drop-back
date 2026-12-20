@@ -6,6 +6,7 @@ import { visit } from "../../../lib/page.ts";
 import { readProtections } from "../../../lib/protection-view.ts";
 import type { Protection } from "../../../lib/timeline.ts";
 import { Icon } from "../../ui/icons.tsx";
+import { Saved, SignIn } from "../../ui/passkey.tsx";
 import { Beside } from "../beside.tsx";
 import { Suggested } from "../card.tsx";
 import { Picture } from "../picture.tsx";
@@ -26,11 +27,15 @@ export default async function OrdersPage({
       <Beside>
         <h1>No orders yet.</h1>
         <p className={styles.lead}>
-          When you buy something in this browser, it appears here.
+          What you buy appears here. Been here before? Your passkey opens your
+          orders again.
         </p>
         <Link className={styles.button} href="/shop">
           See everything we sell
         </Link>
+        <div className={styles.below}>
+          <SignIn className={styles.plain} />
+        </div>
       </Beside>
     );
   }
@@ -44,7 +49,7 @@ export default async function OrdersPage({
           <p className={styles.lead}>
             {placed
               ? "Open each order to protect its price."
-              : "Everything you bought in this browser."}
+              : "Everything you bought from us."}
           </p>
         </div>
       </div>
@@ -85,6 +90,7 @@ export default async function OrdersPage({
           are protected. Your protections are safe.
         </p>
       )}
+      <Saved isSaved={await store.isSaved(sessionId)} />
       <Suggested
         not={orders.map(({ product }) => product)}
         offers={offers}

@@ -1,0 +1,45 @@
+.signIn {
+  display: grid;
+  gap: 12px;
+  justify-items: start;
+}
+.signIn p {
+  max-width: 44ch;
+  margin: 0;
+}
+.signIn button {
+  display: inline-flex;
+  gap: 10px;
+  align-items: center;
+}
+.saved {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px 28px;
+  align-items: center;
+  justify-content: space-between;
+  margin: 32px 0;
+  padding: 18px 24px;
+  border-radius: 20px;
+  background: #f3f5f7;
+}
+.saved p {
+  max-width: 60ch;
+  margin: 0;
+  line-height: 1.5;
+}
+.saved svg {
+  vertical-align: -4px;
+}
+.saved .quiet {
+  min-height: 44px;
+  padding: 0 4px;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+  cursor: pointer;
+}
