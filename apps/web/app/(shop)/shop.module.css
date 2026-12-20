@@ -1360,3 +1360,297 @@
     translate: 0 40px;
   }
 }
+
+/* Checkout */
+.progress {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 0 0 28px;
+  padding: 0;
+  list-style: none;
+  color: var(--soft);
+  font-size: 15px;
+}
+.progress li {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.progress li + li::before {
+  width: 28px;
+  height: 1px;
+  margin-right: 2px;
+  background: var(--rule);
+  content: "";
+}
+.progress a {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  color: var(--graphite);
+}
+.progress a svg {
+  padding: 3px;
+  border-radius: 50%;
+  background: var(--graphite);
+  color: #ffffff;
+  box-sizing: content-box;
+}
+.progress span {
+  display: grid;
+  width: 22px;
+  height: 22px;
+  place-items: center;
+  border: 1px solid var(--rule);
+  border-radius: 50%;
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+}
+.progress [aria-current] {
+  color: var(--graphite);
+  font-weight: 600;
+}
+.progress [aria-current] span {
+  border-color: var(--graphite);
+  background: var(--graphite);
+  color: #ffffff;
+}
+.checkoutGrid {
+  display: grid;
+  gap: 24px;
+}
+.sections {
+  display: grid;
+  gap: 12px;
+  align-content: start;
+}
+.section {
+  padding: 22px;
+  border: 1px solid var(--rule);
+  border-radius: 20px;
+}
+.shop .section h2 {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 16px;
+  font-size: 20px;
+  letter-spacing: -0.02em;
+}
+.number {
+  display: grid;
+  width: 28px;
+  height: 28px;
+  place-items: center;
+  border-radius: 50%;
+  background: var(--wash);
+  font-size: 14px;
+  font-weight: 600;
+}
+.method {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 4px 14px;
+  align-items: start;
+  padding: 18px;
+  border: 2px solid var(--graphite);
+  border-radius: 16px;
+}
+.method p {
+  color: var(--soft);
+  font-size: 15px;
+  line-height: 22px;
+}
+.method strong {
+  display: block;
+  margin-bottom: 4px;
+  color: var(--graphite);
+  font-size: 17px;
+  font-weight: 600;
+}
+.balance {
+  grid-column: 2;
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  margin-top: 8px;
+  font-size: 20px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+.balance small {
+  color: var(--soft);
+  font-size: 14px;
+  font-weight: 400;
+}
+.sectionText {
+  display: flex;
+  gap: 12px;
+  color: var(--soft);
+  font-size: 15px;
+  line-height: 22px;
+}
+.sectionText svg {
+  flex: none;
+  color: var(--graphite);
+}
+.orderCard {
+  align-self: start;
+  padding: 24px;
+  border-radius: 24px;
+  background: var(--wash);
+}
+.shop .orderCard h2 {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  margin-bottom: 8px;
+  font-size: 22px;
+  letter-spacing: -0.02em;
+}
+.shop .orderCard h2 span {
+  color: var(--soft);
+  font-size: 15px;
+  font-weight: 400;
+  letter-spacing: 0;
+}
+.lines {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.lines li {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 14px 0;
+  border-bottom: 1px solid var(--rule);
+}
+.linePhoto {
+  position: relative;
+  flex: none;
+  width: 64px;
+  height: 64px;
+  overflow: hidden;
+  border-radius: 14px;
+}
+.linePhoto img {
+  object-fit: cover;
+}
+.lineText {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+}
+.lineText strong {
+  font-weight: 600;
+}
+.lineText span {
+  color: var(--soft);
+  font-size: 14px;
+}
+.lines .amount {
+  display: flex;
+  flex-direction: column;
+  align-items: end;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+.lines .amount s {
+  color: var(--soft);
+  font-size: 14px;
+  font-weight: 400;
+}
+.sums {
+  display: grid;
+  gap: 8px;
+  margin: 16px 0 0;
+}
+.sums div {
+  display: flex;
+  justify-content: space-between;
+  color: var(--soft);
+  font-size: 15px;
+}
+.sums dd {
+  margin: 0;
+  font-variant-numeric: tabular-nums;
+}
+.sums .grand {
+  margin-top: 6px;
+  padding-top: 14px;
+  border-top: 1px solid var(--rule);
+  color: var(--graphite);
+  font-size: 22px;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+}
+.mayBack {
+  display: flex;
+  gap: 10px;
+  margin-top: 18px;
+  padding: 12px 14px;
+  border-radius: 14px;
+  background: #fff3b8;
+  color: var(--ink);
+  font:
+    400 15px / 21px "Figtree Variable",
+    sans-serif;
+}
+.mayBack svg {
+  flex: none;
+}
+.payArea {
+  display: grid;
+  gap: 10px;
+  margin-top: 18px;
+}
+.shop .payArea .button {
+  width: 100%;
+  min-height: 56px;
+  font-size: 17px;
+}
+.payArea [data-too-dear] {
+  display: grid;
+  gap: 10px;
+}
+.payArea [data-too-dear] p {
+  font-size: 15px;
+}
+.shop .payArea .summaryNote:empty {
+  display: none;
+}
+.fine {
+  display: flex;
+  gap: 8px;
+  margin-top: 16px;
+  color: var(--soft);
+  font-size: 13px;
+  line-height: 19px;
+}
+.fine svg {
+  flex: none;
+  margin-top: 1px;
+}
+@media (max-width: 899px) {
+  .orderCard {
+    order: -1;
+  }
+}
+@media (min-width: 900px) {
+  .checkoutGrid {
+    grid-template-columns: 1fr 420px;
+    gap: 40px;
+  }
+  .orderCard {
+    position: sticky;
+    top: 84px;
+    padding: 28px;
+  }
+  .section {
+    padding: 28px;
+  }
+}

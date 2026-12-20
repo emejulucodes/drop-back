@@ -85,7 +85,7 @@ export function Pay({
         </p>
       )}
       <p className={styles.summaryNote} role="status">
-        {progress ? PROGRESS[progress] : "This is test money with no value."}
+        {progress && PROGRESS[progress]}
       </p>
     </>
   );
