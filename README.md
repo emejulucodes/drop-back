@@ -36,6 +36,13 @@ flowchart LR
   O -- USDC --> S
 ```
 
+The price is the part that has to be trusted, so `attest` accepts it in one of two ways, chosen when the contract is deployed:
+
+- **Watchers.** Two of three independent keys must sign the same price. On the live sites each watcher is an AI agent that opens the item's public page and says what it costs, without being told what to expect. It signs only if that equals the shop's price feed, so the agent can hold a signature back but never set a price.
+- **zkTLS, with Reclaim.** Reclaim's server takes part in the HTTPS connection to the shop's price feed and signs what the server returned. The contract rebuilds that signed message itself, from the shop's address, the item and the price, and checks Reclaim's signature, so a proof about another page, item, price or moment fails. It proves what the shop's server returned; we trust Reclaim's signature for that. On testnet the contract [accepted a fresh proof of a live price](https://stellar.expert/explorer/testnet/tx/2bcf3a2f5be76ebbce512a3af8e17aa098981a56fb5d0ca14ee5616bd7925657) and refused [a changed price](https://stellar.expert/explorer/testnet/tx/9ce72e9fbeb4f156396555e69c491d601d0e7b16851bcbd3245e30b3435001a5), [a reused proof](https://stellar.expert/explorer/testnet/tx/b502ce67b251a2f34e1ce42230e0785ef4fb9b5f94011bc699073851f0e360db) and [a genuine proof about another website](https://stellar.expert/explorer/testnet/tx/46013ffbc2885be5688aaeb2bd5054b5e23773b72044e0502df21062aca812d1).
+
+A deployment is only as strong as the weakest way it accepts, so each one turns on a single way. The live sites use the watchers, because every Reclaim proof uses up a free allowance.
+
 The shop funds the pool with a small share of each sale. In return, its customers have less reason to wait for a discount. With a 5% share, a $120.00 sale brings in $6.00, so if the average payout were $25.00, the pool would break even with about 24% of purchases paid out.
 
 It is built on Stellar because contracts there can hold and send USDC directly, a passkey can own a wallet, and a payout costs less than a cent. That makes it worth paying back $1.60.
@@ -81,6 +88,8 @@ All other settings are optional and explained in [`.env.example`](.env.example).
 
 [drop-back.app](https://drop-back.app) uses the 60-second version, so that you can see a payout in about three minutes, and pays in tUSDC, our own test token. [24h.drop-back.app](https://24h.drop-back.app) waits the real 24 hours and uses Circle's testnet USDC. All addresses and settings are in [`deploy/`](deploy/README.md), with the steps to check that the network runs this code.
 
+Both sites report on themselves at [`/status`](https://drop-back.app/status). A small program, `monitor`, reads that page every minute and writes to the owner on Telegram when a part stops working or the pool runs low, and again when it works. It holds no key to any account.
+
 The payout in the picture, from start to end: [paid $8.00](https://stellar.expert/explorer/testnet/tx/81741be9d8d905f1df7fd08d738c906789389f719c57b2d05b5cbe67a9bc334c), [protected](https://stellar.expert/explorer/testnet/tx/59f11499cf972484096d030950ae8b2d15f6a233f117a84653abb7f12833f4b8), [first check](https://stellar.expert/explorer/testnet/tx/0a6dfe0fbfba6b231d060b288988f7bbe858abc4d18c040e87009e6f03ed3b76), [second check](https://stellar.expert/explorer/testnet/tx/67aa29434db6b16f506f58b8ec8961cf262d93091c28d9bde98ddfd611cad946), [$1.60 back](https://stellar.expert/explorer/testnet/tx/557d6ca9b0b5482f13c4114f0c8a3fc455b2c71afc32465bee063288da383c7c). Its passkey was simulated; [this payout](https://stellar.expert/explorer/testnet/tx/a9538d49b25f8f89e8dda73ca3cefb4f46615746eeadd35e049c11d033286beb) went to a real one, before the AI agents were added. And here is [a forged price](https://stellar.expert/explorer/testnet/tx/c30f5c75784a2c9570b9cc7d74b03c34759c962d120a5995f1ba8954ca865d92) that the network refused.
 
 ## Status
@@ -90,7 +99,7 @@ The contracts, payments, wallets, price checks and payouts work on testnet. Thes
 - **The shop is invented.** Halfwatt, its products and its brands do not exist, and nothing is delivered. You run your own copy, so that you can lower a price yourself.
 - **The watchers are not independent.** One developer made all three keys, and two watchers run on the shop's own server. Whoever controls that server could sign a false price. A real launch needs three separate operators.
 - **No shop has joined.** The site really sends 5% of every sale to the pool, but that a shop would agree to it is our assumption. We filled the rest of the pool ourselves.
-- **zkTLS is built, but not used on the live sites.** It is a second way to prove a price, where we trust the signature of Reclaim's attestor for what the shop's server returned. The contract [accepted a real proof](https://stellar.expert/explorer/testnet/tx/6ade2a82a3a2b3d7a4985c9aa4cc9872dc67cc57788550cb59b1ab4039b5ee5c) and refused one [about another website](https://stellar.expert/explorer/testnet/tx/46013ffbc2885be5688aaeb2bd5054b5e23773b72044e0502df21062aca812d1). A whole purchase paid this way has not been shown yet.
+- **zkTLS is built, but not used on the live sites.** Single proofs were accepted on testnet (see [How it works](#how-it-works)), but a whole purchase paid this way has not been shown yet.
 - **Own Stellar wallets** (Varial) were tested with a simulated extension only.
 - **The AI checks one item at a time**, on one server without a graphics card, so many shoppers at once would wait for each other. `pnpm demo` leaves the AI out, because the model is a download of several gigabytes.
 - Returned items are not noticed, a price that rises again before the second check pays nothing, and the database is backed up by hand.
