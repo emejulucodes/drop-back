@@ -1232,3 +1232,13 @@ The owner's new film script says that AI agents act as the watchers. They were p
 - The website's README has working steps for a local shop, and a table of the folders.
 - The contracts were not touched, so they still match the code on the network.
 - 227 TypeScript tests, lint, types and the production build pass. `pnpm demo` passed in 162 seconds, payout `17bdc5e776a441c61399f9c4aee1ce7add2826745a1b40c700074c4c6060c9d4`. In a separate copy with its own contracts, `pnpm wallet:testnet` bought, protected and was paid in Chrome, first claim `5bcf0070ab05e7d731105d4e02645b11d79feb8a0437731c5c2d31490647b9bb`.
+
+## Every product protected on the 60-second demo, Sunday 20 December 2026
+
+- Only 5 of 15 products could be protected on drop-back.app, so the $120.00 keyboard of the README said "Too expensive". The owner decided to raise the limits there. The 24-hour version keeps $10.00, because its pool is Circle's USDC.
+- `pnpm fund:testnet` issues tUSDC and puts it into the pool and the shop's account. 50,000 tUSDC to the pool (`a9cd9bfda69cd33c636c129e981b9d6351c2825690b49ed426d1687322e36a14`) and 100,000 to the shop (`2b769dceda5534a6437311b6aec72cdc1fabfd972095ded36b2ed9f96d9f324c`). The pool then had room for 40,205 tUSDC.
+- Live `store.env`: `COVER_UP_TO_CENTS=20000`, `STARTER_CENTS=20000`, `DAILY_LIMIT_CENTS=200000`, `LOW_POOL_CENTS=400000`. Only the demo's shop was restarted, so that the 24-hour payout due on 21 December is not disturbed; the other programs still run the image from before (`dropback:before`).
+- A purchase that is not covered now says up to which price this version protects and, on the 24-hour version, links to the demo.
+- `PRODUCT=keyboard pnpm wallet:testnet <site>` buys the keyboard.
+- Live, in Chrome with a simulated passkey: the keyboard bought for $120.00 (`94754cd28a4d73d33f86cda98157eba8b7c4ac53e274792926f8064b8e6b8e7a`), protected (`f32329e6136e4a3bd9fbca64137fda421eb6da14025e78639d0c1b56155d22fc`), lowered to $95.00, and paid exactly 25.00 tUSDC after 123 seconds (`7eaa21d51a254b3fccd5b0f57aa1a51232a97a23d42e139d09107f5dba3c4a05`). An earlier run had also been paid 25.00 tUSDC (`1b7b49dbe5708c3458d44a43688cdd290274ea75e47b9cff4a6410138715ceb5`), but the test stopped because the first AI reading came after the 60-second gap, so the page said "any moment now" instead of a countdown. The test now accepts that. One run in between stopped when this computer could not reach Horizon; its $120.00 payment (`3bd22c7bc4b91ad8856df745f996182130b3384d55f0a89a57ac915e3555a859`) was never protected.
+- Lint, types, 227 tests and the production build pass.

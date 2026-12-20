@@ -29,7 +29,14 @@ import {
 
 const SITE = process.argv[2] ?? "http://localhost:3200";
 const isLocal = new URL(SITE).hostname === "localhost";
-const PRODUCT = "notebook";
+// PRODUCT=keyboard buys the $120.00 keyboard instead. Prices are the
+// catalogue's, before and after "Lower the price".
+const PRICES = { notebook: [600, 480], keyboard: [12_000, 9_500] } as const;
+const PRODUCT = (process.env.PRODUCT ?? "notebook") as keyof typeof PRICES;
+assert(PRICES[PRODUCT], `PRODUCT must be one of ${Object.keys(PRICES)}`);
+const [PAID_CENTS, LOW_CENTS] = PRICES[PRODUCT];
+const dollars = (cents: number) => (cents / 100).toFixed(2);
+const PAYOUT = dollars(PAID_CENTS - LOW_CENTS);
 
 const BUTTON = "document.querySelector('[data-protect]')";
 const PAY = "document.querySelector('[data-pay]')";
@@ -188,25 +195,33 @@ async function expectPayouts(wallet: string, count: number, order: string) {
       const timer = "document.querySelector('[role=timer]')?.innerText";
       const seconds = async () =>
         Number(/\d+/.exec(String(await chrome.until(timer)))?.[0]);
-      const left = await seconds();
-      await new Promise((resolve) => setTimeout(resolve, 2_500));
-      const later = await seconds();
-      assert(left - later >= 1 && left <= 60, `countdown: ${left}, ${later}`);
+      // The AI watchers can take longer than the gap; then the wait is over.
+      if ((await chrome.until(timer)) === "any moment now") {
+        console.log("  the gap had passed before the first reading");
+      } else {
+        const left = await seconds();
+        await new Promise((resolve) => setTimeout(resolve, 2_500));
+        const later = await seconds();
+        assert(left - later >= 1 && left <= 60, `countdown: ${left}, ${later}`);
+      }
     }
     if (file) await picture(file);
   }
-  assert.match(
+  assert.equal(
     String(await chrome.evaluate("document.querySelector('h1').innerText")),
-    /^The price fell to \$4\.80\. We have sent you \$1\.20\.$/,
+    `The price fell to $${dollars(LOW_CENTS)}. We have sent you $${PAYOUT}.`,
   );
   await chrome.open(`${SITE}/protections`);
   await chrome.until(
-    `document.querySelector('main').innerText.split('$1.20 sent to you').length === ${count + 1}`,
+    `document.querySelector('main').innerText.split('$${PAYOUT} sent to you').length === ${count + 1}`,
     180,
   );
-  assert.equal((await balanceOf(wallet)) - before, 12_000_000n * BigInt(count));
+  assert.equal(
+    (await balanceOf(wallet)) - before,
+    BigInt(PAID_CENTS - LOW_CENTS) * 100_000n * BigInt(count),
+  );
   console.log(
-    `✓ 1.20 tUSDC for each purchase reached ${wallet} after ${after()}`,
+    `✓ ${PAYOUT} tUSDC for each purchase reached ${wallet} after ${after()}`,
   );
 }
 
