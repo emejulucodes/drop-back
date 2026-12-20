@@ -1242,3 +1242,14 @@ The owner's new film script says that AI agents act as the watchers. They were p
 - `PRODUCT=keyboard pnpm wallet:testnet <site>` buys the keyboard.
 - Live, in Chrome with a simulated passkey: the keyboard bought for $120.00 (`94754cd28a4d73d33f86cda98157eba8b7c4ac53e274792926f8064b8e6b8e7a`), protected (`f32329e6136e4a3bd9fbca64137fda421eb6da14025e78639d0c1b56155d22fc`), lowered to $95.00, and paid exactly 25.00 tUSDC after 123 seconds (`7eaa21d51a254b3fccd5b0f57aa1a51232a97a23d42e139d09107f5dba3c4a05`). An earlier run had also been paid 25.00 tUSDC (`1b7b49dbe5708c3458d44a43688cdd290274ea75e47b9cff4a6410138715ceb5`), but the test stopped because the first AI reading came after the 60-second gap, so the page said "any moment now" instead of a countdown. The test now accepts that. One run in between stopped when this computer could not reach Horizon; its $120.00 payment (`3bd22c7bc4b91ad8856df745f996182130b3384d55f0a89a57ac915e3555a859`) was never protected.
 - Lint, types, 227 tests and the production build pass.
+
+## A whole purchase paid through zkTLS, Sunday 20 December 2026
+
+- `pnpm zktls:e2e`, run once, on battery with the Mac kept awake. Temporary contracts whose `attest` accepts only zkTLS readings; the price came from the live store. 2 Reclaim proofs used (22.6 and 24.5 seconds; Reclaim's clock was 117 to 118 seconds behind ours), 92 of 100 left until 19 January 2027.
+- Protected `2e9d91be90581682cc621c39fceb35a1bf93bba8262fdf5a7dc3d7b5f2d5be32`, first proof `8636632ab62658e437994192226ae82115936901db37c36fd6f107952b325f79`, second proof `d8e803c4b1b20c3294fad40d082353a87ec752369a80cc121ef2218970dc24a0`, payout `c109f44dfc82f5c46ecf64e6ab8e8df99320ca6d3da120baa69af2aaa3442a0a`: 1.20 tUSDC, 253 seconds after the price drop. All four checked on Horizon.
+- Two keepers ran at once. Keeper A's copies of both readings and of the claim were refused, because keeper B had sent them first: a proof counts once and a policy pays once.
+
+## Mentions of another product removed, Sunday 20 December 2026
+
+- At the owner's request, three sentences naming another product were removed from `README.md` and `BUILD_PLAN_AND_PROMPTS.md`, in every commit. All 85 commits keep their dates, authors and messages; their hashes changed, so hashes of commits quoted earlier in this log no longer exist. The rewrite was pushed with `--force-with-lease`.
+- The same sentences were removed from the code folders on the server. The older Docker images there still hold a copy inside; visitors cannot reach it.

@@ -1,0 +1,58 @@
+{
+  "network": "testnet",
+  "note": "TEST deployment that accepts only zkTLS readings. The live site does not use it.",
+  "deployed_at": "2026-12-20T22:17:53.304Z",
+  "token": {
+    "label": "tUSDC",
+    "issuer": "GCOOCDJDTD3DQDOJPUTT7QLG62M2MVWCQSLFQOBZMX44LR6CB3LKAFB5",
+    "contract": "CASYKE6BVC3XVVJCOVWCMQFCY4TRWYDAXJTCRU37QP6DFWT4JSTBGTJQ"
+  },
+  "store_public_key": "GCBZ2CPS7Z63ZFODMBZ5M6XFY3C5UPYUXYIGWU6ZEIAVF5EPMO6V3OUG",
+  "watcher_public_keys": [],
+  "enabled_methods": [
+    "ZkTls"
+  ],
+  "contracts": {
+    "attest": {
+      "id": "CDO475QB7XHT5376X62FQ6BMSWQMMSLP3MBKKWAVXBFQENL33MW4I3PQ",
+      "wasm_hash": "9b68c5925c7882a5c4c99b56d38d68c52452903ccc7b1832e4e93776d8f4517c"
+    },
+    "pool": {
+      "id": "CBANX6GN2O4UHG3GAK2UTMPQAK6R7BG4Q5T6M4EZLSWTZV2MJUFLGKTN",
+      "wasm_hash": "464973d79700e32030b53d1aab6d4999f81a226cdf2fd50d7bfd1009044b1691"
+    },
+    "policy": {
+      "id": "CC6M5A4BP45BLFT4T7WKHW2ANLEQBRERUH4NCXN52FNGMFTOVK3OCDY7",
+      "wasm_hash": "f3a1c244a7ca0797d02f4de3ecf07f8221d3ae37e84726bdfeb56ef57c462822"
+    },
+    "claim": {
+      "id": "CAY7WF7ZXWUN44CFDNLKFTJOR7EJWPSAUAI2GQNATZHCNRDFYKZHRSIW",
+      "wasm_hash": "abb08483970b8f779f5beb9421b2f247fecc1ebc59d8f30f35ca07bfa6b6c38a"
+    }
+  },
+  "config": {
+    "window_secs": 2592000,
+    "min_gap_secs": 60,
+    "claim_grace_secs": 120,
+    "cap_bps": 2500,
+    "max_exposure_bps": 8000,
+    "max_reading_age_secs": 900,
+    "max_future_skew_secs": 60
+  },
+  "transactions": {
+    "mint_tusdc": "d52b98fc432043e5edb8ed88d7dc92c370ed477ae158e407957176c664a5cc14",
+    "deploy_token_contract": "ead6c4f2fb786f40bcc2c642c6ae6e9b1e6cd5e3eae4811ce48089b19102a01f",
+    "deploy_attest": "096e82ee2a58dc6d0fa2c728dc3836998ef8bd6bb4b7f554747afa3a1f3fb8a3",
+    "deploy_pool": "f765611cf182226deee2dd0314bea3aabb6d6122d25d4c0445ae9af689f855ba",
+    "deploy_policy": "9924082b759b4ffab5e4aee43f1184460ce07cd1e2df0c6100445e260ecc9b9a",
+    "deploy_claim": "7cbdedce0016c50a91c3bd135d6038206af156a931c5a7760668bdca10b9899c",
+    "wire_pool": "3cecceb50ecfd6386c8b068e3f892e2955f9b19f77296aa5e2b76ba3d398d95b",
+    "wire_policy": "7b35135cbd20202f39bb5b2db35d924283ab8194b10b2e3c8f5d24e867568669",
+    "fund_pool": "e30697c6425fb4599ffc6d0f92e235ebd5e62456c10032263836e12780a7dd11",
+    "protect": "2e9d91be90581682cc621c39fceb35a1bf93bba8262fdf5a7dc3d7b5f2d5be32",
+    "first_reading": "8636632ab62658e437994192226ae82115936901db37c36fd6f107952b325f79",
+    "second_reading": "d8e803c4b1b20c3294fad40d082353a87ec752369a80cc121ef2218970dc24a0",
+    "claim_payout": "c109f44dfc82f5c46ecf64e6ab8e8df99320ca6d3da120baa69af2aaa3442a0a"
+  },
+  "pinned": "deploy/zktls.json"
+}

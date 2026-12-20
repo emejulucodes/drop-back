@@ -99,12 +99,12 @@ The contracts, payments, wallets, price checks and payouts work on testnet. Thes
 - **The shop is invented.** Halfwatt, its products and its brands do not exist, and nothing is delivered. You run your own copy, so that you can lower a price yourself.
 - **The watchers are not independent.** One developer made all three keys, and two watchers run on the shop's own server. Whoever controls that server could sign a false price. A real launch needs three separate operators.
 - **No shop has joined.** The site really sends 5% of every sale to the pool, but that a shop would agree to it is our assumption. We filled the rest of the pool ourselves.
-- **zkTLS is built, but not used on the live sites.** Single proofs were accepted on testnet (see [How it works](#how-it-works)), but a whole purchase paid this way has not been shown yet.
+- **zkTLS is not used on the live sites.** It works on testnet: a whole purchase was paid through two Reclaim proofs, [protected](https://stellar.expert/explorer/testnet/tx/2e9d91be90581682cc621c39fceb35a1bf93bba8262fdf5a7dc3d7b5f2d5be32), [first proof](https://stellar.expert/explorer/testnet/tx/8636632ab62658e437994192226ae82115936901db37c36fd6f107952b325f79), [second proof](https://stellar.expert/explorer/testnet/tx/d8e803c4b1b20c3294fad40d082353a87ec752369a80cc121ef2218970dc24a0), [$1.20 back](https://stellar.expert/explorer/testnet/tx/c109f44dfc82f5c46ecf64e6ab8e8df99320ca6d3da120baa69af2aaa3442a0a). Each proof uses up part of a free allowance, so the live sites keep the watchers.
 - **Own Stellar wallets** (Varial) were tested with a simulated extension only.
 - **The AI checks one item at a time**, on one server without a graphics card, so many shoppers at once would wait for each other. `pnpm demo` leaves the AI out, because the model is a download of several gigabytes.
 - Returned items are not noticed, a price that rises again before the second check pays nothing, and the database is backed up by hand.
 
-Next: three independent watchers, zkTLS on the live site, and a first real shop.
+Next: three independent watchers, zkTLS on a live site, and a first real shop.
 
 ## Security
 
