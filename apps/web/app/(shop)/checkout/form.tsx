@@ -11,6 +11,7 @@ import { MoreMoney } from "../../ui/more-money.tsx";
 import { Price } from "../card.tsx";
 import { NotCovered } from "../not-covered.tsx";
 import { Picture } from "../picture.tsx";
+import { Progress } from "../progress.tsx";
 import styles from "../shop.module.css";
 import { Pay } from "./pay.tsx";
 
@@ -82,22 +83,7 @@ export function CheckoutForm({
 
   return (
     <div className={`${styles.page} ${styles.checkout}`}>
-      <ol aria-label="Your progress" className={styles.progress}>
-        <li data-state="done">
-          <Link href="/bag">
-            <Icon name="check" size={16} />
-            Bag
-          </Link>
-        </li>
-        <li aria-current="step">
-          <span>2</span>
-          Pay
-        </li>
-        <li>
-          <span>3</span>
-          Protect
-        </li>
-      </ol>
+      <Progress step={2} />
       <div className={styles.pageTop}>
         <h1>Checkout</h1>
       </div>
