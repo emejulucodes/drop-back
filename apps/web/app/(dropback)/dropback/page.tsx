@@ -128,7 +128,7 @@ export default async function DropBackPage() {
           <p className={shared.lead}>
             Choose something small, protect it, then lower the price yourself:
             you also run this copy of the shop. It takes about{" "}
-            {isDemo ? "two minutes" : "a day, because we check twice"}.
+            {isDemo ? "three minutes" : "a day, because we check twice"}.
           </p>
           <Link className={shared.button} href="/shop?sort=price">
             See the whole shop

@@ -1170,11 +1170,24 @@ The owner's new film script says that AI agents act as the watchers. They were p
 - 227 TypeScript tests pass, 10 of them new (one more needs a separate Postgres); lint, type check and build pass. The new tests replace only the AI model, with a local server.
 - `pnpm demo`, without an AI key: passed in 185 seconds. Payout of 25 tUSDC `467104bf525a368dd67a00f1dfe528e515b10d7383910fa53383dccaffbd6fea`; forged reading failed `1d6cb85c23efb28c3fb398323f8aaefce925a8216feaf547ba3935522deb1a5d`; second claim failed `b773d96ffdbd3800ad4d58c42484196363d8929be1e1cc62401ab4b81ed0b57d`.
 
-### Not checked yet
+### Live, with a real model
 
-- The real model has not read a page yet. That needs two downloads on the server: the Ollama program (3.5 GB) and the model (3.3 GB). Until then the live sites keep the old watchers.
+- Ollama 0.40.25 and Qwen3.5 4B run on the server since 20 December 2026, 13:32 UTC. Its first try missed every deadline: six threads on three processors gave 0.4 words a second. With three threads it is 15 times faster.
+- Accuracy: the shop's real page with ten other names and prices, from $0.01 to $1,000.00, with and without a crossed-out price. 10 of 10 right, 52 to 73 seconds each.
+- The first live test, two items at once on both sites, failed: all four looks timed out, because the items pushed each other out of the model's memory. With two memories: 4 of 4 right, 153 seconds from cold, 55 when loaded. One of them was the item of Monday's 24-hour payout.
+- Both sites run commit `52c8774`. Both databases were backed up first (`20261220T132710Z-*.sql.gz`).
+- One recorded journey on `https://drop-back.app`, order `74f972a7`, policy 140, all five transactions checked on the network: payment `81741be9d8d905f1df7fd08d738c906789389f719c57b2d05b5cbe67a9bc334c`, protection `59f11499cf972484096d030950ae8b2d15f6a233f117a84653abb7f12833f4b8`, first reading `0a6dfe0fbfba6b231d060b288988f7bbe858abc4d18c040e87009e6f03ed3b76`, second reading `67aa29434db6b16f506f58b8ec8961cf262d93091c28d9bde98ddfd611cad946`, payout of 1.60 tUSDC `557d6ca9b0b5482f13c4114f0c8a3fc455b2c71afc32465bee063288da383c7c`. From the lower price to the money: 2 minutes 49 seconds.
+
+### The film, second version
+
+- 2:40, from the owner's new script, with this recording and the agents' real log lines. Claims and proofs: `docs/video-script.md`.
+
+### Known limits
+
+- The keeper looks at one item at a time, and a check takes about a minute when the model is loaded. Many visitors at once would wait for each other.
+- All watchers use one model on one server.
 
 ### Next
 
-- After the owner's yes: download, measure speed and accuracy on real pages, update both sites, record a new purchase, and make the film from the new script.
+- The owner watches the film, uploads it and sends the link for the README.
 - Monday, after 09:30 UTC: the first 24-hour payout.
