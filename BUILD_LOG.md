@@ -1253,3 +1253,7 @@ The owner's new film script says that AI agents act as the watchers. They were p
 
 - At the owner's request, three sentences naming another product were removed from `README.md` and `BUILD_PLAN_AND_PROMPTS.md`, in every commit. All 85 commits keep their dates, authors and messages; their hashes changed, so hashes of commits quoted earlier in this log no longer exist. The rewrite was pushed with `--force-with-lease`.
 - The same sentences were removed from the code folders on the server. The older Docker images there still hold a copy inside; visitors cannot reach it.
+
+## More Circle USDC for the 24-hour version, Sunday 20 December 2026
+
+- The owner claimed 60 USDC from Circle's faucet for the admin account. `pnpm fund:24h` put 30 into the pool (`ebf5d7fe30cece8721ae1a89440468252d112aaf60bd1d146404dbc41f05330c`) and 30 into the shop's account (`ccaa501d7a86cc6dd0ee39003846245c857a89e875a8e099de0150162a5589c1`). The pool now holds 40.20 USDC with room for 31.16 more; the shop holds 39.80 for new visitors.
