@@ -44,6 +44,15 @@ export default async function OrdersPage({
   }
   const offers = await store.offers(sessionId);
   const { found, isFresh } = await readProtections(orders);
+  const payouts = orders.flatMap(
+    (order) => found.get(order.id)?.payout?.stroops ?? [],
+  );
+  const back = payouts.reduce((sum, stroops) => sum + stroops, 0n);
+  const spent = orders.reduce((sum, o) => sum + o.pricePaidCents, 0);
+  const active = orders.filter((order) => {
+    const protection = found.get(order.id);
+    return protection && !protection.payout && !protection.expiredTx;
+  }).length;
   return (
     <div className={styles.page}>
       <div className={styles.pageTop}>
@@ -52,35 +61,59 @@ export default async function OrdersPage({
           <p className={styles.lead}>
             {placed
               ? "Open each order to protect its price."
-              : "Everything you bought from us."}
+              : "Everything you bought from us, and what each one is doing now."}
           </p>
         </div>
       </div>
-      <ul className={styles.items}>
+      <dl className={styles.orderStats}>
+        <div>
+          <dt>Orders</dt>
+          <dd>{orders.length}</dd>
+        </div>
+        <div>
+          <dt>Spent</dt>
+          <dd>{formatUsd(spent)}</dd>
+        </div>
+        <div>
+          <dt>Protected now</dt>
+          <dd>{active}</dd>
+        </div>
+        <div data-paid={payouts.length > 0 ? "" : undefined}>
+          <dt>Came back</dt>
+          <dd>${formatUsdc(back)}</dd>
+        </div>
+      </dl>
+      <ul className={styles.orderList}>
         {orders.map((order) => {
           const product = findProduct(order.product);
           return (
             <li key={order.id}>
-              <span
-                className={styles.thumb}
-                style={{ backgroundColor: product?.tone ?? "#eeeeee" }}
-              >
-                {product && <Picture alt="" product={product} sizes="112px" />}
-              </span>
-              <span className={styles.itemText}>
-                <Link href={`/orders/${order.id}`}>{orderName(order)}</Link>
-                <span>{formatMoment(order.createdAt, true)}</span>
-                {isFresh && !found.has(order.id) ? (
-                  <Link href={`/orders/${order.id}`}>
-                    <Icon name="shield" size={18} /> Protect this price
-                  </Link>
-                ) : (
-                  <Cover protection={found.get(order.id)} />
-                )}
-              </span>
-              <span className={styles.amount}>
-                {formatUsd(order.pricePaidCents)}
-              </span>
+              <Link className={styles.orderRow} href={`/orders/${order.id}`}>
+                <span
+                  className={styles.orderThumb}
+                  style={{ backgroundColor: product?.tone ?? "#eeeeee" }}
+                >
+                  {product && <Picture alt="" product={product} sizes="96px" />}
+                </span>
+                <span className={styles.orderText}>
+                  <span className={styles.orderName}>{orderName(order)}</span>
+                  <span className={styles.orderMeta}>
+                    {order.id.slice(0, 8).toUpperCase()} ·{" "}
+                    {formatMoment(order.createdAt, true)}
+                  </span>
+                  <State
+                    covered={store.covers(order.pricePaidCents)}
+                    fresh={isFresh}
+                    protection={found.get(order.id)}
+                  />
+                </span>
+                <span className={styles.orderEnd}>
+                  <span className={styles.amount}>
+                    {formatUsd(order.pricePaidCents)}
+                  </span>
+                  <Icon name="arrow" size={20} />
+                </span>
+              </Link>
             </li>
           );
         })}
@@ -101,22 +134,48 @@ export default async function OrdersPage({
   );
 }
 
-function Cover({ protection }: { protection?: Protection }) {
-  if (!protection) return null;
-  if (protection.payout) {
+function State({
+  covered,
+  fresh,
+  protection,
+}: {
+  covered: boolean;
+  fresh: boolean;
+  protection?: Protection;
+}) {
+  if (protection?.payout) {
     return (
-      <span className={`${styles.state} ${styles.paidState}`}>
-        <Icon name="check" size={18} />${formatUsdc(protection.payout.stroops)}{" "}
-        sent to you
+      <span className={styles.orderState} data-state="paid">
+        <Icon name="check" size={16} />${formatUsdc(protection.payout.stroops)}{" "}
+        came back to you
+      </span>
+    );
+  }
+  if (protection) {
+    return (
+      <span
+        className={styles.orderState}
+        data-state={protection.expiredTx ? "ended" : "protected"}
+      >
+        <Icon name="shield" size={16} />
+        {protection.expiredTx
+          ? "Cover has ended"
+          : `Protected until ${formatMoment(protection.expiresAt, true)}`}
+      </span>
+    );
+  }
+  if (!fresh) return null;
+  if (!covered) {
+    return (
+      <span className={styles.orderState} data-state="ended">
+        Not covered in this version
       </span>
     );
   }
   return (
-    <span className={styles.state}>
-      <Icon name="shield" size={18} />
-      {protection.expiredTx
-        ? "Cover has ended"
-        : `Protected until ${formatMoment(protection.expiresAt, true)}`}
+    <span className={styles.orderState} data-state="open">
+      <Icon name="shield" size={16} />
+      Protect this price, free
     </span>
   );
 }
