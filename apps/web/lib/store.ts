@@ -1,13 +1,14 @@
 import { randomBytes } from "node:crypto";
 import { type SigningDomain, signReceipt } from "@dropback/shared/signing";
 import type { Keypair } from "@stellar/stellar-sdk";
-import { type Product, SAMPLE_LISTING } from "./catalogue.ts";
+import { type Product, SAMPLE_LISTING, STARTING_STOCK } from "./catalogue.ts";
 import type { Passkey } from "./passkey.ts";
 import type {
   Listing,
   Order,
   Payment,
   ReceiptAnswer,
+  ShelfItem,
   StoreRepository,
 } from "./repository.ts";
 import { capCents } from "./rules.ts";
@@ -18,8 +19,12 @@ const DAY_SECS = 86_400;
 
 /** A product as one visitor sees it. */
 export interface Offer {
+  /** With the owner's name for it. */
   product: Product;
   priceCents: number;
+  stock: number;
+  /** Not for sale. Only the owner sees it. */
+  hidden: boolean;
 }
 
 /** The receipt of AGENTS.md section 5.4, ready to send as JSON. */
@@ -63,13 +68,78 @@ export class Store {
     };
   }
 
+  /** What is for sale. */
   async offers(sessionId?: string): Promise<Offer[]> {
+    return (await this.shelf(sessionId)).filter(({ hidden }) => !hidden);
+  }
+
+  /** Everything that the owner of this shop manages. No session: the main one. */
+  async shelf(sessionId?: string): Promise<Offer[]> {
+    const [listings, main] = await Promise.all([
+      this.#listings(sessionId),
+      this.#mainItems(),
+    ]);
+    return this.#options.products.map((product) => {
+      const item = findListing(listings, product) ?? main(product);
+      return {
+        product: { ...product, name: item.name ?? product.name },
+        priceCents: item.priceCents,
+        stock: item.stock,
+        hidden: item.hidden ?? false,
+      };
+    });
+  }
+
+  /**
+   * Changes a product in the visitor's private shop, and returns the session.
+   * Watchers read the new price from then on. A first change opens the shop.
+   */
+  async edit(item: ShelfItem, sessionId?: string): Promise<string | undefined> {
+    const { now, products, repository } = this.#options;
+    const product = products.find(({ id }) => id === item.product);
+    if (!product) return undefined;
+    const { listings, session } = await this.#open(sessionId);
+    if (!findListing(listings, product)) {
+      const main = await this.#mainItems();
+      await repository.addListing(session, newListing(main(product)));
+    }
+    await repository.editListing(session, item, now());
+    return session;
+  }
+
+  /**
+   * Changes what new visitors start with. Shops that are open already keep
+   * their own prices. The caller checks that this is the owner.
+   */
+  async editMain(item: ShelfItem): Promise<boolean> {
+    const { products, repository } = this.#options;
+    if (!products.some(({ id }) => id === item.product)) return false;
+    await repository.editMainShelf(item);
+    return true;
+  }
+
+  async #mainItems(): Promise<(product: Product) => ShelfItem> {
+    const items = await this.#options.repository.mainShelf();
+    return ({ id, priceCents }) =>
+      items.find(({ product }) => product === id) ?? {
+        product: id,
+        priceCents,
+        stock: STARTING_STOCK,
+      };
+  }
+
+  /** The visitor's private shop. Opens one if there is none. */
+  async #open(sessionId?: string) {
+    const { products, repository } = this.#options;
     const listings = await this.#listings(sessionId);
-    return this.#options.products.map((product) => ({
-      product,
-      priceCents:
-        findListing(listings, product)?.priceCents ?? product.priceCents,
-    }));
+    if (sessionId && listings.length > 0) {
+      return { listings, session: sessionId };
+    }
+    const session = randomId();
+    const main = await this.#mainItems();
+    const copies = products.map((product) => newListing(main(product)));
+    await repository.createSession(session, copies);
+    return { listings: copies, session };
   }
 
   async offer(productId: string, sessionId?: string) {
@@ -97,21 +167,22 @@ export class Store {
   async checkout(
     productIds: string[],
     sessionId?: string,
-  ): Promise<Payment | undefined> {
+  ): Promise<Payment | "sold_out" | undefined> {
     const { products, repository } = this.#options;
     const wanted = products.filter(({ id }) => productIds.includes(id));
     if (wanted.length === 0) return undefined;
-    let session = sessionId;
-    let listings = await this.#listings(session);
-    if (!session || listings.length === 0) {
-      session = randomId();
-      listings = products.map(newListing);
-      await repository.createSession(session, listings);
-    }
+    const offers = await this.offers(sessionId);
+    const isForSale = ({ id }: Product) =>
+      offers.some(({ product, stock }) => product.id === id && stock > 0);
+    if (!wanted.every(isForSale)) return "sold_out";
+    const main = await this.#mainItems();
+    const shop = await this.#open(sessionId);
+    const { session } = shop;
+    let { listings } = shop;
     for (const product of wanted) {
       // The shop began to sell this after the visitor's first checkout.
       if (findListing(listings, product)) continue;
-      await repository.addListing(session, newListing(product));
+      await repository.addListing(session, newListing(main(product)));
       listings = await this.#listings(session);
     }
     return repository.createPayment({
@@ -240,10 +311,9 @@ export class Store {
 
 const randomId = () => randomBytes(32).toString("hex");
 
-const newListing = ({ id, priceCents }: Product): Listing => ({
-  id: `${id}-${randomBytes(8).toString("hex")}`,
-  product: id,
-  priceCents,
+const newListing = (item: ShelfItem): Listing => ({
+  ...item,
+  id: `${item.product}-${randomBytes(8).toString("hex")}`,
 });
 
 const findListing = (listings: Listing[], product: Product) =>

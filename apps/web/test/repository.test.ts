@@ -7,7 +7,11 @@ import { type Database, migrate } from "../lib/database.ts";
 import { MemoryRepository } from "../lib/memory-repository.ts";
 import type { Passkey } from "../lib/passkey.ts";
 import { PostgresRepository } from "../lib/postgres-repository.ts";
-import type { StoreRepository } from "../lib/repository.ts";
+import {
+  type ShelfItem,
+  SoldOut,
+  type StoreRepository,
+} from "../lib/repository.ts";
 import { WALLET } from "./device.ts";
 import { complete } from "./shop.ts";
 
@@ -38,8 +42,8 @@ const nextDay = () => {
 };
 async function session(repository: StoreRepository) {
   const sessionId = id();
-  const listing = { id: id(), product: "mug", priceCents: 800 };
-  const other = { id: id(), product: "socks", priceCents: 500 };
+  const listing = { id: id(), product: "mug", priceCents: 800, stock: 9 };
+  const other = { id: id(), product: "socks", priceCents: 500, stock: 9 };
   await repository.createSession(sessionId, [listing, other]);
   const order = (listingId = listing.id) =>
     repository
@@ -64,6 +68,7 @@ for (const [name, start] of versions) {
         id: id(),
         product: "cable",
         priceCents: 700,
+        stock: 9,
       });
     await Promise.all([add(), add(), add()]);
     const products = (await repository.listings(sessionId)).map(
@@ -198,6 +203,110 @@ for (const [name, start] of versions) {
       sent: { tx, validUntil: 9 },
       paidAt: 5,
     });
+  });
+
+  test(`${name}: an owner changes one shop only`, async () => {
+    const repository = await ready;
+    const { listing, order, other, sessionId } = await session(repository);
+    const stranger = await session(repository);
+    const own = async (product: string) =>
+      (await repository.listings(sessionId)).find(
+        (item) => item.product === product,
+      );
+    const edit = (item: Partial<ShelfItem>, at: number) =>
+      repository.editListing(
+        sessionId,
+        { product: "mug", priceCents: 800, stock: 9, ...item },
+        at,
+      );
+    const changed = { name: "Big mugs", hidden: true as const, stock: 3 };
+    assert.equal(await edit({ ...changed, priceCents: 900 }, 5), true);
+    assert.deepEqual(await own("mug"), {
+      ...listing,
+      ...changed,
+      priceCents: 900,
+    });
+    assert.deepEqual(await own("socks"), other);
+    assert.equal(await repository.price(stranger.listing.id), 800);
+    assert.equal(await edit({ product: "yacht" }, 5), false);
+
+    assert.equal((await order())?.name, "Big mugs");
+    await edit({ priceCents: 700 }, 6);
+    const { droppedAt, name: newName } = (await own("mug")) ?? {};
+    assert.deepEqual([droppedAt, newName], [6, undefined]);
+    await edit({ priceCents: 750 }, 7);
+    assert.equal((await own("mug"))?.droppedAt, 6, "it went up, not down");
+    const [bought] = await repository.orders(sessionId);
+    assert.equal(bought?.name, "Big mugs", "an order keeps its name");
+  });
+
+  test(`${name}: one item is sold once, and a failure returns it`, async () => {
+    const repository = await ready;
+    const { listing, other, sessionId } = await session(repository);
+    const stock = async () =>
+      Object.fromEntries(
+        (await repository.listings(sessionId)).map((item) => [
+          item.product,
+          item.stock,
+        ]),
+      );
+    await repository.editListing(
+      sessionId,
+      { product: "mug", priceCents: 800, stock: 1 },
+      5,
+    );
+    const open = async () => {
+      const payment = await repository.createPayment({
+        id: id(),
+        sessionId,
+        createdAt: 5,
+        items: [
+          { orderId: id(), listingId: other.id },
+          { orderId: id(), listingId: listing.id },
+        ],
+      });
+      assert(payment);
+      return payment.id;
+    };
+    const [first, second, tx] = [await open(), await open(), id()];
+    assert.equal(await repository.startPayment(first, tx, 9), true);
+    assert.equal(await repository.startPayment(first, id(), 9), false);
+    assert.deepEqual(await stock(), { mug: 0, socks: 8 });
+    await assert.rejects(repository.startPayment(second, id(), 9), SoldOut);
+    assert.deepEqual(await stock(), { mug: 0, socks: 8 }, "nothing is taken");
+    assert.equal(
+      (await repository.payment(sessionId, second))?.sent,
+      undefined,
+    );
+    await repository.clearPayment(first, tx);
+    await repository.clearPayment(first, tx);
+    assert.deepEqual(await stock(), { mug: 1, socks: 9 });
+    assert.equal(await repository.startPayment(second, id(), 9), true);
+  });
+
+  test(`${name}: the main shop's changes and sales`, async () => {
+    const repository = await ready;
+    const item = { product: id(), priceCents: 900, stock: 4 };
+    const find = async () =>
+      (await repository.mainShelf()).find((i) => i.product === item.product);
+    await repository.editMainShelf({ ...item, name: "A", hidden: true });
+    assert.deepEqual(await find(), { ...item, name: "A", hidden: true });
+    await repository.editMainShelf(item);
+    assert.deepEqual(await find(), item);
+
+    const before = await repository.sales();
+    const { order, sessionId } = await session(repository);
+    const first = await order();
+    const second = await order();
+    const own = { orders: 2, cents: 1_600 };
+    assert.deepEqual(await repository.sales(sessionId), own);
+    assert.deepEqual(await repository.sales(), {
+      orders: before.orders + 2,
+      cents: before.cents + 1_600,
+    });
+    const newest = await repository.newestOrders(2);
+    const ids = newest.map((o) => o.id).sort();
+    assert.deepEqual(ids, [first?.id, second?.id].sort());
   });
 
   test(`${name}: a payment has one commission`, async () => {
@@ -468,7 +577,7 @@ test("Postgres: a database from before drop times keeps working", async () => {
     INSERT INTO sessions VALUES ('old');
     INSERT INTO listings VALUES ('mug-old', 'old', 'mug', 800);`);
   const repository = await open(database);
-  const listing = { id: "mug-old", product: "mug" };
+  const listing = { id: "mug-old", product: "mug", stock: 25 };
   assert.deepEqual(await repository.listings("old"), [
     { ...listing, priceCents: 800 },
   ]);

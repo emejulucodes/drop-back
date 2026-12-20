@@ -12,7 +12,8 @@ export default async function BagPage() {
   const { bag, sessionId, store } = await visit();
   const offers = await store.offers(sessionId);
   const items = offers.filter(({ product }) => bag.includes(product.id));
-  const total = items.reduce((sum, { priceCents }) => sum + priceCents, 0);
+  const available = items.filter(({ stock }) => stock > 0);
+  const total = available.reduce((sum, { priceCents }) => sum + priceCents, 0);
   if (items.length === 0) {
     return (
       <div className={styles.page}>
@@ -50,7 +51,7 @@ export default async function BagPage() {
                 </span>
                 <span className={styles.itemText}>
                   <Link href={`/products/${product.id}`}>{product.name}</Link>
-                  <span>{product.brand}</span>
+                  <span>{offer.stock > 0 ? product.brand : "Sold out"}</span>
                 </span>
                 <span className={styles.itemEnd}>
                   <Price offer={offer} />
@@ -69,7 +70,7 @@ export default async function BagPage() {
           <h2>Summary</h2>
           <p className={styles.sum}>
             <span>
-              {items.length} {items.length === 1 ? "item" : "items"}
+              {available.length} {available.length === 1 ? "item" : "items"}
             </span>
             <span className={styles.amount}>{formatUsd(total)}</span>
           </p>
@@ -81,9 +82,13 @@ export default async function BagPage() {
             <span>Total</span>
             <span className={styles.amount}>{formatUsd(total)}</span>
           </p>
-          <Link className={styles.button} href="/checkout">
-            Check out
-          </Link>
+          {available.length > 0 ? (
+            <Link className={styles.button} href="/checkout">
+              Check out
+            </Link>
+          ) : (
+            <p>Everything in your bag is sold out.</p>
+          )}
         </section>
       </div>
       <Suggested not={bag} offers={offers} title="Room for one more?" />

@@ -3,7 +3,11 @@ import {
   challengeOf,
   isValidAssertion,
 } from "../../../../lib/passkey.ts";
-import { getChallenges, getStore } from "../../../../lib/server.ts";
+import {
+  getChallenges,
+  getOwnerAccess,
+  getStore,
+} from "../../../../lib/server.ts";
 import { sessionCookie, sessionFrom } from "../../../../lib/session.ts";
 import { hostOf } from "../../../../lib/visitor-limit.ts";
 
@@ -28,9 +32,10 @@ export async function POST(request: Request): Promise<Response> {
   if (!passkey) return failure("not_approved", 403);
   const here = sessionFrom(request.headers.get("cookie")) ?? "";
   const sessionId = await store.linkPasskey(passkey, here);
-  return Response.json(passkey, {
-    headers: { "Set-Cookie": sessionCookie(sessionId) },
-  });
+  const headers = new Headers({ "Set-Cookie": sessionCookie(sessionId) });
+  const owner = getOwnerAccess().open(passkey.publicKey, Date.now() / 1_000);
+  if (owner) headers.append("Set-Cookie", owner);
+  return Response.json(passkey, { headers });
 }
 
 function parse(body: string): Assertion | undefined {

@@ -1,4 +1,4 @@
-import { findProduct } from "./catalogue.ts";
+import { soldAs } from "./catalogue.ts";
 import { visit } from "./page.ts";
 import type { Order } from "./repository.ts";
 import { getChain } from "./server.ts";
@@ -35,7 +35,7 @@ export async function loadProtection(orderId: string) {
     first,
     minGapSecs,
     order,
-    product: findProduct(order.product),
+    product: soldAs(order),
     protection,
     /** The contract pays from the higher of the two. */
     provenCents:

@@ -7,6 +7,7 @@ import { type Database, openDatabase } from "./database.ts";
 import { EventHistory } from "./event-history.ts";
 import { FeePayer } from "./fee-payer.ts";
 import { MemoryRepository } from "./memory-repository.ts";
+import { OwnerAccess } from "./owner.ts";
 import { Challenges } from "./passkey.ts";
 import { type PaymentNetwork, Payments } from "./payments.ts";
 import { PostgresRepository } from "./postgres-repository.ts";
@@ -25,6 +26,7 @@ const shared = globalThis as {
   dropbackSignInLimit?: VisitorLimit;
   dropbackRepository?: Promise<StoreRepository>;
   dropbackPayments?: Promise<Payments>;
+  dropbackOwnerAccess?: OwnerAccess;
   dropbackCommissions?: Promise<Commissions>;
   dropbackTill?: Till;
   dropbackStarterLimit?: VisitorLimit;
@@ -65,6 +67,14 @@ export function getStarterLimit(): VisitorLimit {
 export function getChallenges(): Challenges {
   shared.dropbackChallenges ??= new Challenges();
   return shared.dropbackChallenges;
+}
+
+/** Nobody can change the main shop unless OWNER_PASSKEYS is set. */
+export function getOwnerAccess(): OwnerAccess {
+  shared.dropbackOwnerAccess ??= new OwnerAccess(
+    (process.env.OWNER_PASSKEYS ?? "").split(",").filter(Boolean),
+  );
+  return shared.dropbackOwnerAccess;
 }
 
 /** `undefined` if this store keeps everything in memory. */

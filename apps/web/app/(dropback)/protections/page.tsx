@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Image from "next/image";
 import Link from "next/link";
-import { findProduct, productName } from "../../../lib/catalogue.ts";
+import { findProduct, orderName } from "../../../lib/catalogue.ts";
 import {
   formatDuration,
   formatMoment,
@@ -80,7 +80,7 @@ export default async function ProtectionsPage() {
             <Link href={`/protections/${order.id}`}>
               <Thumb product={order.product} />
               <span className={styles.listText}>
-                <strong>{productName(order.product)}</strong>
+                <strong>{orderName(order)}</strong>
                 <span>
                   You paid {formatUsd(protection.pricePaidCents)}. The most we
                   can pay is {formatUsd(protection.capCents)}.

@@ -745,16 +745,13 @@
 .shop .suggested h2 {
   margin-bottom: 28px;
 }
-.ownerRows .thumb {
-  width: 72px;
-  height: 72px;
+.shop .gone,
+.shop .few {
+  color: var(--soft);
+  font-size: 15px;
 }
-.ownerRows > li {
-  flex-wrap: wrap;
-}
-.ownerRows form,
-.ownerRows .plain {
-  width: 100%;
+.shop .soldOut {
+  margin-top: 20px;
 }
 .sum > :last-child {
   text-align: right;
@@ -819,15 +816,6 @@
   }
 }
 @media (min-width: 900px) {
-  .ownerRows > li {
-    flex-wrap: nowrap;
-  }
-  .ownerRows form {
-    width: auto;
-  }
-  .ownerRows .plain {
-    width: 210px;
-  }
   .beside {
     grid-template-columns: 1fr 1fr;
     min-height: min(720px, calc(100svh - 85px));

@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { findProduct, productName } from "../../../lib/catalogue.ts";
+import { findProduct, orderName } from "../../../lib/catalogue.ts";
 import { formatMoment, formatUsd, formatUsdc } from "../../../lib/format.ts";
 import { visit } from "../../../lib/page.ts";
 import { readProtections } from "../../../lib/protection-view.ts";
@@ -68,9 +68,7 @@ export default async function OrdersPage({
                 {product && <Picture alt="" product={product} sizes="112px" />}
               </span>
               <span className={styles.itemText}>
-                <Link href={`/orders/${order.id}`}>
-                  {productName(order.product)}
-                </Link>
+                <Link href={`/orders/${order.id}`}>{orderName(order)}</Link>
                 <span>{formatMoment(order.createdAt, true)}</span>
                 {protections && !protections.has(order.id) ? (
                   <Link href={`/orders/${order.id}`}>

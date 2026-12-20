@@ -126,9 +126,9 @@ export async function buy(products: string[], cookie = "") {
 /** Marks a checkout as paid, for tests of what happens after that. */
 export async function complete(
   repository: StoreRepository,
-  payment: Payment | undefined,
+  payment: Payment | "sold_out" | undefined,
 ) {
-  assert(payment);
+  assert(payment && payment !== "sold_out");
   const { id, sessionId, items } = payment;
   await repository.startPayment(id, `tx-${id}`, 2_000_000_000);
   await repository.finishPayment(id, `tx-${id}`, 1_900_000_000);

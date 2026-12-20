@@ -18,6 +18,7 @@ export async function POST(request: Request): Promise<Response> {
   const here = sessionFrom(request.headers.get("cookie"));
   const payment = await (await getStore()).checkout(products, here);
   if (!payment) return failure("no_such_product", 404);
+  if (payment === "sold_out") return failure("sold_out", 409);
   const { id, items, sessionId, totalCents } = payment;
   const bill = till.bill(payment, (await getChain()).tokenContractId);
   return Response.json(

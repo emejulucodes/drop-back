@@ -1,4 +1,9 @@
-import type { Payment, Starter, StoreRepository } from "./repository.ts";
+import {
+  type Payment,
+  SoldOut,
+  type Starter,
+  type StoreRepository,
+} from "./repository.ts";
 import { CallRefused, type OnSigned, type Outcome } from "./sender.ts";
 
 /** The price of an open checkout holds this long. */
@@ -76,7 +81,9 @@ export class Payments {
         }
       });
     } catch (error) {
-      if (error instanceof CallRefused) return "refused";
+      if (error instanceof CallRefused || error instanceof SoldOut) {
+        return "refused";
+      }
       // Any other failure says nothing about the payment itself.
       if (!(error instanceof AlreadySent)) console.error("payment:", error);
     }

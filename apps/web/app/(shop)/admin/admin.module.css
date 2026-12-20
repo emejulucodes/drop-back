@@ -1,0 +1,182 @@
+/* The owner's area. Everything else comes from the shop's own styles. */
+.tabs {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 8px 32px;
+  margin-bottom: 20px;
+}
+.tabs nav {
+  display: flex;
+  gap: 24px;
+}
+.tabs a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  border-bottom: 2px solid transparent;
+  color: var(--soft);
+  text-decoration: none;
+}
+.tabs a:hover {
+  color: var(--graphite);
+}
+.tabs a[aria-current] {
+  border-color: var(--graphite);
+  color: var(--graphite);
+  font-weight: 600;
+}
+.shelf > li {
+  flex-wrap: wrap;
+  scroll-margin-top: 90px;
+}
+.shelf form button {
+  white-space: nowrap;
+}
+.saved {
+  color: var(--paid);
+  font-weight: 600;
+}
+/* On a phone, the picture and the text fill the first line. */
+.shelf .text {
+  flex: 1 0 calc(100% - 102px);
+}
+.edit {
+  flex: 1;
+}
+.edit[open] {
+  flex-basis: 100%;
+  order: 1;
+}
+.edit summary {
+  min-height: 44px;
+  align-content: center;
+  color: var(--soft);
+  cursor: pointer;
+}
+.edit[open] summary {
+  color: var(--graphite);
+}
+.edit form {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  align-items: end;
+  gap: 16px;
+  padding: 8px 0 16px;
+}
+.edit form > p,
+.edit .wide,
+.edit form > button {
+  grid-column: 1 / -1;
+}
+.edit form > p {
+  padding: 12px 16px;
+  border-radius: 14px;
+  background: var(--wash);
+}
+.edit label {
+  display: grid;
+  gap: 6px;
+  color: var(--soft);
+  font-size: 15px;
+}
+.edit label input:not([type="checkbox"]) {
+  width: 100%;
+  min-height: 48px;
+  padding: 0 14px;
+  border: 1px solid #8b8d94;
+  border-radius: 12px;
+  background: #ffffff;
+  color: var(--graphite);
+  font: inherit;
+  font-size: 17px;
+}
+.edit .check {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 48px;
+  color: var(--graphite);
+  font-size: 17px;
+}
+.check input {
+  width: 24px;
+  height: 24px;
+  accent-color: var(--graphite);
+}
+.return {
+  display: grid;
+  justify-items: start;
+  gap: 12px;
+  margin-top: 40px;
+}
+.return > p {
+  max-width: 56ch;
+}
+.totals {
+  display: grid;
+  gap: 4px 48px;
+  margin: 0 0 24px;
+}
+.totals > div {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  padding: 10px 0;
+}
+.totals dt {
+  color: var(--soft);
+}
+.totals dd {
+  margin: 0;
+  font-size: 30px;
+  font-weight: 600;
+  letter-spacing: -0.03em;
+  font-variant-numeric: tabular-nums;
+}
+.sold > li {
+  flex-wrap: wrap;
+}
+.links {
+  display: flex;
+  flex-basis: 100%;
+  flex-wrap: wrap;
+  gap: 4px 24px;
+  color: var(--soft);
+  font-size: 15px;
+}
+
+@media (min-width: 900px) {
+  .shelf .text {
+    flex: 1;
+  }
+  .edit:not([open]) {
+    flex: none;
+  }
+  .edit form {
+    grid-template-columns: 2fr 1fr 1fr auto auto;
+  }
+  .edit .wide,
+  .edit form > button {
+    grid-column: auto;
+  }
+  .totals {
+    grid-template-columns: repeat(3, auto);
+    justify-content: start;
+    gap: 64px;
+  }
+  .totals > div {
+    display: block;
+  }
+  .totals dd {
+    font-size: 44px;
+    line-height: 1.2;
+  }
+  .sold > li {
+    flex-wrap: nowrap;
+    gap: 40px;
+  }
+  .links {
+    flex: none;
+  }
+}

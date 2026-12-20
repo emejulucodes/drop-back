@@ -829,3 +829,38 @@ Item 4 of the approved list. **Committed locally; not on the live site yet.**
 ### Next
 
 Item 5: the owner's area. Item 6, the 24-hour deployment, must run by Tuesday 22 December.
+
+## Commission live, Sunday 20 December 2026
+
+Commit `10ecf6a` (item 4) is on GitHub and on `https://drop-back.app`. The database was backed up first: 34 orders before and after. The live shop then sent the commissions it owed by itself: $0.86 from 3 payments.
+
+## Owner's area, Sunday 20 December 2026
+
+Item 5 of the approved list. **Committed locally; not on the live site yet.**
+
+### Done
+
+- `/admin`: name, price, stock and "for sale" of every product, in the visitor's own copy of the shop. `/admin/orders`: paid orders, money received and commissions, with both transactions of each order.
+- The price set there is the one that the watchers read. Other visitors are not affected.
+- The main shop, which new visitors start with, opens only after the owner's passkey has signed in. A session cookie, the owner's orders or a claimed wallet address are refused (tested).
+- Stock is real: a purchase takes one, a failed payment returns it, and the last one cannot be sold twice. Sold-out and hidden products cannot be bought.
+- An order keeps the name it was sold under. Migration 6 adds all this; products already in visitors' shops start with a stock of 25.
+
+### Evidence
+
+- 171 TypeScript tests pass, 0 fail; lint, type check and production build pass. Contracts did not change.
+- Used in Chrome on the production build: changed a price, a name and the stock, and the shop showed them; a price of "abc" was explained; a sold-out product could not be bought; a visitor could not open the main shop. Every page looked at on a phone and a desktop size.
+- The main shop's page was only photographed in a throwaway copy without the owner check. The check itself is covered by tests with real passkey signatures, but nobody has used it in a browser yet.
+- `pnpm demo` from a clean copy: passed in 154 seconds, 25 tUSDC: `d5dd57909950c7794b9693dce2c4a230ffa9585524e6934b12e7805e5c32dadb`.
+- Wallet test in Chrome with a **simulated** authenticator: passed, 1.20 tUSDC for each of three purchases after 105 seconds.
+- Two keepers, one killed halfway: 25 tUSDC paid once, 78 seconds after the drop: claim `62586159aecff7bf071bdd6178abe18b0c15b41225aacac65294a8c40d456d30`.
+
+### Problems
+
+- Products cannot be added, and photos and descriptions cannot be changed.
+- Nobody can change the live main shop until the owner's public key is in `OWNER_PASSKEYS`. It can be read from the database after their first purchase there.
+- The owner's sign-in lasts 12 hours and ends when the store restarts.
+
+### Next
+
+Item 6, the 24-hour deployment, must run by Tuesday 22 December.

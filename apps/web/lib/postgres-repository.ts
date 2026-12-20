@@ -1,19 +1,22 @@
 import type { Database } from "./database.ts";
 import type { Passkey, SavedWallet } from "./passkey.ts";
-import type {
-  Listing,
-  NewPayment,
-  Order,
-  Payment,
-  PaymentItem,
-  ReceiptAnswer,
-  ReceiptLimits,
-  SentCommission,
-  Starter,
-  StoreRepository,
+import {
+  type Listing,
+  type NewPayment,
+  type Order,
+  type Payment,
+  type PaymentItem,
+  type ReceiptAnswer,
+  type ReceiptLimits,
+  type SentCommission,
+  type ShelfItem,
+  SoldOut,
+  type Starter,
+  type StoreRepository,
 } from "./repository.ts";
 
 const UNIQUE_VIOLATION = "23505";
+const CHECK_VIOLATION = "23514";
 const ORDERS = `
   SELECT orders.*, payments.commission_tx FROM orders
   LEFT JOIN payments ON payments.tx = orders.payment_tx
@@ -34,25 +37,35 @@ export class PostgresRepository implements StoreRepository {
   async createSession(sessionId: string, listings: Listing[]) {
     await this.#rows(
       `WITH session AS (INSERT INTO sessions VALUES ($1) RETURNING id)
-       INSERT INTO listings (id, session_id, product, price_cents)
-       SELECT item.id, session.id, item.product, item.price_cents
-       FROM session, unnest($2::text[], $3::text[], $4::integer[])
-         AS item (id, product, price_cents)`,
-      [
-        sessionId,
-        listings.map((listing) => listing.id),
-        listings.map((listing) => listing.product),
-        listings.map((listing) => listing.priceCents),
-      ],
+       INSERT INTO listings (
+         id, session_id, product, price_cents, stock, name, hidden
+       )
+       SELECT item.id, session.id, item.product, item."priceCents", item.stock,
+         item.name, coalesce(item.hidden, false)
+       FROM session, jsonb_to_recordset($2::jsonb) AS item (
+         id text, product text, "priceCents" integer, stock integer, name text,
+         hidden boolean
+       )`,
+      [sessionId, JSON.stringify(listings)],
     );
   }
 
   async addListing(sessionId: string, listing: Listing) {
     await this.#rows(
-      `INSERT INTO listings (id, session_id, product, price_cents)
-       VALUES ($2, $1, $3, $4) 
+      `INSERT INTO listings (
+         id, session_id, product, price_cents, stock, name, hidden
+       )
+       VALUES ($2, $1, $3, $4, $5, $6, $7)
        ON CONFLICT (session_id, product) WHERE NOT retired DO NOTHING`,
-      [sessionId, listing.id, listing.product, listing.priceCents],
+      [
+        sessionId,
+        listing.id,
+        listing.product,
+        listing.priceCents,
+        listing.stock,
+        listing.name ?? null,
+        listing.hidden ?? false,
+      ],
     );
   }
 
@@ -63,8 +76,7 @@ export class PostgresRepository implements StoreRepository {
     );
     return rows.map((row) => ({
       id: String(row.id),
-      product: String(row.product),
-      priceCents: Number(row.price_cents),
+      ...toShelfItem(row),
       ...(row.dropped_at !== null && { droppedAt: Number(row.dropped_at) }),
       ...(row.retired === true && { retired: true as const }),
     }));
@@ -92,14 +104,56 @@ export class PostgresRepository implements StoreRepository {
     return rows.length === 1;
   }
 
+  async editListing(
+    sessionId: string,
+    { hidden, name, priceCents, product, stock }: ShelfItem,
+    at: number,
+  ) {
+    const rows = await this.#rows(
+      `UPDATE listings SET
+         price_cents = $3,
+         dropped_at = CASE WHEN $3 < price_cents THEN $7 ELSE dropped_at END,
+         stock = CASE WHEN retired THEN stock ELSE $4 END,
+         name = CASE WHEN retired THEN name ELSE $5 END,
+         hidden = CASE WHEN retired THEN hidden ELSE $6 END
+       WHERE session_id = $1 AND product = $2 RETURNING id`,
+      [
+        sessionId,
+        product,
+        priceCents,
+        stock,
+        name ?? null,
+        hidden ?? false,
+        at,
+      ],
+    );
+    return rows.length > 0;
+  }
+
+  async mainShelf() {
+    const rows = await this.#rows("SELECT * FROM main_shelf", []);
+    return rows.map(toShelfItem);
+  }
+
+  async editMainShelf({ hidden, name, priceCents, product, stock }: ShelfItem) {
+    await this.#rows(
+      `INSERT INTO main_shelf (product, price_cents, stock, name, hidden)
+       VALUES ($1, $2, $3, $4, $5)
+       ON CONFLICT (product) DO UPDATE SET price_cents = $2, stock = $3,
+         name = $4, hidden = $5`,
+      [product, priceCents, stock, name ?? null, hidden ?? false],
+    );
+  }
+
   async createPayment({ id, sessionId, createdAt, items }: NewPayment) {
     const rows = await this.#rows(
       `INSERT INTO payments (id, session_id, created_at, items, total_cents)
        SELECT $1, $2, $3::bigint,
-         jsonb_agg(jsonb_build_object(
+         jsonb_agg(jsonb_strip_nulls(jsonb_build_object(
            'orderId', item.order_id, 'listingId', listings.id,
-           'product', listings.product, 'priceCents', listings.price_cents
-         ) ORDER BY item.position),
+           'product', listings.product, 'priceCents', listings.price_cents,
+           'name', listings.name
+         )) ORDER BY item.position),
          sum(listings.price_cents)
        FROM unnest($4::text[], $5::text[])
          WITH ORDINALITY AS item (order_id, listing_id, position)
@@ -136,19 +190,38 @@ export class PostgresRepository implements StoreRepository {
     return rows.map(toPayment);
   }
 
+  /** One statement: if any item is gone, nothing at all changes. */
   async startPayment(id: string, tx: string, validUntil: number) {
-    const rows = await this.#rows(
-      `UPDATE payments SET tx = $2, valid_until = $3
-       WHERE id = $1 AND tx IS NULL RETURNING id`,
-      [id, tx, validUntil],
-    );
-    return rows.length === 1;
+    try {
+      const rows = await this.#rows(
+        `WITH started AS (
+           UPDATE payments SET tx = $2, valid_until = $3
+           WHERE id = $1 AND tx IS NULL RETURNING id, items
+         ), taken AS (
+           UPDATE listings SET stock = stock - 1
+           FROM started, jsonb_array_elements(started.items) AS item
+           WHERE listings.id = item->>'listingId'
+         )
+         SELECT id FROM started`,
+        [id, tx, validUntil],
+      );
+      return rows.length === 1;
+    } catch (error) {
+      // The table does not allow a stock below zero.
+      if ((error as { code?: unknown }).code !== CHECK_VIOLATION) throw error;
+      throw new SoldOut();
+    }
   }
 
   async clearPayment(id: string, tx: string) {
     await this.#rows(
-      `UPDATE payments SET tx = NULL, valid_until = NULL
-       WHERE id = $1 AND tx = $2 AND paid_at IS NULL`,
+      `WITH failed AS (
+         UPDATE payments SET tx = NULL, valid_until = NULL
+         WHERE id = $1 AND tx = $2 AND paid_at IS NULL RETURNING items
+       )
+       UPDATE listings SET stock = stock + 1
+       FROM failed, jsonb_array_elements(failed.items) AS item
+       WHERE listings.id = item->>'listingId'`,
       [id, tx],
     );
   }
@@ -162,12 +235,13 @@ export class PostgresRepository implements StoreRepository {
        )
        INSERT INTO orders (
          id, session_id, listing_id, product, price_paid_cents, created_at,
-         payment_tx
+         payment_tx, name
        )
        SELECT item."orderId", paid.session_id, item."listingId", item.product,
-         item."priceCents", paid.created_at, paid.tx
+         item."priceCents", paid.created_at, paid.tx, item.name
        FROM paid, jsonb_to_recordset(paid.items) AS item (
-         "orderId" text, "listingId" text, product text, "priceCents" integer
+         "orderId" text, "listingId" text, product text, "priceCents" integer,
+         name text
        )`,
       [id, tx, at],
     );
@@ -213,11 +287,12 @@ export class PostgresRepository implements StoreRepository {
     );
   }
 
-  async commissionTotals() {
+  async commissionTotals(sessionId?: string) {
     const [row] = await this.#rows(
       `SELECT count(*) AS count, coalesce(sum(commission_stroops), 0) AS stroops
-       FROM payments WHERE commission_paid`,
-      [],
+       FROM payments
+       WHERE commission_paid AND ($1::text IS NULL OR session_id = $1)`,
+      [sessionId ?? null],
     );
     return {
       count: Number(row?.count),
@@ -280,6 +355,25 @@ export class PostgresRepository implements StoreRepository {
       [sessionId],
     );
     return rows.map(toOrder);
+  }
+
+  async newestOrders(count: number) {
+    const rows = await this.#rows(
+      `${ORDERS} WHERE orders.payment_tx IS NOT NULL
+       ORDER BY orders.sequence DESC LIMIT $1`,
+      [count],
+    );
+    return rows.map(toOrder);
+  }
+
+  async sales(sessionId?: string) {
+    const [row] = await this.#rows(
+      `SELECT count(*) AS orders, coalesce(sum(price_paid_cents), 0) AS cents
+       FROM orders
+       WHERE payment_tx IS NOT NULL AND ($1::text IS NULL OR session_id = $1)`,
+      [sessionId ?? null],
+    );
+    return { orders: Number(row?.orders), cents: Number(row?.cents) };
   }
 
   async allowReceipt(
@@ -419,6 +513,14 @@ export class PostgresRepository implements StoreRepository {
   }
 }
 
+const toShelfItem = (row: Record<string, unknown>): ShelfItem => ({
+  product: String(row.product),
+  priceCents: Number(row.price_cents),
+  stock: Number(row.stock),
+  ...(row.name !== null && { name: String(row.name) }),
+  ...(row.hidden === true && { hidden: true as const }),
+});
+
 const toOrder = (row: Record<string, unknown>): Order => ({
   id: String(row.id),
   sessionId: String(row.session_id),
@@ -426,6 +528,7 @@ const toOrder = (row: Record<string, unknown>): Order => ({
   product: String(row.product),
   pricePaidCents: Number(row.price_paid_cents),
   createdAt: Number(row.created_at),
+  ...(row.name !== null && { name: String(row.name) }),
   ...(row.payment_tx !== null && { tx: String(row.payment_tx) }),
   ...(row.commission_tx !== null && {
     commissionTx: String(row.commission_tx),

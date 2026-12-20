@@ -1,9 +1,19 @@
 import type { Passkey } from "./passkey.ts";
 
-export interface Listing {
-  id: string;
+/** What a shop's owner decides about one product. */
+export interface ShelfItem {
   product: string;
   priceCents: number;
+  stock: number;
+  /** Replaces the product's own name. */
+  name?: string;
+  /** Not for sale at the moment. */
+  hidden?: true;
+}
+
+/** An item of one visitor's private shop. */
+export interface Listing extends ShelfItem {
+  id: string;
   /** Unix time in seconds of the last price drop, by the store's clock. */
   droppedAt?: number;
   /** No longer for sale, but orders placed on it still follow its price. */
@@ -17,6 +27,8 @@ export interface Order {
   listingId: string;
   product: string;
   pricePaidCents: number;
+  /** Its name at the purchase, if the owner had changed it. */
+  name?: string;
   /** Unix time in seconds. */
   createdAt: number;
   /** The payment's transaction. Orders from before real payments have none. */
@@ -50,6 +62,7 @@ export interface PaymentItem {
   orderId: string;
   listingId: string;
   product: string;
+  name?: string;
   priceCents: number;
 }
 
@@ -82,6 +95,9 @@ export interface ReceiptLimits {
 export type ReceiptAnswer =
   "allowed" | "order_not_found" | "protection_limit" | "daily_limit";
 
+/** Somebody else's payment, sent a moment earlier, took the last one. */
+export class SoldOut extends Error {}
+
 /**
  * Where the store keeps its data. Each visitor session has private copies of
  * the products, so one visitor's price drop never affects another.
@@ -101,6 +117,14 @@ export interface StoreRepository {
     at: number,
   ): Promise<boolean>;
   /**
+   * Changes the session's own product. Older copies follow its price, because
+   * orders were placed on them. Returns false if the session does not sell it.
+   */
+  editListing(sessionId: string, item: ShelfItem, at: number): Promise<boolean>;
+  /** The main shop's changes to the catalogue. New visitors start with them. */
+  mainShelf(): Promise<ShelfItem[]>;
+  editMainShelf(item: ShelfItem): Promise<void>;
+  /**
    * Fixes the listings' current prices. `undefined` unless all of them belong to
    * the session.
    */
@@ -108,9 +132,12 @@ export interface StoreRepository {
   payment(sessionId: string, paymentId: string): Promise<Payment | undefined>;
   /** Payments that were sent, but not confirmed yet. All visitors' by default. */
   sentPayments(sessionId?: string): Promise<Payment[]>;
-  /** Returns false if the payment already has a transaction. */
+  /**
+   * Takes the items out of stock. Returns false if the payment already has a
+   * transaction, and throws `SoldOut` if an item is gone.
+   */
   startPayment(id: string, tx: string, validUntil: number): Promise<boolean>;
-  /** Forgets a transaction that failed. */
+  /** Forgets a transaction that failed, and puts the items back. */
   clearPayment(id: string, tx: string): Promise<void>;
   /** Creates the orders. Doing it again changes nothing. */
   finishPayment(id: string, tx: string, at: number): Promise<void>;
@@ -121,8 +148,10 @@ export interface StoreRepository {
   /** Forgets a commission that failed. */
   clearCommission(id: string, tx: string): Promise<void>;
   finishCommission(id: string, tx: string): Promise<void>;
-  /** All commissions that the pool has received. */
-  commissionTotals(): Promise<{ count: number; stroops: bigint }>;
+  /** The commissions that the pool has received, from one visitor or from all. */
+  commissionTotals(
+    sessionId?: string,
+  ): Promise<{ count: number; stroops: bigint }>;
   starter(wallet: string): Promise<Starter | undefined>;
   /** Returns false if the wallet has one, or the day has `perDay` already. */
   addStarter(starter: Starter, perDay: number): Promise<boolean>;
@@ -131,6 +160,10 @@ export interface StoreRepository {
   order(sessionId: string, orderId: string): Promise<Order | undefined>;
   /** Newest first. */
   orders(sessionId: string): Promise<Order[]>;
+  /** The newest paid orders of all visitors. */
+  newestOrders(count: number): Promise<Order[]>;
+  /** What was paid on the network, by one visitor or by all. */
+  sales(sessionId?: string): Promise<{ orders: number; cents: number }>;
   /**
    * Counts the order towards both limits, or refuses it. An order that was
    * allowed before is allowed again and counts once.

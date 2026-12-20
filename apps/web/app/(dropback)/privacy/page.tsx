@@ -12,6 +12,10 @@ const KEPT = [
     "What you bought, its price and the time. They belong to a random number in a cookie, not to a name. The cookie lasts 60 days. The passkey that you pay with opens them too.",
   ],
   [
+    "Your copy of the shop",
+    "The prices, names and stock that you set in the owner's area. Only you see them, except that anybody who knows a listing's random number can read its price. The shop's owner sees what was ordered and paid, but not by whom.",
+  ],
+  [
     "Your bag",
     "The names of products, in a cookie on your device, for 30 days.",
   ],

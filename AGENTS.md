@@ -21,7 +21,7 @@ DropBack pays shoppers the difference in USDC when a price falls after they buy.
 
 ### Out of scope
 
-Real stores, payments or commissions in real money, delivery, mainnet, browser extension, exchange rates, a token, accounts with passwords, and an admin panel beyond "drop price". Do not add any of these.
+Real stores, payments or commissions in real money, delivery, mainnet, browser extension, exchange rates, a token, and accounts with passwords. Do not add any of these.
 
 ## 2. Glossary
 
@@ -218,6 +218,8 @@ Say: "zkTLS proves what the store's server returned; we trust Reclaim's attestor
 **Keeper.** Every 15 seconds: find active policies; check their listings; if a price is below the price paid, obtain a proven reading; after the gap obtain a second; submit; call `claim`. It must be safe to restart and to run twice. It holds no special permission in any contract.
 
 **Store.** Every visitor session gets its own copies of the products, with unique listing IDs. Otherwise one judge lowering a price would break the demo for another. Catalogue: 12 to 16 items, among them one of $120.00 that drops to $95.00 for the video and several under $10. So that public visitors cannot drain the pool, the live site protects only purchases up to $10.00 (`COVER_UP_TO_CENTS`). Limit each session to 3 protections.
+
+**Owner's area.** `/admin` manages the visitor's own copy of the shop: name, price, stock and whether a product is for sale, with its orders and commissions. The price set there is the one that `/api/price` returns, so the watchers read it. The main shop, which new visitors start with, opens only to a passkey whose public key is in `OWNER_PASSKEYS`, after it has signed a fresh challenge; a session cookie or a wallet address is never enough. An item leaves the stock in the same statement that keeps the payment's hash, so the last one cannot be sold twice.
 
 **Payment.** A checkout fixes the prices for 15 minutes. The shopper's wallet signs one token transfer of exactly that amount to the store's account (the "till"), and the payment's number is part of the address they sign. The store sends it, keeps its hash before sending, and creates the orders only when the network has confirmed it. While that transaction may still succeed, no other is sent, so a double click, a crash or a lost answer can neither charge twice nor lose a payment. A new wallet gets $10.00 of test money once (`STARTER_CENTS`), at most 50 wallets a day (`STARTERS_PER_DAY`) and 3 for each network address. The till holds no role in any contract.
 

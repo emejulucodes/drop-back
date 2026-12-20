@@ -11,6 +11,9 @@ import styles from "../../shop.module.css";
 import { AddToBag } from "./add-to-bag.tsx";
 import { Gallery } from "./gallery.tsx";
 
+/** From here on we say how many are left. */
+const FEW = 5;
+
 type Props = { params: Promise<{ product: string }> };
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
@@ -54,12 +57,24 @@ export default async function ProductPage({ params }: Props) {
           <p className={styles.price}>
             <Price offer={offer} />
           </p>
-          <div className={styles.actions}>
-            <Link className={styles.button} href={`/checkout/${product.id}`}>
-              Buy now
-            </Link>
-            <AddToBag inBag={bag.includes(product.id)} product={product.id} />
-          </div>
+          {offer.stock > 0 ? (
+            <div className={styles.actions}>
+              <Link className={styles.button} href={`/checkout/${product.id}`}>
+                Buy now
+              </Link>
+              <AddToBag inBag={bag.includes(product.id)} product={product.id} />
+            </div>
+          ) : (
+            <p className={styles.soldOut}>
+              <strong>Sold out.</strong>{" "}
+              <Link href={`/shop?category=${product.category}`}>
+                See what else we have
+              </Link>
+            </p>
+          )}
+          {offer.stock > 0 && offer.stock <= FEW && (
+            <p className={styles.few}>Only {offer.stock} left.</p>
+          )}
           <CoverNote
             covered={store.covers(offer.priceCents)}
             priceCents={offer.priceCents}

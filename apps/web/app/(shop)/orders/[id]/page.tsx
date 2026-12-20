@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { findProduct, productName } from "../../../../lib/catalogue.ts";
+import { findProduct, orderName } from "../../../../lib/catalogue.ts";
 import { formatMoment, formatUsd } from "../../../../lib/format.ts";
 import { visit } from "../../../../lib/page.ts";
 import { readProtections } from "../../../../lib/protection-view.ts";
@@ -26,7 +26,7 @@ export default async function OrderPage({
   const protections = await readProtections([order]);
   const protection = protections?.get(order.id);
   const product = findProduct(order.product);
-  const name = productName(order.product);
+  const name = orderName(order);
   return (
     <div className={styles.page}>
       <div className={styles.ordered}>

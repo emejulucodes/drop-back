@@ -10,7 +10,7 @@ async function shop() {
   const repository = new MemoryRepository();
   const network = new FakeNetwork();
   await repository.createSession(SESSION, [
-    { id: "mug-1", product: "mug", priceCents: 800 },
+    { id: "mug-1", product: "mug", priceCents: 800, stock: 9 },
   ]);
   const open = (id: string) =>
     repository.createPayment({

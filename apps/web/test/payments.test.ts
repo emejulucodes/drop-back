@@ -20,8 +20,8 @@ async function shop({ startersPerDay = 2 } = {}) {
     now: () => clock.now,
   });
   await repository.createSession(SESSION, [
-    { id: "mug-1", product: "mug", priceCents: 800 },
-    { id: "cable-1", product: "cable", priceCents: 700 },
+    { id: "mug-1", product: "mug", priceCents: 800, stock: 9 },
+    { id: "cable-1", product: "cable", priceCents: 700, stock: 9 },
   ]);
   await repository.createPayment({
     id: "pay",

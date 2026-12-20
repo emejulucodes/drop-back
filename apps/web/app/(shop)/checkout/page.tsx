@@ -10,8 +10,8 @@ export const metadata: Metadata = { title: "Checkout" };
 /** Everything in the bag. */
 export default async function BagCheckoutPage() {
   const { bag, sessionId, store } = await visit();
-  const offers = (await store.offers(sessionId)).filter(({ product }) =>
-    bag.includes(product.id),
+  const offers = (await store.offers(sessionId)).filter(
+    ({ product, stock }) => stock > 0 && bag.includes(product.id),
   );
   if (offers.length === 0) redirect("/bag");
   const covered = offers.every(({ priceCents }) => store.covers(priceCents));

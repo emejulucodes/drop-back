@@ -33,6 +33,11 @@ export async function openCheckout(
     method: "POST",
     body: JSON.stringify({ products }),
   });
+  if (response.status === 409) {
+    throw new ShopperError(
+      "This has just sold out. Nothing was paid. Please load the page again.",
+    );
+  }
   if (!response.ok) throw new Error(`no checkout: ${response.status}`);
   const { id, pay, total_cents } = await response.json();
   if (total_cents !== totalCents) {

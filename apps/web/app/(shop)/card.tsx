@@ -45,6 +45,7 @@ export function Card({ offer }: { offer: Offer }) {
       <span className={styles.cardBrand}>{product.brand}</span>
       <span className={styles.cardName}>{product.name}</span>
       <Price offer={offer} />
+      {offer.stock === 0 && <span className={styles.gone}>Sold out</span>}
     </Link>
   );
 }
@@ -60,7 +61,9 @@ export function Suggested({
   offers: Offer[];
   title: string;
 }) {
-  const others = offers.filter(({ product }) => !not.includes(product.id));
+  const others = offers.filter(
+    ({ product, stock }) => stock > 0 && !not.includes(product.id),
+  );
   const small = others.filter(({ priceCents }) => priceCents < 1_000);
   return (
     <section className={styles.suggested}>

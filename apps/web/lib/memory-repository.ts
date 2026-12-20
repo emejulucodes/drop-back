@@ -1,14 +1,16 @@
 import type { Passkey } from "./passkey.ts";
-import type {
-  Listing,
-  NewPayment,
-  Order,
-  Payment,
-  ReceiptAnswer,
-  ReceiptLimits,
-  SentCommission,
-  Starter,
-  StoreRepository,
+import {
+  type Listing,
+  type NewPayment,
+  type Order,
+  type Payment,
+  type ReceiptAnswer,
+  type ReceiptLimits,
+  type SentCommission,
+  type ShelfItem,
+  SoldOut,
+  type Starter,
+  type StoreRepository,
 } from "./repository.ts";
 
 interface Session {
@@ -27,6 +29,7 @@ export class MemoryRepository implements StoreRepository {
   >();
   readonly #payments = new Map<string, Payment>();
   readonly #starters = new Map<string, Starter>();
+  readonly #main = new Map<string, ShelfItem>();
   readonly #promised = new Map<number, number>();
 
   async createSession(sessionId: string, listings: Listing[]) {
@@ -72,13 +75,43 @@ export class MemoryRepository implements StoreRepository {
     return true;
   }
 
+  async editListing(
+    sessionId: string,
+    { hidden, name, priceCents, product, stock }: ShelfItem,
+    at: number,
+  ) {
+    const copies = [
+      ...(this.#sessions.get(sessionId)?.listings.values() ?? []),
+    ].filter((listing) => listing.product === product);
+    for (const listing of copies) {
+      if (priceCents < listing.priceCents) listing.droppedAt = at;
+      listing.priceCents = priceCents;
+      if (listing.retired) continue;
+      listing.stock = stock;
+      delete listing.name;
+      delete listing.hidden;
+      Object.assign(listing, name && { name }, hidden && { hidden });
+    }
+    return copies.length > 0;
+  }
+
+  async mainShelf() {
+    return [...this.#main.values()];
+  }
+
+  async editMainShelf(item: ShelfItem) {
+    this.#main.set(item.product, { ...item });
+  }
+
   async createPayment({ items, ...payment }: NewPayment) {
     const listings = this.#sessions.get(payment.sessionId)?.listings;
     const priced = items.flatMap(({ listingId, orderId }) => {
       const listing = listings?.get(listingId);
       if (!listing) return [];
-      const { priceCents, product } = listing;
-      return [{ orderId, listingId, product, priceCents }];
+      const { name, priceCents, product } = listing;
+      return [
+        { orderId, listingId, product, priceCents, ...(name && { name }) },
+      ];
     });
     if (items.length === 0 || priced.length < items.length) return undefined;
     const totalCents = priced.reduce((sum, item) => sum + item.priceCents, 0);
@@ -104,6 +137,9 @@ export class MemoryRepository implements StoreRepository {
   async startPayment(id: string, tx: string, validUntil: number) {
     const payment = this.#payments.get(id);
     if (!payment || payment.sent) return false;
+    const items = this.#itemsOf(payment);
+    if (items.some(({ stock }) => stock < 1)) throw new SoldOut();
+    for (const listing of items) listing.stock -= 1;
     payment.sent = { tx, validUntil };
     return true;
   }
@@ -112,6 +148,13 @@ export class MemoryRepository implements StoreRepository {
     const payment = this.#payments.get(id);
     if (payment?.sent?.tx !== tx || payment.paidAt !== undefined) return;
     delete payment.sent;
+    for (const listing of this.#itemsOf(payment)) listing.stock += 1;
+  }
+
+  #itemsOf({ items }: Payment): Listing[] {
+    return items.flatMap(
+      ({ listingId }) => this.#listings.get(listingId) ?? [],
+    );
   }
 
   async finishPayment(id: string, tx: string, at: number) {
@@ -120,7 +163,7 @@ export class MemoryRepository implements StoreRepository {
     payment.paidAt = at;
     const { createdAt, items, sessionId } = payment;
     const orders = this.#sessions.get(sessionId)?.orders;
-    for (const { listingId, orderId, priceCents, product } of items) {
+    for (const { listingId, name, orderId, priceCents, product } of items) {
       orders?.set(orderId, {
         id: orderId,
         sessionId,
@@ -129,6 +172,7 @@ export class MemoryRepository implements StoreRepository {
         pricePaidCents: priceCents,
         createdAt,
         tx,
+        ...(name && { name }),
       });
     }
   }
@@ -163,9 +207,12 @@ export class MemoryRepository implements StoreRepository {
     }
   }
 
-  async commissionTotals() {
-    const paid = [...this.#payments.values()].flatMap(({ commission }) =>
-      commission?.paid ? [commission.stroops] : [],
+  async commissionTotals(sessionId?: string) {
+    const paid = [...this.#payments.values()].flatMap((payment) =>
+      payment.commission?.paid &&
+      (sessionId === undefined || payment.sessionId === sessionId)
+        ? [payment.commission.stroops]
+        : [],
     );
     return { count: paid.length, stroops: paid.reduce((a, b) => a + b, 0n) };
   }
@@ -202,6 +249,28 @@ export class MemoryRepository implements StoreRepository {
   async orders(sessionId: string) {
     const orders = this.#sessions.get(sessionId)?.orders.values() ?? [];
     return [...orders].reverse();
+  }
+
+  async newestOrders(count: number) {
+    // Reversed first: of two from the same second, the later one leads.
+    return this.#paidOrders()
+      .reverse()
+      .sort((a, b) => b.createdAt - a.createdAt)
+      .slice(0, count);
+  }
+
+  async sales(sessionId?: string) {
+    const orders = this.#paidOrders().filter(
+      (order) => sessionId === undefined || order.sessionId === sessionId,
+    );
+    const cents = orders.reduce((sum, item) => sum + item.pricePaidCents, 0);
+    return { orders: orders.length, cents };
+  }
+
+  #paidOrders(): Order[] {
+    return [...this.#sessions.values()].flatMap(({ orders }) =>
+      [...orders.values()].filter(({ tx }) => tx !== undefined),
+    );
   }
 
   async allowReceipt(

@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { notFound } from "next/navigation";
+import { notFound, redirect } from "next/navigation";
 import { visit } from "../../../../lib/page.ts";
 import { canTakePayments, starterCents } from "../../../../lib/server.ts";
 import { readWallet } from "../../../../lib/shopper-wallet.ts";
@@ -16,6 +16,7 @@ export default async function CheckoutPage({
   const { store, sessionId } = await visit();
   const offer = await store.offer((await params).product, sessionId);
   if (!offer) notFound();
+  if (offer.stock === 0) redirect(`/products/${offer.product.id}`);
   return (
     <CheckoutForm
       canPay={canTakePayments()}

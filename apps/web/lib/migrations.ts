@@ -100,4 +100,20 @@ export const MIGRATIONS: readonly (readonly [name: string, sql: string])[] = [
       ADD COLUMN commission_paid boolean NOT NULL DEFAULT false;
     CREATE INDEX payments_due ON payments (paid_at) WHERE NOT commission_paid;`,
   ],
+  [
+    "stock, names and the main shop",
+    `ALTER TABLE listings
+      ADD COLUMN stock integer NOT NULL DEFAULT 25 CHECK (stock >= 0),
+      ADD COLUMN name text,
+      ADD COLUMN hidden boolean NOT NULL DEFAULT false;
+    ALTER TABLE orders ADD COLUMN name text;
+    -- What the owner changed in the main shop.
+    CREATE TABLE main_shelf (
+      product text PRIMARY KEY,
+      price_cents integer NOT NULL CHECK (price_cents > 0),
+      stock integer NOT NULL CHECK (stock >= 0),
+      name text,
+      hidden boolean NOT NULL
+    );`,
+  ],
 ];

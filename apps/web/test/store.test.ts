@@ -364,10 +364,10 @@ test("a visitor can buy a product that the shop added later", async () => {
     });
   const isMug = ({ id }: { id: string }) => id === "mug";
   const first = await shop(PRODUCTS.filter(isMug)).checkout(["mug"]);
-  assert(first);
+  assert(first && first !== "sold_out");
   const later = await shop(PRODUCTS).checkout(["cable"], first.sessionId);
   const again = await shop(PRODUCTS).checkout(["cable"], first.sessionId);
-  assert(later && again);
+  assert(later && later !== "sold_out" && again && again !== "sold_out");
   assert.equal(later.sessionId, first.sessionId);
   assert.equal(again.items[0]?.listingId, later.items[0]?.listingId);
 });

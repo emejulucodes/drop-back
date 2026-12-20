@@ -22,7 +22,7 @@ export interface Product {
   /** Text on `tone` must be white. */
   dark?: boolean;
   priceCents: number;
-  /** What "Drop price" changes the price to. */
+  /** What "Lower the price" changes the price to. */
   lowPriceCents: number;
 }
 
@@ -674,8 +674,19 @@ export const PRODUCTS: readonly Product[] = [
 /** Products that we no longer sell, but that somebody may have bought. */
 const PAST_NAMES: Record<string, string> = { socks: "Wool socks" };
 
+/** What a shop starts with, of every product. */
+export const STARTING_STOCK = 25;
+
 export const findProduct = (id: string) =>
   PRODUCTS.find((product) => product.id === id);
+/** Also for an order, which keeps the name it was sold under. */
+export const orderName = (order: { name?: string; product: string }) =>
+  order.name ?? productName(order.product);
+/** The product as it was when it was sold. */
+export function soldAs(order: { name?: string; product: string }) {
+  const product = findProduct(order.product);
+  return product && { ...product, name: orderName(order) };
+}
 export const productName = (id: string) =>
   findProduct(id)?.name ?? PAST_NAMES[id] ?? "Your purchase";
 
