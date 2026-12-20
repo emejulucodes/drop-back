@@ -1071,6 +1071,9 @@ Item 11 of the approved list, first part. **The README and licence are not on Gi
 - `pnpm install && pnpm demo` from a fresh clone, without any settings: passed in 222 seconds, 25 tUSDC `e864d72b58e2935b364c6dd11172a22257325cfab63efd4fe494d62c3bccae7b`. Earlier runs today took 146.
 - 17 transactions and 4 sites linked from the README and guides were opened: all answer.
 
+- The owner says that order `A1BF3CE8` was made on their phone, with a real passkey. It is paid and protected. Its price has not been lowered yet, so this phone run is not complete.
+- The owner received the monitor's messages in Telegram: its greeting, and "Only 9.80 USDC left for new visitors". The message "WORKS AGAIN" did not follow, because the monitor was restarted in between and remembers nothing.
+
 ### Found while checking
 
 - A build of the newest source gives other fingerprints for `pool`, `policy` and `claim` than the deployed ones. Reason: the types that they share with `attest` gained the zkTLS entries after the deployment. Their own code is unchanged, and the deployed commits `56a6c5a` and `bdb1216` reproduce every fingerprint exactly.
