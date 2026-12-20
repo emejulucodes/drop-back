@@ -65,39 +65,64 @@ export default async function ProtectionsPage() {
       </div>
     );
   }
+  const done = items.filter(({ protection }) => !isOpen(protection));
+  const couldBack = open.reduce(
+    (sum, { protection }) => sum + protection.capCents,
+    0,
+  );
+  const now = Math.floor(Date.now() / 1000);
+  const card = ({ order, protection }: (typeof items)[number]) => (
+    <li data-protection key={order.id}>
+      <Link className={styles.guard} href={`/protections/${order.id}`}>
+        <Thumb product={order.product} />
+        <span className={styles.guardText}>
+          <strong>{orderName(order)}</strong>
+          <span>
+            Paid {formatUsd(protection.pricePaidCents)} · up to{" "}
+            {formatUsd(protection.capCents)} back
+          </span>
+          <Window now={now} protection={protection} />
+        </span>
+        <State fell={drops.has(order.id)} protection={protection} />
+        <Icon name="arrow" />
+      </Link>
+    </li>
+  );
   return (
     <div className={styles.page}>
       {open.length > 0 && <AutoRefresh seconds={5} />}
       <h1>My protections</h1>
+      <p className={styles.guardLead}>
+        We watch each price for you. If it falls, two separate checks confirm it
+        and the difference goes to your wallet on its own.
+      </p>
       {!isFresh && <OldNews />}
-      <dl className={styles.totals}>
-        <div>
+      <dl className={styles.figures}>
+        <div data-good={back > 0n ? "" : undefined}>
           <dt>Sent to you</dt>
-          <dd className={back > 0n ? styles.good : ""}>${formatUsdc(back)}</dd>
+          <dd>${formatUsdc(back)}</dd>
         </div>
         <div>
           <dt>Being watched</dt>
           <dd>{open.length}</dd>
         </div>
+        <div>
+          <dt>Could still come back</dt>
+          <dd>{formatUsd(couldBack)}</dd>
+        </div>
       </dl>
-      <ul className={styles.list}>
-        {items.map(({ order, protection }) => (
-          <li data-protection key={order.id}>
-            <Link href={`/protections/${order.id}`}>
-              <Thumb product={order.product} />
-              <span className={styles.listText}>
-                <strong>{orderName(order)}</strong>
-                <span>
-                  You paid {formatUsd(protection.pricePaidCents)}. The most we
-                  can pay is {formatUsd(protection.capCents)}.
-                </span>
-              </span>
-              <State fell={drops.has(order.id)} protection={protection} />
-              <Icon name="arrow" />
-            </Link>
-          </li>
-        ))}
-      </ul>
+      {open.length > 0 && (
+        <section className={styles.guardGroup}>
+          <h2>Being watched</h2>
+          <ul className={styles.guards}>{open.map(card)}</ul>
+        </section>
+      )}
+      {done.length > 0 && (
+        <section className={styles.guardGroup}>
+          <h2>Finished</h2>
+          <ul className={styles.guards}>{done.map(card)}</ul>
+        </section>
+      )}
       <Saved wallet={await readWallet(store, sessionId)} />
       <p className={styles.small}>
         {gapNote(minGapSecs)} Payouts are in {token}
@@ -122,6 +147,33 @@ function Thumb({ product: id }: { product: string }) {
           style={{ objectPosition: photo.focus }}
         />
       )}
+    </span>
+  );
+}
+
+const DAY_SECS = 86_400;
+
+/** How much of the protection's time is left, or how it ended. */
+function Window({ now, protection }: { now: number; protection: Protection }) {
+  const { createdAt, expiresAt, expiredTx, payout } = protection;
+  if (payout) {
+    return <span className={styles.window}>Paid out. This one is done.</span>;
+  }
+  if (expiredTx || now >= expiresAt) {
+    return (
+      <span className={styles.window}>
+        Ended {formatMoment(expiresAt, true)}
+      </span>
+    );
+  }
+  const left = Math.ceil((expiresAt - now) / DAY_SECS);
+  const used = (now - createdAt) / Math.max(1, expiresAt - createdAt);
+  return (
+    <span className={styles.window}>
+      <span className={styles.windowBar}>
+        <span style={{ width: `${Math.min(100, Math.max(2, used * 100))}%` }} />
+      </span>
+      {left === 1 ? "Last day" : `${left} days left`}
     </span>
   );
 }

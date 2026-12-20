@@ -486,51 +486,6 @@
 }
 
 /* My protections */
-.totals {
-  display: flex;
-  gap: 56px;
-  margin: 32px 0 40px;
-}
-.totals dd {
-  margin: 0;
-  font-size: 56px;
-  font-weight: 700;
-  font-variant-numeric: tabular-nums;
-  letter-spacing: -0.045em;
-  line-height: 64px;
-}
-.site .page .list {
-  display: grid;
-  gap: 14px;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-.page .list li {
-  padding: 0;
-}
-.list a {
-  display: grid;
-  grid-template-columns: 72px 1fr auto;
-  align-items: center;
-  gap: 12px 18px;
-  padding: 16px;
-  border-radius: 32px;
-  background: #ffffff;
-  box-shadow: var(--lift);
-  text-decoration: none;
-  transition: translate 300ms var(--ease);
-}
-.list a:hover {
-  translate: 0 -3px;
-}
-.list a > svg {
-  grid-row: 1;
-  grid-column: 3;
-}
-.list a > span:nth-of-type(3) {
-  grid-column: 1 / 4;
-}
 .thumb {
   position: relative;
   width: 72px;
@@ -540,22 +495,6 @@
 }
 .thumb img {
   object-fit: cover;
-}
-.listText {
-  display: flex;
-  flex-direction: column;
-}
-.listText strong {
-  font-size: 19px;
-  font-weight: 650;
-}
-.listText span {
-  color: var(--ink-quiet);
-  font-size: 15px;
-  line-height: 22px;
-}
-.good {
-  color: var(--paid);
 }
 .state {
   padding: 10px 20px;
@@ -774,20 +713,9 @@
   .help details {
     grid-column: 2;
   }
-  .list a {
-    grid-template-columns: 88px 1fr auto 24px;
-    gap: 28px;
-    padding: 18px 28px 18px 18px;
-  }
   .thumb {
     width: 88px;
     height: 88px;
-  }
-  .list a > svg {
-    grid-column: 4;
-  }
-  .list a > span:nth-of-type(3) {
-    grid-column: 3;
   }
   .owner {
     margin-bottom: 64px;
@@ -883,5 +811,141 @@
 @media (min-width: 900px) {
   .site .page .status {
     grid-template-columns: 1fr 1fr;
+  }
+}
+
+/* My protections, the list */
+.guardLead {
+  max-width: 620px;
+  margin-top: 12px;
+  color: var(--ink-quiet);
+  font-size: 18px;
+  line-height: 28px;
+}
+.figures {
+  display: grid;
+  gap: 12px;
+  margin: 32px 0 44px;
+}
+.figures > div {
+  padding: 20px 24px;
+  border-radius: 28px;
+  background: #ffffff;
+  box-shadow: var(--lift);
+}
+.figures dt {
+  color: var(--ink-quiet);
+  font-size: 15px;
+}
+.figures dd {
+  margin: 4px 0 0;
+  font-size: 44px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.04em;
+  line-height: 52px;
+}
+.figures [data-good] {
+  background: #d9f1e4;
+}
+.figures [data-good] dd {
+  color: var(--paid);
+}
+.guardGroup + .guardGroup {
+  margin-top: 40px;
+}
+.page .guardGroup h2 {
+  margin-bottom: 14px;
+  font-size: 22px;
+  letter-spacing: -0.02em;
+}
+.site .page .guards {
+  display: grid;
+  gap: 14px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.page .guards li {
+  padding: 0;
+}
+.guard {
+  display: grid;
+  grid-template-columns: 72px 1fr auto;
+  align-items: center;
+  gap: 14px 18px;
+  padding: 16px;
+  border-radius: 32px;
+  background: #ffffff;
+  box-shadow: var(--lift);
+  text-decoration: none;
+  transition: translate 300ms var(--ease);
+}
+.guard:hover {
+  translate: 0 -3px;
+}
+.guard > svg {
+  grid-row: 1;
+  grid-column: 3;
+}
+.guard > .state {
+  grid-column: 1 / 4;
+}
+.guardText {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+.guardText strong {
+  font-size: 19px;
+  font-weight: 650;
+}
+.guardText > span {
+  color: var(--ink-quiet);
+  font-size: 15px;
+  line-height: 22px;
+}
+.window {
+  display: flex;
+  white-space: nowrap;
+  align-items: center;
+  gap: 10px;
+  margin-top: 6px;
+  font-variant-numeric: tabular-nums;
+}
+.windowBar {
+  position: relative;
+  flex: 1 1 auto;
+  max-width: 160px;
+  height: 6px;
+  overflow: hidden;
+  border-radius: 3px;
+  background: var(--grey);
+}
+.windowBar > span {
+  position: absolute;
+  inset: 0 auto 0 0;
+  border-radius: 3px;
+  background: var(--ink);
+}
+@media (min-width: 700px) {
+  .figures {
+    grid-template-columns: repeat(3, 1fr);
+  }
+  .guard {
+    grid-template-columns: 88px 1fr auto auto;
+    padding: 16px 24px 16px 16px;
+  }
+  .guard .thumb {
+    width: 88px;
+    height: 88px;
+    border-radius: 24px;
+  }
+  .guard > svg {
+    grid-column: 4;
+  }
+  .guard > .state {
+    grid-row: 1;
+    grid-column: 3;
   }
 }
