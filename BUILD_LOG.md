@@ -1052,7 +1052,7 @@ Commit `b8172a6` (item 10) is on GitHub and on `https://drop-back.app`; CI passe
 
 ## README, licence and the owner's passkey, Sunday 20 December 2026
 
-Item 11 of the approved list, first part. **The README and licence are not on GitHub yet.**
+Item 11 of the approved list, first part. The README and licence are on GitHub (`ed2d94e`).
 
 ### Done
 
@@ -1071,7 +1071,7 @@ Item 11 of the approved list, first part. **The README and licence are not on Gi
 - `pnpm install && pnpm demo` from a fresh clone, without any settings: passed in 222 seconds, 25 tUSDC `e864d72b58e2935b364c6dd11172a22257325cfab63efd4fe494d62c3bccae7b`. Earlier runs today took 146.
 - 17 transactions and 4 sites linked from the README and guides were opened: all answer.
 
-- The owner says that order `A1BF3CE8` was made on their phone, with a real passkey. It is paid and protected. Its price has not been lowered yet, so this phone run is not complete.
+- The owner says that order `A1BF3CE8` was made on their phone, with a real passkey. It is paid and protected. Its price was lowered from $4.00 to $3.20 later the same morning, and the phone run is complete: see below.
 - The owner received the monitor's messages in Telegram: its greeting, and "Only 9.80 USDC left for new visitors". The message "WORKS AGAIN" did not follow, because the monitor was restarted in between and remembers nothing.
 
 ### Found while checking
@@ -1083,3 +1083,25 @@ Item 11 of the approved list, first part. **The README and licence are not on Gi
 - Monday, after 09:30 UTC: the first 24-hour payout.
 - The final runs of step 3: the live journey three times, once on a phone and once with two visitors at the same time.
 - The video, and its link in the README.
+
+## Final live runs: the phone and two visitors at once, Sunday 20 December 2026
+
+On `https://drop-back.app`, paid by the server's own keeper. Every transaction below was looked up on the network and succeeded. Times are UTC.
+
+| | Owner's phone, real passkey | Visitor A, desktop size, simulated passkey | Visitor B, phone size, simulated passkey |
+|---|---|---|---|
+| Order | `a1bf3ce8` | `e540575a` | `3609573b` |
+| Paid | 09:37:11 `713507d673675f62b11d596f601f1aca221f690ee288806b9a49930339cb9fa3` | 09:55:36 `7629d9b31f084c8d163699b05965afdf4a71fad64bfe50066846be0b5036ff28` | 09:55:41 `24f4eea71487131c550c1a7be62c2e22a019f9a606fe65e6e90f33afff556503` |
+| Protected | 09:37:26 `9f1b7dcbd021ea93569961a25aad0834ee3bea99e771a30406c7e458e51009b7` | 09:55:46 `6a097a86673024a886ae2919cabcb1228a4da9307009ac75f571077526b5dead` | 09:55:51 `6f1f67f6be0a0cf3e39b27bf29c027bff75a81d409423052727565c3d72ccfa6` |
+| First check | 09:53:46 `e1140141e93c4e1075bc12ec1054e21bd3257c82fa9926abd761aca60e2db1fe` | 09:56:01 `ad391572ac808dcafee9a953e6740c0711ef7e8642fd44b6874e46d58a115b4c` | 09:56:16 `385c517e1eeb21ddc147a097152e1b15c00a99258dcea7dcce59838c11d18746` |
+| Second check | 09:54:46 `0176933d73d2fcd0f7a9eb621d53c7edf4b40a382a614f6c3b0a380f3e0b0439` | 09:57:01 `3d33223c47eb8bd6c183941e466350f0938d43a9caed8968555944259ba9cde7` | 09:57:16 `145ca4dce8c2738314a669742973e751e889a70135a93ecc041ab1d5b4084b58` |
+| Paid out | 09:54:51 0.80 tUSDC `d4efc6a5b656dd30bc0f5fbc1464e54e00d6eb02b9a4952858bc445164b880ec` | 09:57:06 1.20 tUSDC `defb37119dcb99e1e45509391d8b7d25c8cb16046cf3edc7cfe77af7631b929f` | 09:57:21 1.20 tUSDC `7f4b48a5eaf5f896c972f8b77357603841faefcf0072ad64282cb57a62329603` |
+
+- A and B ran at the same time. In the live database they have different sessions, listings and orders, and each has one payment and one payout. Both were opened again with their passkey in an empty browser.
+- A and B were two automated Chrome windows on one Mac, with simulated passkeys. They were not two people.
+- That the phone order was made on a phone is the owner's statement; the server does not record the device.
+
+### Next
+
+- Monday, after 09:30 UTC: the first 24-hour payout.
+- The video, and its link in the README. Then the final table and verdict of step 3.
