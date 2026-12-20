@@ -11,3 +11,6 @@ test_snapshots/
 .DS_Store
 .env.backup
 .proof-usage.json*
+
+# The finished video and its recordings. Too large for Git; it is published separately.
+/video/

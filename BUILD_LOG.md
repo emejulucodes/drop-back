@@ -1129,3 +1129,22 @@ On `https://drop-back.app`, paid by the server's own keeper. Every transaction b
 
 - Monday, after 09:30 UTC: the first 24-hour payout. It comes from the present contracts, so do not replace them before it.
 - The owner finds two operators and records the video.
+
+## The video, Sunday 20 December 2026
+
+### Done
+
+- `video/dropback-demo.mp4`: 1:59, 1080p, with voice and captions. Not uploaded yet, and not in Git (10 MB). `docs/video-script.md` says how it was made and what is simulated in it: the passkey and the voice.
+- The owner has no two people to run watchers. So the present contracts stay, and the site, the README and the video say that the watchers are not independent. `docs/watcher-guide.md` stays for later.
+
+### Evidence
+
+The journey in the video, on `https://drop-back.app`, order `3e22965f`. Every transaction was looked up and succeeded:
+paid `ea487b8c6b89a8c88ee485da89801ffad4f79d2852d333ecf66e5271af22dbb3`, protected `49a563ad276bede424e51fb2a2835b24053847251279ecc947043cd6b3f36fa7`, first check `117d1b1a4038631cdfc9d80644411fda738440c7d3af200f4f435a99ec62bf6d`, second check `5d184dbe1fc3224745ab3f1c5b110b79270e1f1501c9472081fc21948d36fd86`, 1.60 tUSDC paid `2c5a442f937ba95755237a0b5b9c1a086d011454fe1a213a609c6d5e3c4bad76`.
+
+The forged reading in it, `37422e7dd2bfd1587481363b1dda460674a7cbcc171b8c1e33b0c0cce2c4a7d4`, failed on the network, as it must.
+
+### Next
+
+- The owner watches the video and uploads it. Then its link goes into the README.
+- Monday, after 09:30 UTC: the first 24-hour payout.
