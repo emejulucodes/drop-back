@@ -18,7 +18,7 @@
 
 Only the store's signing key, the fee payer's key, the till's key, the keeper's key and two watcher keys are on the server. The admin and token issuer keys are not.
 
-**The two watchers are not independent.** They are on one server, next to the store, so whoever controls it could sign a false price. This is for the demo, and the site says so. When another person runs a watcher, put its address in `WATCHER_URLS` and remove `watcher2`.
+**The two watchers are not independent.** They are on one server, next to the store, so whoever controls it could sign a false price. This is for the demo, and the site says so. Independent watchers need new keys, and so new contracts: see [docs/watcher-guide.md](../../docs/watcher-guide.md).
 
 ## Two versions
 

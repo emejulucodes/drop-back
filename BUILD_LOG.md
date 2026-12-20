@@ -1105,3 +1105,27 @@ On `https://drop-back.app`, paid by the server's own keeper. Every transaction b
 
 - Monday, after 09:30 UTC: the first 24-hour payout.
 - The video, and its link in the README. Then the final table and verdict of step 3.
+
+## Watcher guide and video script, Sunday 20 December 2026
+
+### Done
+
+- `docs/watcher-guide.md`: how another person runs a watcher on their own server, with a key that only they have.
+- `docs/video-script.md`: 2:42, about 320 words, with the exact buttons of the live site. It buys the $8.00 mugs instead of the $120.00 keyboard, because the live site protects purchases up to $10.00.
+
+### Evidence
+
+- The operator's steps that need no second server were run from a fresh GitHub clone: install, make a key (file mode 600, and a second run refuses to replace it), write the settings, start both watchers. The watcher read and signed a live price of 480 cents, and refused a request that contained a price.
+- systemd accepted the service file (`systemd-analyze verify` on Ubuntu 24.04), and Ubuntu offers Caddy as a package.
+- **Not tested:** the whole guide on a new server, including Caddy's certificate.
+
+### Found
+
+- The contract's list of watcher keys is fixed when it is made, and one developer made all three keys. So independent watchers need new contracts for both versions, not only new servers.
+- `scripts/lib/deploy.ts` takes the watchers' secrets. For this it must take only their public keys.
+- The site reads the events of one set of contracts. After a change of contracts, it would show the older purchases as not protected. This must be solved before such a change.
+
+### Next
+
+- Monday, after 09:30 UTC: the first 24-hour payout. It comes from the present contracts, so do not replace them before it.
+- The owner finds two operators and records the video.

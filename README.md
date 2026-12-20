@@ -132,6 +132,6 @@ After changing a contract, copy its WASM to `deploy/wasm/` and run `pnpm binding
 
 ## Documents
 
-[Specification](AGENTS.md) · [contract interfaces](docs/interfaces.md) · [security review](docs/security-review.md) · [design](DESIGN.md) · [the live server](deploy/live/README.md) · [build log](BUILD_LOG.md) · [plan](BUILD_PLAN_AND_PROMPTS.md) · [photographs and fonts](CREDITS.md)
+[Specification](AGENTS.md) · [contract interfaces](docs/interfaces.md) · [security review](docs/security-review.md) · [design](DESIGN.md) · [run a watcher](docs/watcher-guide.md) · [the live server](deploy/live/README.md) · [build log](BUILD_LOG.md) · [plan](BUILD_PLAN_AND_PROMPTS.md) · [photographs and fonts](CREDITS.md)
 
 The code is under the [MIT licence](LICENSE). The photographs are not: see [CREDITS.md](CREDITS.md).
