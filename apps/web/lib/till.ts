@@ -1,12 +1,12 @@
 import { payTo, type Transfer, transferCall } from "@dropback/shared/transfer";
-import { xdr } from "@stellar/stellar-sdk";
+import { Address, nativeToScVal, xdr } from "@stellar/stellar-sdk";
 import type { Payment } from "./repository.ts";
 import { toStroops } from "./rules.ts";
-import type { OnSigned, Sender } from "./sender.ts";
+import type { OnSigned, Outcome, Sender } from "./sender.ts";
 
 /**
- * The shop's own account. Shoppers pay into it, and it gives new wallets their
- * test money. It has no role in any contract.
+ * The shop's own account. Shoppers pay into it. It pays the commissions, and gives
+ * new wallets their test money. It has no role in any contract.
  */
 export class Till {
   readonly #sender: Sender;
@@ -24,10 +24,33 @@ export class Till {
     };
   }
 
+  /** Pays into DropBack's pool. Only the shop's own account can approve it. */
+  contribute(
+    pool: string,
+    stroops: bigint,
+    onSigned: OnSigned,
+  ): Promise<string> {
+    const func = xdr.HostFunction.hostFunctionTypeInvokeContract(
+      new xdr.InvokeContractArgs({
+        contractAddress: Address.fromString(pool).toScAddress(),
+        functionName: "contribute",
+        args: [
+          Address.fromString(this.#sender.address).toScVal(),
+          nativeToScVal(stroops, { type: "i128" }),
+        ],
+      }),
+    );
+    return this.#sender.send(func, [], onSigned);
+  }
+
   give(transfer: Transfer, onSigned: OnSigned): Promise<string> {
     const func = xdr.HostFunction.hostFunctionTypeInvokeContract(
       transferCall(transfer, this.#sender.address),
     );
     return this.#sender.send(func, [], onSigned);
+  }
+
+  outcome(hash: string, validUntil: number): Promise<Outcome> {
+    return this.#sender.outcome(hash, validUntil);
   }
 }

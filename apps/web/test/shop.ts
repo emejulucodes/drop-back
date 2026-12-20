@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { Keypair } from "@stellar/stellar-sdk";
 import { POST as payRoute } from "../app/api/checkout/[id]/route.ts";
 import { POST as checkoutRoute } from "../app/api/checkout/route.ts";
+import { type CommissionNetwork, Commissions } from "../lib/commissions.ts";
 import { type PaymentNetwork, Payments } from "../lib/payments.ts";
 import type { Payment, StoreRepository } from "../lib/repository.ts";
 import type { Outcome } from "../lib/sender.ts";
@@ -18,7 +19,9 @@ process.env.RELAYER_SECRET = Keypair.random().secret();
 process.env.TILL_SECRET = Keypair.random().secret();
 
 /** Every transaction succeeds, unless a test says otherwise. */
-export class FakeNetwork implements PaymentNetwork {
+export class FakeNetwork implements PaymentNetwork, CommissionNetwork {
+  /** What the pool received. */
+  readonly contributed: bigint[] = [];
   readonly sent = new Map<string, Outcome>();
   next: Outcome = "done";
   #count = 0;
@@ -48,6 +51,14 @@ export class FakeNetwork implements PaymentNetwork {
     return this.#send(onSigned);
   }
 
+  async contribute(
+    stroops: bigint,
+    onSigned: (hash: string, until: number) => Promise<void>,
+  ) {
+    await this.#send(onSigned);
+    this.contributed.push(stroops);
+  }
+
   async outcome(hash: string): Promise<Outcome> {
     return this.sent.get(hash) ?? "pending";
   }
@@ -61,6 +72,9 @@ export function startFakeNetwork(): FakeNetwork {
       tokenContractId: TOKEN,
       balance: async () => 100_000_000n,
     }),
+    dropbackCommissions: getRepository().then(
+      (repository) => new Commissions(repository, network),
+    ),
     dropbackPayments: getRepository().then(
       (repository) =>
         new Payments({

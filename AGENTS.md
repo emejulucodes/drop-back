@@ -221,6 +221,8 @@ Say: "zkTLS proves what the store's server returned; we trust Reclaim's attestor
 
 **Payment.** A checkout fixes the prices for 15 minutes. The shopper's wallet signs one token transfer of exactly that amount to the store's account (the "till"), and the payment's number is part of the address they sign. The store sends it, keeps its hash before sending, and creates the orders only when the network has confirmed it. While that transaction may still succeed, no other is sent, so a double click, a crash or a lost answer can neither charge twice nor lose a payment. A new wallet gets $10.00 of test money once (`STARTER_CENTS`), at most 50 wallets a day (`STARTERS_PER_DAY`) and 3 for each network address. The till holds no role in any contract.
 
+**Commission.** The store sends 5% of every payment (`COMMISSION_PERCENT`) from the till to the pool with `contribute`, whether or not the purchase is protected. It does this by itself in the background, also after a restart, and exactly once for each payment. The money is real testnet money; the 5% is our own assumption, not an agreement with a shop.
+
 **Wallet.** `smart-account-kit` with a relayer that pays network fees. The shared demo relayer may refuse our domain, so deploy our own copy of its relayer proxy. Fallback: Varial, with a clear "enable USDC" step that creates the trustline.
 
 **Dashboard.** My protections with a status timeline (protected, first reading, waiting, second reading, paid); readings with method and explorer links; pool balance, reserved, free and exposure. Every transaction links to Stellar Expert testnet.

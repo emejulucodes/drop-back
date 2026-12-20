@@ -15,7 +15,7 @@ pnpm install && pnpm demo
 In two to three minutes, on Stellar testnet, it:
 
 1. creates temporary accounts and deploys its own copy of the four contracts;
-2. buys a $120.00 item in a local demo store, pays with an on-chain transfer, and protects the purchase;
+2. buys a $120.00 item in a local demo store, pays with an on-chain transfer, of which the shop sends 5% to the pool, and protects the purchase;
 3. drops the price to $95.00, and has three watchers read and sign it twice;
 4. claims, and checks that the shopper received exactly 25 tUSDC;
 5. tries a forged $1.00 reading and a second claim, and shows both fail on the ledger.
@@ -86,4 +86,4 @@ To make your own deployment: `pnpm keys`, `pnpm deploy:testnet`, `pnpm till:test
 
 ## What is simulated
 
-In the $120.00 to $95.00 run, a script acted as the shopper: it bought from the local demo store, protected the purchase with an ordinary account and pressed the store's "Drop price" button. Every program ran on one computer, and one developer holds all three watcher keys. The token is `tUSDC`, our own test asset, not Circle's USDC. The store's products do not exist and nothing is delivered. Payments are real transfers on testnet, with test money that the store gives to new wallets.
+In the $120.00 to $95.00 run, a script acted as the shopper: it bought from the local demo store, protected the purchase with an ordinary account and pressed the store's "Drop price" button. Every program ran on one computer, and one developer holds all three watcher keys. The token is `tUSDC`, our own test asset, not Circle's USDC. The store's products do not exist and nothing is delivered. Payments are real transfers on testnet, with test money that the store gives to new wallets. The shop's 5% commission to the pool is a real testnet transfer too, but the rate is our own assumption.

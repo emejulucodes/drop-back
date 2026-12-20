@@ -200,6 +200,48 @@ for (const [name, start] of versions) {
     });
   });
 
+  test(`${name}: a payment has one commission`, async () => {
+    const repository = await ready;
+    const { sessionId, order } = await session(repository);
+    const before = await repository.commissionTotals();
+    const paid = await order();
+    assert(paid?.tx);
+    const mine = async () =>
+      (await repository.dueCommissions()).find(
+        (payment) => payment.sessionId === sessionId,
+      );
+    const due = await mine();
+    assert(due);
+    const commission = { tx: id(), validUntil: 9, stroops: 4_000_000n };
+    const start = () => repository.startCommission(due.id, commission);
+    assert.equal(await start(), true);
+    const another = { ...commission, tx: id() };
+    assert.equal(await repository.startCommission(due.id, another), false);
+    assert.deepEqual((await mine())?.commission, {
+      ...commission,
+      paid: false,
+    });
+    const read = () => repository.order(sessionId, paid.id);
+    assert.deepEqual(await read(), paid, "not shown before it succeeded");
+    await repository.clearCommission(due.id, "another");
+    await repository.clearCommission(due.id, commission.tx);
+    assert.equal((await mine())?.commission, undefined);
+
+    assert.equal(await start(), true);
+    await repository.finishCommission(due.id, commission.tx);
+    await repository.finishCommission(due.id, commission.tx);
+    await repository.clearCommission(due.id, commission.tx);
+    assert.equal(await mine(), undefined);
+    const commissionTx = commission.tx;
+    assert.deepEqual(await read(), { ...paid, commissionTx });
+    assert.deepEqual(await repository.orders(sessionId), [
+      { ...paid, commissionTx },
+    ]);
+    const after = await repository.commissionTotals();
+    assert.equal(after.count - before.count, 1);
+    assert.equal(after.stroops - before.stroops, 4_000_000n);
+  });
+
   test(`${name}: a wallet gets one starter`, async () => {
     const repository = await ready;
     const [wallet, day] = [id(), nextDay()];

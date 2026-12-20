@@ -91,4 +91,13 @@ export const MIGRATIONS: readonly (readonly [name: string, sql: string])[] = [
     );
     CREATE INDEX starters_day ON starters (day);`,
   ],
+  [
+    "commissions",
+    `ALTER TABLE payments
+      ADD COLUMN commission_tx text UNIQUE,
+      ADD COLUMN commission_valid_until bigint,
+      ADD COLUMN commission_stroops bigint,
+      ADD COLUMN commission_paid boolean NOT NULL DEFAULT false;
+    CREATE INDEX payments_due ON payments (paid_at) WHERE NOT commission_paid;`,
+  ],
 ];

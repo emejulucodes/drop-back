@@ -8,11 +8,16 @@ import type {
   PaymentItem,
   ReceiptAnswer,
   ReceiptLimits,
+  SentCommission,
   Starter,
   StoreRepository,
 } from "./repository.ts";
 
 const UNIQUE_VIOLATION = "23505";
+const ORDERS = `
+  SELECT orders.*, payments.commission_tx FROM orders
+  LEFT JOIN payments ON payments.tx = orders.payment_tx
+    AND payments.commission_paid`;
 
 export class PostgresRepository implements StoreRepository {
   readonly #database: Database;
@@ -121,11 +126,12 @@ export class PostgresRepository implements StoreRepository {
     return rows.map(toPayment)[0];
   }
 
-  async sentPayments(sessionId: string) {
+  async sentPayments(sessionId?: string) {
     const rows = await this.#rows(
       `SELECT * FROM payments
-       WHERE session_id = $1 AND tx IS NOT NULL AND paid_at IS NULL`,
-      [sessionId],
+       WHERE ($1::text IS NULL OR session_id = $1)
+         AND tx IS NOT NULL AND paid_at IS NULL`,
+      [sessionId ?? null],
     );
     return rows.map(toPayment);
   }
@@ -165,6 +171,58 @@ export class PostgresRepository implements StoreRepository {
        )`,
       [id, tx, at],
     );
+  }
+
+  async dueCommissions() {
+    const rows = await this.#rows(
+      `SELECT * FROM payments
+       WHERE paid_at IS NOT NULL AND NOT commission_paid ORDER BY paid_at`,
+      [],
+    );
+    return rows.map(toPayment);
+  }
+
+  async startCommission(
+    id: string,
+    { stroops, tx, validUntil }: SentCommission,
+  ) {
+    const rows = await this.#rows(
+      `UPDATE payments SET commission_tx = $2, commission_valid_until = $3,
+         commission_stroops = $4
+       WHERE id = $1 AND paid_at IS NOT NULL AND commission_tx IS NULL
+       RETURNING id`,
+      [id, tx, validUntil, String(stroops)],
+    );
+    return rows.length === 1;
+  }
+
+  async clearCommission(id: string, tx: string) {
+    await this.#rows(
+      `UPDATE payments SET commission_tx = NULL, commission_valid_until = NULL,
+         commission_stroops = NULL
+       WHERE id = $1 AND commission_tx = $2 AND NOT commission_paid`,
+      [id, tx],
+    );
+  }
+
+  async finishCommission(id: string, tx: string) {
+    await this.#rows(
+      `UPDATE payments SET commission_paid = true
+       WHERE id = $1 AND commission_tx = $2`,
+      [id, tx],
+    );
+  }
+
+  async commissionTotals() {
+    const [row] = await this.#rows(
+      `SELECT count(*) AS count, coalesce(sum(commission_stroops), 0) AS stroops
+       FROM payments WHERE commission_paid`,
+      [],
+    );
+    return {
+      count: Number(row?.count),
+      stroops: BigInt(String(row?.stroops)),
+    };
   }
 
   async starter(wallet: string): Promise<Starter | undefined> {
@@ -210,7 +268,7 @@ export class PostgresRepository implements StoreRepository {
 
   async order(sessionId: string, orderId: string) {
     const rows = await this.#rows(
-      "SELECT * FROM orders WHERE id = $2 AND session_id = $1",
+      `${ORDERS} WHERE orders.id = $2 AND orders.session_id = $1`,
       [sessionId, orderId],
     );
     return rows.map(toOrder)[0];
@@ -218,7 +276,7 @@ export class PostgresRepository implements StoreRepository {
 
   async orders(sessionId: string) {
     const rows = await this.#rows(
-      "SELECT * FROM orders WHERE session_id = $1 ORDER BY sequence DESC",
+      `${ORDERS} WHERE orders.session_id = $1 ORDER BY orders.sequence DESC`,
       [sessionId],
     );
     return rows.map(toOrder);
@@ -369,6 +427,9 @@ const toOrder = (row: Record<string, unknown>): Order => ({
   pricePaidCents: Number(row.price_paid_cents),
   createdAt: Number(row.created_at),
   ...(row.payment_tx !== null && { tx: String(row.payment_tx) }),
+  ...(row.commission_tx !== null && {
+    commissionTx: String(row.commission_tx),
+  }),
 });
 
 const toPayment = (row: Record<string, unknown>): Payment => ({
@@ -381,4 +442,12 @@ const toPayment = (row: Record<string, unknown>): Payment => ({
     sent: { tx: String(row.tx), validUntil: Number(row.valid_until) },
   }),
   ...(row.paid_at !== null && { paidAt: Number(row.paid_at) }),
+  ...(row.commission_tx !== null && {
+    commission: {
+      tx: String(row.commission_tx),
+      validUntil: Number(row.commission_valid_until),
+      stroops: BigInt(String(row.commission_stroops)),
+      paid: row.commission_paid === true,
+    },
+  }),
 });

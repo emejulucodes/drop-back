@@ -6,6 +6,7 @@ import type {
   Payment,
   ReceiptAnswer,
   ReceiptLimits,
+  SentCommission,
   Starter,
   StoreRepository,
 } from "./repository.ts";
@@ -91,10 +92,10 @@ export class MemoryRepository implements StoreRepository {
     return payment?.sessionId === sessionId ? { ...payment } : undefined;
   }
 
-  async sentPayments(sessionId: string) {
+  async sentPayments(sessionId?: string) {
     return [...this.#payments.values()].filter(
       (payment) =>
-        payment.sessionId === sessionId &&
+        (sessionId === undefined || payment.sessionId === sessionId) &&
         payment.sent &&
         payment.paidAt === undefined,
     );
@@ -130,6 +131,43 @@ export class MemoryRepository implements StoreRepository {
         tx,
       });
     }
+  }
+
+  async dueCommissions() {
+    return [...this.#payments.values()].filter(
+      ({ commission, paidAt }) => paidAt !== undefined && !commission?.paid,
+    );
+  }
+
+  async startCommission(id: string, commission: SentCommission) {
+    const payment = this.#payments.get(id);
+    if (payment?.paidAt === undefined || payment.commission) return false;
+    payment.commission = { ...commission, paid: false };
+    return true;
+  }
+
+  async clearCommission(id: string, tx: string) {
+    const payment = this.#payments.get(id);
+    if (payment?.commission?.tx !== tx || payment.commission.paid) return;
+    delete payment.commission;
+  }
+
+  async finishCommission(id: string, tx: string) {
+    const payment = this.#payments.get(id);
+    if (payment?.commission?.tx !== tx) return;
+    payment.commission.paid = true;
+    const orders = this.#sessions.get(payment.sessionId)?.orders;
+    for (const { orderId } of payment.items) {
+      const order = orders?.get(orderId);
+      if (order) order.commissionTx = tx;
+    }
+  }
+
+  async commissionTotals() {
+    const paid = [...this.#payments.values()].flatMap(({ commission }) =>
+      commission?.paid ? [commission.stroops] : [],
+    );
+    return { count: paid.length, stroops: paid.reduce((a, b) => a + b, 0n) };
   }
 
   async starter(wallet: string) {

@@ -21,6 +21,8 @@ export interface Order {
   createdAt: number;
   /** The payment's transaction. Orders from before real payments have none. */
   tx?: string;
+  /** The transaction that paid the shop's commission, once it succeeded. */
+  commissionTx?: string;
 }
 
 /** A checkout. It becomes orders when its one payment has succeeded. */
@@ -34,6 +36,14 @@ export interface Payment {
   /** Its transaction, from before it is sent. Times are in Unix seconds. */
   sent?: { tx: string; validUntil: number };
   paidAt?: number;
+  /** The shop's contribution to the pool, from before it is sent. */
+  commission?: SentCommission & { paid: boolean };
+}
+
+export interface SentCommission {
+  tx: string;
+  validUntil: number;
+  stroops: bigint;
 }
 
 export interface PaymentItem {
@@ -96,14 +106,23 @@ export interface StoreRepository {
    */
   createPayment(payment: NewPayment): Promise<Payment | undefined>;
   payment(sessionId: string, paymentId: string): Promise<Payment | undefined>;
-  /** Payments that were sent, but not confirmed yet. */
-  sentPayments(sessionId: string): Promise<Payment[]>;
+  /** Payments that were sent, but not confirmed yet. All visitors' by default. */
+  sentPayments(sessionId?: string): Promise<Payment[]>;
   /** Returns false if the payment already has a transaction. */
   startPayment(id: string, tx: string, validUntil: number): Promise<boolean>;
   /** Forgets a transaction that failed. */
   clearPayment(id: string, tx: string): Promise<void>;
   /** Creates the orders. Doing it again changes nothing. */
   finishPayment(id: string, tx: string, at: number): Promise<void>;
+  /** Payments whose commission has not been confirmed, oldest first. */
+  dueCommissions(): Promise<Payment[]>;
+  /** Returns false if the payment already has a commission. */
+  startCommission(id: string, commission: SentCommission): Promise<boolean>;
+  /** Forgets a commission that failed. */
+  clearCommission(id: string, tx: string): Promise<void>;
+  finishCommission(id: string, tx: string): Promise<void>;
+  /** All commissions that the pool has received. */
+  commissionTotals(): Promise<{ count: number; stroops: bigint }>;
   starter(wallet: string): Promise<Starter | undefined>;
   /** Returns false if the wallet has one, or the day has `perDay` already. */
   addStarter(starter: Starter, perDay: number): Promise<boolean>;

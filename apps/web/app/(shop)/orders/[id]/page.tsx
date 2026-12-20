@@ -5,6 +5,7 @@ import { findProduct, productName } from "../../../../lib/catalogue.ts";
 import { formatMoment, formatUsd } from "../../../../lib/format.ts";
 import { visit } from "../../../../lib/page.ts";
 import { readProtections } from "../../../../lib/protection-view.ts";
+import { COMMISSION_PERCENT } from "../../../../lib/rules.ts";
 import { getFeePayer, policyContractId } from "../../../../lib/server.ts";
 import { ExplorerLink } from "../../../explorer-link.tsx";
 import { Picture } from "../../picture.tsx";
@@ -63,6 +64,12 @@ export default async function OrderPage({
                 Your payment is on the Stellar test network.{" "}
                 <ExplorerLink id={order.tx} />
               </p>
+              {order.commissionTx && (
+                <p>
+                  We sent {COMMISSION_PERCENT}% of that payment to the pool that
+                  pays for price drops. <ExplorerLink id={order.commissionTx} />
+                </p>
+              )}
             </details>
           )}
           <p>

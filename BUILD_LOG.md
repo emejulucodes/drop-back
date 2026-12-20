@@ -795,3 +795,37 @@ Item 3 of the approved list. **Committed locally; not on the live site yet.** `A
 ### Next
 
 Item 4: a real commission to the pool for each paid order.
+
+## Live site takes real payments, Sunday 20 December 2026
+
+Commit `f726af5` (item 3) is on GitHub and on `https://drop-back.app`.
+
+- The database was backed up first: 31 orders before and after. Migration 4 ran. 13 pages checked over the internet: all answer 200.
+- The shop's account was created on the server; its secret has never left it. It holds 1,000 tUSDC (`ed9d3225cedc22b0fc31873f047f5a83f8373f3179f5ac0fac1d46f3cc00fbaa`). The web server also limits payment requests now.
+- Wallet test on the **live site**, with a **simulated** authenticator: paid in 17.3 seconds (`137342634a0159f0ac761688c3463ea3dea2ef42b41508e53135165022656be0`), protected (`60f1ca0f8357f136a43ec0f7ea279cdaf70741f20bcc75dd09af4e22de36ba82`), opened again with the passkey in an empty browser, and paid out 73 seconds after the price drop.
+
+## Commission to the pool, Sunday 20 December 2026
+
+Item 4 of the approved list. **Committed locally; not on the live site yet.**
+
+### Done
+
+- The shop sends 5% of every payment to the pool with the contract's `contribute`. The order page links to that transaction, and the pool page shows the total.
+- The store does this by itself, every 15 seconds from its start, so a restart skips nothing. The same rounds now finish payments that a crash interrupted, also if the shopper never comes back. That closes the open problem of item 3.
+- As with payments, the hash is kept before sending: a commission is sent once.
+
+### Evidence
+
+- 159 TypeScript tests pass, 0 fail; lint, type check and production build pass. Contracts did not change. New tests: 5% once per paid order, also when two rounds run together; a commission that may still arrive is not sent again; a failed one is.
+- `pnpm demo` from a clean copy: passed in 150 seconds. The shop received 120 tUSDC (`d57bb878b1bd3a594592038f4b6434f83378e9f14d60387d70474a0ea83bfe89`) and sent 6 of it to the pool (`c3a69a368247de87d2a4238a51d4022c9801934525d85c43474f46a3a062c37b`). The pool ended with exactly 981 tUSDC: 1,000 + 6 - 25.
+- Two keepers, one killed halfway: commission `4c63645b6296ea0586db92909a0ea66c316e56390c4f4a7a93e84f84a9572992`, and 25 tUSDC paid back once, 78 seconds after the drop: claim `4add189645d59b8bb291e9264cd037c5d67d00f0992611ec72eb543609146bef`.
+- Wallet test in Chrome on the production build, with a **simulated** authenticator: every check passed; 1.20 tUSDC for each of three purchases. Its exit code was not recorded: the keeper was stopped while printing, and its message overwrote that line. Nothing is checked after the last passed line.
+
+### Problems
+
+- The 5% is our own assumption, not an agreement with a shop.
+- Most of the pool is still money that we put in. At 5%, commissions pay for payouts only if few purchases fall in price.
+
+### Next
+
+Item 5: the owner's area. Item 6, the 24-hour deployment, must run by Tuesday 22 December.

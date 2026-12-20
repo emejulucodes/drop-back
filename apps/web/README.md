@@ -25,6 +25,7 @@ The demo store and the dashboard. Products and delivery are simulated. Payments 
 
 - An order exists only once its payment has succeeded on the network. `lib/payments.ts` keeps a transaction's hash before sending it, and sends nothing else while it may still succeed.
 - The till (`TILL_SECRET`) takes payments and gives each new wallet its test money once. `pnpm till:testnet` fills it. Without `TILL_SECRET` and `RELAYER_SECRET`, the store can show products but not sell them.
+- `lib/bookkeeping.ts` runs every 15 seconds from the moment the store starts. It finishes payments that a crash interrupted, and sends 5% of each payment to the pool, once.
 - A first checkout starts a session with private copies of every product, each with a unique listing ID. One visitor's price drop never affects another.
 - A receipt is signed only for the visitor's own order, with the price the store recorded. The caller chooses only who gets paid.
 - No receipt once the price is below the price paid, and at most 3 protected orders per session.

@@ -2,6 +2,7 @@ import { Keypair, Networks, StrKey } from "@stellar/stellar-sdk";
 import deployment from "../../../deploy/testnet.json" with { type: "json" };
 import { PRODUCTS } from "./catalogue.ts";
 import { Chain } from "./chain.ts";
+import { Commissions } from "./commissions.ts";
 import { type Database, openDatabase } from "./database.ts";
 import { EventHistory } from "./event-history.ts";
 import { FeePayer } from "./fee-payer.ts";
@@ -24,6 +25,7 @@ const shared = globalThis as {
   dropbackSignInLimit?: VisitorLimit;
   dropbackRepository?: Promise<StoreRepository>;
   dropbackPayments?: Promise<Payments>;
+  dropbackCommissions?: Promise<Commissions>;
   dropbackTill?: Till;
   dropbackStarterLimit?: VisitorLimit;
   dropbackStore?: Promise<Store>;
@@ -144,6 +146,24 @@ async function createPayments(): Promise<Payments> {
     network: await paymentNetwork(),
     starterCents: starterCents(),
     startersPerDay: wholeNumber("STARTERS_PER_DAY", 50),
+  });
+}
+
+export function getCommissions(): Promise<Commissions> {
+  shared.dropbackCommissions ??= createCommissions().catch((error) => {
+    shared.dropbackCommissions = undefined; // try again on the next request
+    throw error;
+  });
+  return shared.dropbackCommissions;
+}
+
+async function createCommissions(): Promise<Commissions> {
+  const till = getTill();
+  if (!till) throw new Error("commissions need TILL_SECRET");
+  const { pool } = (await getChain()).contracts;
+  return new Commissions(await getRepository(), {
+    contribute: (stroops, onSigned) => till.contribute(pool, stroops, onSigned),
+    outcome: (tx, validUntil) => till.outcome(tx, validUntil),
   });
 }
 

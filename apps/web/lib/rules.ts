@@ -17,5 +17,10 @@ export const payoutCents = (paidCents: number, nowCents: number) =>
 export const STROOPS_PER_CENT = 100_000n;
 export const toStroops = (cents: number) => BigInt(cents) * STROOPS_PER_CENT;
 
+/** The shop's contribution to the pool, from every sale. */
+export const COMMISSION_PERCENT = 5;
+export const commissionStroops = (paidCents: number) =>
+  (toStroops(paidCents) * BigInt(COMMISSION_PERCENT)) / 100n;
+
 /** The deepest fall that our drawings show, as a share of the price paid. */
 export const MOST_FALL = 0.4;

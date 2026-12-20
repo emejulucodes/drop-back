@@ -1,7 +1,9 @@
 import type { Metadata } from "next";
 import { connection } from "next/server";
 import { Suspense } from "react";
-import { explorer, formatDuration } from "../../../lib/format.ts";
+import { explorer, formatDuration, formatUsdc } from "../../../lib/format.ts";
+import { COMMISSION_PERCENT } from "../../../lib/rules.ts";
+import { getRepository } from "../../../lib/server.ts";
 import styles from "../dropback.module.css";
 import { PoolFigures, PoolLoading, readPool } from "../pool-figures.tsx";
 
@@ -42,6 +44,18 @@ export default async function PoolPage() {
   );
 }
 
+async function Commissions() {
+  const { count, stroops } = await (await getRepository()).commissionTotals();
+  return (
+    <p>
+      The shop sends {COMMISSION_PERCENT}% of every payment to the pool, whether
+      or not the purchase is protected. So far that is ${formatUsdc(stroops)}{" "}
+      from {count} {count === 1 ? "payment" : "payments"}. We put in the rest
+      ourselves, to start with.
+    </p>
+  );
+}
+
 async function Details() {
   const chain = (await readPool())?.chain;
   if (!chain) return null;
@@ -55,13 +69,17 @@ async function Details() {
         <p>
           {`Demo gap: ${formatDuration(chain.minGapSecs)} between the two checks; product rule: ${formatDuration(86_400)}.`}
         </p>
+        <h2>Where the money comes from</h2>
+        <Suspense fallback={null}>
+          <Commissions />
+        </Suspense>
         <h2>What is simulated</h2>
         <p>
           The products are not real and nothing is delivered. The payments and
           the contracts are real transactions, but on the Stellar test network,
           so the money has no value. New visitors get a little of it from us.
           {chain.token === "tUSDC" &&
-            " The pool holds tUSDC, our own test asset, instead of Circle's USDC. We put the money in ourselves."}
+            " The pool holds tUSDC, our own test asset, instead of Circle's USDC."}
         </p>
       </section>
       <section>

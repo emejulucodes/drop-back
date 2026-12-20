@@ -91,8 +91,8 @@ export class Payments {
     return this.#settle(payment);
   }
 
-  /** Finishes what a crash or a closed browser interrupted. */
-  async finishOpen(sessionId: string): Promise<void> {
+  /** Finishes what a crash interrupted, for one visitor or for all. */
+  async finishOpen(sessionId?: string): Promise<void> {
     for (const payment of await this.#repository.sentPayments(sessionId)) {
       await this.#settle(payment);
     }

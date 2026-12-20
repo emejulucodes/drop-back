@@ -26,12 +26,14 @@ import {
   sendExpectingFailure,
 } from "./lib/network.ts";
 import { giveTokens } from "./lib/till.ts";
-import { StoreVisitor } from "./lib/visitor.ts";
+import { StoreVisitor, transactionsIn } from "./lib/visitor.ts";
 
 const PRODUCT = "keyboard"; // $120.00, drops to $95.00
 const PAID_CENTS = 12_000n;
 const LOW_CENTS = 9_500n;
 const PAYOUT_CENTS = PAID_CENTS - LOW_CENTS;
+const COMMISSION_CENTS = 600n; // 5% of the payment
+const COMMISSION_TIMEOUT_MS = 60_000;
 const FORGED_CENTS = 100n;
 
 const startedAt = Date.now();
@@ -104,9 +106,18 @@ async function run() {
   const order = await visitor.pay(checkout, shopper);
   assert.equal(await visitor.pay(checkout, shopper), order); // pays once
   assert.equal(await balance(), 0n);
-  assert.equal(await balance(till), centsToStroops(PAID_CENTS));
-  const paymentTx = /\/tx\/([0-9a-f]{64})/.exec(await visitor.page(order))?.[1];
-  pass("the shop received exactly 120 tUSDC, once", paymentTx);
+  // The shop sends its commission by itself, soon after the payment.
+  const deadline = Date.now() + COMMISSION_TIMEOUT_MS;
+  let proofs: string[] = [];
+  while (proofs.length < 2) {
+    assert(Date.now() < deadline, "the shop sent no commission");
+    await sleep(1_000);
+    proofs = transactionsIn(await visitor.page(order));
+  }
+  const commission = centsToStroops(COMMISSION_CENTS);
+  assert.equal(await balance(till), centsToStroops(PAID_CENTS) - commission);
+  pass("the shop received exactly 120 tUSDC, once", proofs[0]);
+  pass("the shop sent 6 tUSDC of it to the pool", proofs[1]);
   const signed = await visitor.receipt(order, shopper.publicKey());
   const { listing_id } = signed.receipt;
   assert.equal(signed.receipt.price_paid_cents, PAID_CENTS);
@@ -204,9 +215,13 @@ async function run() {
     againHash,
   );
 
-  const { reserved } = (await pool.exposure()).result.unwrap();
+  const { balance: left, reserved } = (await pool.exposure()).result.unwrap();
+  assert.equal(
+    left,
+    centsToStroops(100_000n + COMMISSION_CENTS - PAYOUT_CENTS),
+  );
   assert.equal(reserved, 0n);
-  pass("nothing left reserved in the pool");
+  pass("the pool holds 981 tUSDC, and nothing is reserved");
 }
 
 let failure: unknown;

@@ -25,7 +25,7 @@ import {
   server,
 } from "./lib/network.ts";
 import { giveTokens } from "./lib/till.ts";
-import { StoreVisitor } from "./lib/visitor.ts";
+import { StoreVisitor, transactionsIn } from "./lib/visitor.ts";
 
 const PRODUCT = "keyboard"; // $120.00, drops to $95.00
 const PAID_CENTS = 12_000n;
@@ -89,6 +89,14 @@ const visitor = new StoreVisitor(storeUrl);
 const order = await visitor.pay(await visitor.checkout(PRODUCT), shopper);
 assert.equal(await balance(), 0n);
 done("buy", `${PRODUCT} for $120.00, paid in tUSDC`);
+// The pool's balance is compared below, so the commission must be in it first.
+let proofs: string[] = [];
+for (let tries = 0; proofs.length < 2; tries += 1) {
+  assert(tries < 60, "the shop sent no commission");
+  await sleep(1_000);
+  proofs = transactionsIn(await visitor.page(order));
+}
+done("commission", "6 tUSDC to the pool", proofs[1]);
 
 const signed = await visitor.receipt(order, shopper.publicKey());
 const { listing_id: LISTING, price_paid_cents: paidCents } = signed.receipt;

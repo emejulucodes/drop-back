@@ -1,5 +1,6 @@
 import type { Approval } from "../../../../lib/approval.ts";
 import { bagCookie, bagFrom } from "../../../../lib/bag.ts";
+import { keepBooks } from "../../../../lib/bookkeeping.ts";
 import { approvalFrom, openWithPasskey } from "../../../../lib/open-orders.ts";
 import type { PayAnswer } from "../../../../lib/payments.ts";
 import type { Payment } from "../../../../lib/repository.ts";
@@ -37,6 +38,7 @@ export async function POST(request: Request, context: Context) {
   const payment = await (await getStore()).payment(id, sessionId);
   const response = answer(request, result, payment);
   if (result === "paid" && payment) {
+    void keepBooks(); // pays the commission; the shopper need not wait for it
     const cookie = await savePasskey(request, body, payment).catch((error) => {
       console.error("the passkey was not saved:", error);
       return undefined; // the payment itself did succeed

@@ -27,6 +27,13 @@ export interface Checkout {
   pay: { token: string; to: string; stroops: string };
 }
 
+/** The transactions that a page links to, in its order. */
+export const transactionsIn = (html: string): string[] => [
+  ...new Set(
+    [...html.matchAll(/\/tx\/([0-9a-f]{64})/g)].map((m) => m[1] ?? ""),
+  ),
+];
+
 /** Uses the demo store over HTTP as a browser does, keeping its cookie. */
 export class StoreVisitor {
   readonly #storeUrl: string;

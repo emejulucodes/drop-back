@@ -9,6 +9,7 @@ import { POST as receiptRoute } from "../app/api/orders/[id]/receipt/route.ts";
 import { GET as priceRoute } from "../app/api/price/[listing_id]/route.ts";
 import { POST as dropRoute } from "../app/api/products/[product]/drop/route.ts";
 import { bagFrom } from "../lib/bag.ts";
+import { keepBooks } from "../lib/bookkeeping.ts";
 import { PRODUCTS } from "../lib/catalogue.ts";
 import { MemoryRepository } from "../lib/memory-repository.ts";
 import { payoutCents } from "../lib/rules.ts";
@@ -386,7 +387,10 @@ test("every product of a bag becomes its own order, with one payment", async () 
   // Paying the same checkout again changes nothing.
   assert.equal((await pay(id, cookie)).status, 200);
   assert.equal((await (await getStore()).orders(session)).length, 2);
-  assert.equal(network.sent.size, sentBefore + 1);
+  // One payment, and the shop's commission on it: 5% of $15.00.
+  await keepBooks();
+  assert.equal(network.sent.size, sentBefore + 2);
+  assert.equal(network.contributed.at(-1), 7_500_000n);
   assert.equal((await pay(id, "")).status, 404, "not for strangers");
 });
 
