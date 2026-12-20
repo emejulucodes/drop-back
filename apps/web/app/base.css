@@ -40,12 +40,21 @@ input {
     sans-serif;
   text-align: center;
 }
+.network span {
+  display: inline-block;
+}
+.network a {
+  display: inline-block;
+  min-height: 24px;
+  color: inherit;
+}
 :focus-visible {
   outline: 3px solid var(--ink);
   outline-offset: 3px;
 }
 .skip {
   position: absolute;
+  top: 0;
   z-index: 10;
   padding: 12px 20px;
   background: #ffffff;

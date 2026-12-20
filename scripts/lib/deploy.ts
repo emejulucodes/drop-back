@@ -1,6 +1,8 @@
 // Deploys the four contracts to testnet, wires them and funds the pool.
 //
-// SIMULATED: the token is tUSDC, our own test asset, not Circle's USDC.
+// The token is tUSDC, our own test asset, unless `circle` is set: then it is
+// Circle's testnet USDC, which only Circle's faucet gives out. Such a pool starts
+// empty: see `pnpm fund:24h`.
 import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { Client as Attest, Method } from "@dropback/bindings/attest";
@@ -8,7 +10,7 @@ import { Client as Claim } from "@dropback/bindings/claim";
 import { Client as Policy } from "@dropback/bindings/policy";
 import { Client as Pool } from "@dropback/bindings/pool";
 import { Asset, type Keypair, Operation } from "@stellar/stellar-sdk";
-import { DEMO_CONFIG, type Deployment } from "./deployment.ts";
+import { type Config, DEMO_CONFIG, type Deployment } from "./deployment.ts";
 import {
   clientOptions,
   ensureFunded,
@@ -20,6 +22,11 @@ import {
 } from "./network.ts";
 import { zktlsSettings } from "./zktls.ts";
 
+/** AGENTS.md section 3. */
+export const CIRCLE_USDC = new Asset(
+  "USDC",
+  "GBBD47IF6LWK7P7MDEVSCWR7DPUWV3NY3DTQEVFL4NAT4AQH3ZLLFLA5",
+);
 const POOL_FUNDING_TUSDC = "1000";
 const STROOPS_PER_TOKEN = 10_000_000n;
 
@@ -52,8 +59,16 @@ export async function uploadContract(
 export async function deploy(
   { admin, issuer, store, watchers = [] }: DeploymentKeys,
   note: string,
-  /** A deployment enables one method, as AGENTS.md section 5.5 says. */
-  method: "Watchers" | "ZkTls" = "Watchers",
+  {
+    circle = false,
+    config = DEMO_CONFIG,
+    method = "Watchers",
+  }: {
+    circle?: boolean;
+    config?: Config;
+    /** A deployment enables one method, as AGENTS.md section 5.5 says. */
+    method?: "Watchers" | "ZkTls";
+  } = {},
 ): Promise<Deployment> {
   const transactions: Record<string, string> = {};
   function record(step: string, hash: string) {
@@ -74,32 +89,41 @@ export async function deploy(
     [admin, issuer].map((key) => ensureFunded(key.publicKey())),
   );
 
-  const asset = new Asset("tUSDC", issuer.publicKey());
+  const asset = circle ? CIRCLE_USDC : new Asset("tUSDC", issuer.publicKey());
   const token = asset.contractId(PASSPHRASE);
-  const { hash: mintHash } = await sendOperations(
-    [
-      Operation.changeTrust({ asset, source: admin.publicKey() }),
-      Operation.payment({
-        asset,
-        amount: POOL_FUNDING_TUSDC,
-        destination: admin.publicKey(),
-        source: issuer.publicKey(),
-      }),
-    ],
-    [admin, issuer],
-  );
-  record("mint_tusdc", mintHash);
-  try {
+  const trust = Operation.changeTrust({ asset, source: admin.publicKey() });
+  if (circle) {
+    record("trust_usdc", (await sendOperations([trust], [admin])).hash);
+  } else {
     const { hash } = await sendOperations(
-      [Operation.createStellarAssetContract({ asset })],
-      [admin],
-      { soroban: true },
+      [
+        trust,
+        Operation.payment({
+          asset,
+          amount: POOL_FUNDING_TUSDC,
+          destination: admin.publicKey(),
+          source: issuer.publicKey(),
+        }),
+      ],
+      [admin, issuer],
     );
-    record("deploy_token_contract", hash);
-  } catch (error) {
-    // The asset has exactly one contract, so a second deployment reuses it.
-    if (!String(error).includes("ExistingValue")) throw error;
-    console.log(`token contract already deployed: ${token}`);
+    record("mint_tusdc", hash);
+    await deployToken();
+  }
+
+  async function deployToken() {
+    try {
+      const { hash } = await sendOperations(
+        [Operation.createStellarAssetContract({ asset })],
+        [admin],
+        { soroban: true },
+      );
+      record("deploy_token_contract", hash);
+    } catch (error) {
+      // The asset has exactly one contract, so a second deployment reuses it.
+      if (!String(error).includes("ExistingValue")) throw error;
+      console.log(`token contract already deployed: ${token}`);
+    }
   }
 
   const attestWasm = await upload("attest");
@@ -114,8 +138,8 @@ export async function deploy(
         {
           watchers: watchers.map((key) => key.rawPublicKey()),
           methods: [Method[method]],
-          max_reading_age_secs: BigInt(DEMO_CONFIG.max_reading_age_secs),
-          max_future_skew_secs: BigInt(DEMO_CONFIG.max_future_skew_secs),
+          max_reading_age_secs: BigInt(config.max_reading_age_secs),
+          max_future_skew_secs: BigInt(config.max_future_skew_secs),
           zktls: method === "ZkTls" ? zktlsSettings() : null,
         },
         { ...clientOptions(issuer), wasmHash: attestWasm, format: "hex" },
@@ -128,7 +152,7 @@ export async function deploy(
         {
           admin: admin.publicKey(),
           token,
-          max_exposure_bps: DEMO_CONFIG.max_exposure_bps,
+          max_exposure_bps: config.max_exposure_bps,
         },
         { ...options, wasmHash: poolWasm, format: "hex" },
       );
@@ -140,9 +164,9 @@ export async function deploy(
           admin: admin.publicKey(),
           pool: pool.options.contractId,
           store_key: store.rawPublicKey(),
-          window_secs: BigInt(DEMO_CONFIG.window_secs),
-          claim_grace_secs: BigInt(DEMO_CONFIG.claim_grace_secs),
-          cap_bps: DEMO_CONFIG.cap_bps,
+          window_secs: BigInt(config.window_secs),
+          claim_grace_secs: BigInt(config.claim_grace_secs),
+          cap_bps: config.cap_bps,
         },
         { ...options, wasmHash: policyWasm, format: "hex" },
       );
@@ -159,7 +183,7 @@ export async function deploy(
       policy: policyId,
       attest: attestId,
       pool: poolId,
-      min_gap_secs: BigInt(DEMO_CONFIG.min_gap_secs),
+      min_gap_secs: BigInt(config.min_gap_secs),
     },
     { ...options, wasmHash: claimWasm, format: "hex" },
   );
@@ -168,21 +192,21 @@ export async function deploy(
 
   record("wire_pool", await send(await pool.wire({ policy: policyId, claim })));
   record("wire_policy", await send(await policy.wire({ claim })));
-  record(
-    "fund_pool",
-    await send(
-      await pool.contribute({
-        from: admin.publicKey(),
-        amount: BigInt(POOL_FUNDING_TUSDC) * STROOPS_PER_TOKEN,
-      }),
-    ),
-  );
+  if (!circle) {
+    const amount = BigInt(POOL_FUNDING_TUSDC) * STROOPS_PER_TOKEN;
+    const funding = await pool.contribute({ from: admin.publicKey(), amount });
+    record("fund_pool", await send(funding));
+  }
 
   return {
     network: "testnet",
     note,
     deployed_at: new Date().toISOString(),
-    token: { label: "tUSDC", issuer: issuer.publicKey(), contract: token },
+    token: {
+      label: asset.getCode(),
+      issuer: asset.getIssuer() ?? "",
+      contract: token,
+    },
     store_public_key: store.publicKey(),
     watcher_public_keys: watchers.map((key) => key.publicKey()),
     enabled_methods: [method],
@@ -192,7 +216,7 @@ export async function deploy(
       policy: { id: policyId, wasm_hash: policyWasm },
       claim: { id: claim, wasm_hash: claimWasm },
     },
-    config: DEMO_CONFIG,
+    config,
     transactions,
   };
 }

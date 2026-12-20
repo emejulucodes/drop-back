@@ -1,0 +1,53 @@
+{
+  "network": "testnet",
+  "note": "The real rule: 24 hours between the two checks, in Circle's testnet USDC. All three watcher keys are held by one developer.",
+  "deployed_at": "2026-12-20T01:52:58.816Z",
+  "token": {
+    "label": "USDC",
+    "issuer": "GBBD47IF6LWK7P7MDEVSCWR7DPUWV3NY3DTQEVFL4NAT4AQH3ZLLFLA5",
+    "contract": "CBIELTK6YBZJU5UP2WWQEUCYKLPU6AUNZ2BQ4WWFEIE3USCIHMXQDAMA"
+  },
+  "store_public_key": "GCMMO7XBJB5V37DHP22V23B24NBX22CWPRNZZRCGR4F6LUACR42K6R35",
+  "watcher_public_keys": [
+    "GCE6GKXHJ2GPXTIMYHOXLXUDJJLWO4CNTIJY27TVJL46IWFJTO4XBDG2",
+    "GD34R7IMKAQF7BLCIM5CYMN4DEMTQBHG6WWH7SP73XFUSU36D2MTDX5R",
+    "GDZEUBXJFPY57I44RF7EH5CI6UE5IL74S445O3XVFWTGDFY6DSPZV3FZ"
+  ],
+  "enabled_methods": ["Watchers"],
+  "contracts": {
+    "attest": {
+      "id": "CC2ZK2SBUFZEVO53XRZ7FUJ7MJ3KNRJPPZP4PPZ3IUJ3CPUSSQ6QYWN7",
+      "wasm_hash": "9b68c5925c7882a5c4c99b56d38d68c52452903ccc7b1832e4e93776d8f4517c"
+    },
+    "pool": {
+      "id": "CA5XLVP6X4WYHRM7JONAO3HDTN3XQQ4AKPLDJ7HQ7LF6ZXKLXAKMFB75",
+      "wasm_hash": "464973d79700e32030b53d1aab6d4999f81a226cdf2fd50d7bfd1009044b1691"
+    },
+    "policy": {
+      "id": "CCENGGXRHRR6GLQDBVVQ4UWQTHRDYTD7Y46QSTN5CH7XCBZTNODIBJ75",
+      "wasm_hash": "f3a1c244a7ca0797d02f4de3ecf07f8221d3ae37e84726bdfeb56ef57c462822"
+    },
+    "claim": {
+      "id": "CA3S3UNZAX3VNIMZMHHRX6ABB2YVWMNPHUTES4R557PCN4FBVTWFYHXX",
+      "wasm_hash": "abb08483970b8f779f5beb9421b2f247fecc1ebc59d8f30f35ca07bfa6b6c38a"
+    }
+  },
+  "config": {
+    "window_secs": 2592000,
+    "min_gap_secs": 86400,
+    "claim_grace_secs": 86400,
+    "cap_bps": 2500,
+    "max_exposure_bps": 8000,
+    "max_reading_age_secs": 900,
+    "max_future_skew_secs": 60
+  },
+  "transactions": {
+    "trust_usdc": "eadfad559a9fdbc09dd5a17b5d1817a34e8539d20d6e0c1bd40a23fa59f54857",
+    "deploy_pool": "5ff36aef1f5ef48b96ba450db5a95fc429014d11fee8effd2e3549db5acaa78e",
+    "deploy_attest": "572fdbbce8b1eba12d219e0cf7d24daf4f1df38a3588cd99171e89981d7c40a7",
+    "deploy_policy": "1b358953fde762cfcb8ee5489ad2a30532966a2b1154847a1de82e46f6e13e34",
+    "deploy_claim": "f0e84c7b12994a642135895472d3945094975cb72d15c7537fc6ae9b5a2b0310",
+    "wire_pool": "8664815717f15f94b68f8881f37ab435eb0d5c5291c08309483c3d1bc635e934",
+    "wire_policy": "4aaee44883ac5ae8c692910162b7dbbfd827625dbba60a0570089aba6afd287a"
+  }
+}

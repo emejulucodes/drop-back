@@ -72,7 +72,7 @@ Three watchers read the store's price and signed it:
 
 The trial contract accepts proofs up to 30 days old, because these were saved earlier; the real limit is 15 minutes. Run `pnpm zktls:testnet` to repeat it without a Reclaim account.
 
-The demo gap between readings is 60 seconds; the product rule is 24 hours. All hashes are in [deploy/testnet.json](deploy/testnet.json).
+The demo gap between readings is 60 seconds; the product rule is 24 hours. All hashes are in [deploy/testnet.json](deploy/testnet.json). A second deployment has the real 24-hour gap and uses Circle's testnet USDC: [deploy/testnet-24h.json](deploy/testnet-24h.json). Its website is not online yet.
 
 To make your own deployment: `pnpm keys`, `pnpm deploy:testnet`, `pnpm till:testnet`, `pnpm e2e:testnet` (the full flow), `pnpm reading:testnet` (three watchers and a forged reading). After changing a contract, copy its WASM to `deploy/wasm/` and run `pnpm bindings`.
 

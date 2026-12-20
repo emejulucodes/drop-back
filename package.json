@@ -18,6 +18,8 @@
     "bindings": "pnpm --filter @dropback/scripts bindings && pnpm --filter @dropback/bindings prepare",
     "deploy:testnet": "pnpm --filter @dropback/scripts deploy:testnet",
     "reading:testnet": "pnpm --filter @dropback/scripts reading:testnet",
+    "deploy:24h": "pnpm --filter @dropback/scripts deploy:24h",
+    "fund:24h": "pnpm --filter @dropback/scripts fund:24h",
     "zktls:e2e": "pnpm --filter @dropback/scripts zktls:e2e",
     "zktls:testnet": "pnpm --filter @dropback/scripts zktls:testnet",
     "till:testnet": "pnpm --filter @dropback/scripts till:testnet",

@@ -67,8 +67,8 @@ const TOPICS: { title: string; questions: [string, ReactNode][] }[] = [
         </>,
       ],
       [
-        "It is taking longer than a minute.",
-        "The test network is sometimes slow. The checks go on by themselves, and nothing is lost if you close the page.",
+        "How long does it take?",
+        "We wait between the two checks: 60 seconds in the demo, 24 hours in the normal version. The test network is sometimes slow too. The checks go on by themselves, and nothing is lost if you close the page.",
       ],
     ],
   },

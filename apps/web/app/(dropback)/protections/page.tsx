@@ -2,16 +2,12 @@ import type { Metadata } from "next";
 import Image from "next/image";
 import Link from "next/link";
 import { findProduct, orderName } from "../../../lib/catalogue.ts";
-import {
-  formatDuration,
-  formatMoment,
-  formatUsd,
-  formatUsdc,
-} from "../../../lib/format.ts";
+import { formatMoment, formatUsd, formatUsdc } from "../../../lib/format.ts";
 import { visit } from "../../../lib/page.ts";
 import { getChain } from "../../../lib/server.ts";
 import { readWallet } from "../../../lib/shopper-wallet.ts";
 import type { Protection } from "../../../lib/timeline.ts";
+import { gapNote } from "../../../lib/version.ts";
 import { AutoRefresh } from "../../auto-refresh.tsx";
 import { PriceExample } from "../../ui/example.tsx";
 import { Icon } from "../../ui/icons.tsx";
@@ -94,8 +90,7 @@ export default async function ProtectionsPage() {
       </ul>
       <Saved wallet={await readWallet(store, sessionId)} />
       <p className={styles.small}>
-        Demo gap: {formatDuration(minGapSecs)} between the two checks; product
-        rule: 24 hours. Payouts are in {token}
+        {gapNote(minGapSecs)} Payouts are in {token}
         {token === "tUSDC" && ", our own test money"}.{" "}
         <Link href="/rules">Rules and limits</Link>
       </p>

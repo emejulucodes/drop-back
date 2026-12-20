@@ -2,6 +2,7 @@ import "@fontsource-variable/figtree/wght.css";
 import "@fontsource-variable/geist/wght.css";
 import type { Metadata, Viewport } from "next";
 import type { ReactNode } from "react";
+import { readVersion } from "../lib/version.ts";
 import "./base.css";
 
 export const metadata: Metadata = {
@@ -13,10 +14,22 @@ export const metadata: Metadata = {
 export const viewport: Viewport = { themeColor: "#14213a" };
 
 export default function RootLayout({ children }: { children: ReactNode }) {
+  const { name, other } = readVersion(process.env);
   return (
     <html lang="en">
       <body>
-        <p className="network">Stellar testnet; no real money</p>
+        <p className="network">
+          Stellar testnet; no real money.{" "}
+          <span>
+            {name}
+            {other && (
+              <>
+                {" | "}
+                <a href={other.url}>{other.name}</a>
+              </>
+            )}
+          </span>
+        </p>
         {children}
       </body>
     </html>

@@ -6,9 +6,11 @@
 |---|---|---|
 | nginx site | `/etc/nginx/sites-available/drop-back.app`, a copy of `nginx.conf` | The internet |
 | `store` | Container, `127.0.0.1:3300` | nginx only |
-| `db` | Container, Postgres 18, volume `dropback_db` | Containers only |
+| `store24` | The same shop with the 24-hour wait, `127.0.0.1:3301` | nginx only |
+| `db` | Container, Postgres 18, volume `dropback_db`. `store24` uses the database `dropback24` in it | Containers only |
 | `watcher`, `watcher2` | Containers. Two of the three watchers | Containers only |
 | `keeper` | Container | Nothing; it only makes requests |
+| `watcher24`, `watcher24b`, `keeper24` | The same for the 24-hour contracts | Containers only |
 | Secrets | `/opt/dropback/secrets/*.env`, readable by root only | Each container gets its own file |
 
 `store.env` also holds `RELAYER_SECRET`, the testnet account that pays shoppers' network fees. It has no role in any contract. When its balance runs low, fund it from Friendbot or replace it with a new funded account. `TILL_SECRET` is the shop's own account: it takes payments and gives new wallets their test money. `OWNER_PASSKEYS` lists the public keys that may change the main shop; after changing it, run `docker compose up -d store`.
@@ -16,6 +18,18 @@
 Only the store's signing key, the fee payer's key, the till's key, the keeper's key and two watcher keys are on the server. The admin and token issuer keys are not.
 
 **The two watchers are not independent.** They are on one server, next to the store, so whoever controls it could sign a false price. This is for the demo, and the site says so. When another person runs a watcher, put its address in `WATCHER_URLS` and remove `watcher2`.
+
+## Two versions
+
+| | `drop-back.app` | `24h.drop-back.app` |
+|---|---|---|
+| Contracts | `deploy/testnet.json` | `deploy/testnet-24h.json` |
+| Between two checks | 60 seconds, for demonstrations | 24 hours, the real rule |
+| Money | tUSDC, our own test token | Circle's testnet USDC, from faucet.circle.com |
+
+Each has its own shop accounts, database and keeper, because one Stellar account cannot safely send from two programs at once. Both use the same receipt key and watcher keys. A signature names its contract, so it never counts in the other version.
+
+To add money to the 24-hour version, send testnet USDC to the admin account and run `pnpm fund:24h <the shop's address>`: half goes to the pool and half to the shop.
 
 ## Update
 

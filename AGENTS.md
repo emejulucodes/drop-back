@@ -71,6 +71,7 @@ packages/shared/                        TypeScript message encoding, money helpe
 packages/bindings/                      Generated contract clients; never edit by hand
 scripts/                                deploy, seed, demo
 deploy/testnet.json                     Contract IDs, WASM hashes, config, sample transactions
+deploy/testnet-24h.json                 The same for the second deployment, with the real 24-hour gap
 deploy/wasm/                            Built contracts, so judges do not need Rust
 README.md  AGENTS.md  BUILD_LOG.md  .env.example
 ```
@@ -100,7 +101,7 @@ Use pnpm workspaces and one Cargo workspace.
 | `cap_bps` | 2,500 (25% of price paid) | 2,500 |
 | `max_exposure_bps` | 8,000 (80% of pool balance) | 8,000 |
 
-Every contract that holds settings exposes a read-only `config()`. The dashboard must show "demo gap: 60 seconds; product rule: 24 hours".
+Every contract that holds settings exposes a read-only `config()`. The dashboard must show "demo gap: 60 seconds; product rule: 24 hours". A second deployment uses the product-rule column and Circle's testnet USDC; every page says which of the two it belongs to.
 
 ### 5.3 `pool`
 

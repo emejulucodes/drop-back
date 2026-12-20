@@ -864,3 +864,37 @@ Item 5 of the approved list. **Committed locally; not on the live site yet.**
 ### Next
 
 Item 6, the 24-hour deployment, must run by Tuesday 22 December.
+
+## Owner's area live, Sunday 20 December 2026
+
+Commit `ea1bda1` (item 5) is on GitHub and on `https://drop-back.app`. The database was backed up first: 34 orders before and after. Migration 6 ran. 9 pages answer 200. On the live site, changing the main shop without the owner's passkey is refused (403), and a visitor's own price ($7.50 instead of $8.00) is seen by that visitor only.
+
+## The 24-hour version, Sunday 20 December 2026
+
+Item 6 of the approved list. **The contracts are on testnet. The website for them is ready, but not online yet, and no payout has happened on it.**
+
+### Done
+
+- A second deployment with the product rule, 24 hours between the two checks, and Circle's testnet USDC: `deploy/testnet-24h.json`. Pool, policy and claim run the same code as the 60-second demo. `attest` is the newer build that can also read zkTLS proofs; that is switched off, so both versions accept only watcher readings.
+- The settings were read back from the network: gap 86,400 seconds, grace 86,400 seconds.
+- `pnpm deploy:24h` and `pnpm fund:24h` do this again. The pool is **empty**: only Circle's faucet gives out this money.
+- Every page says at the top which version it is. The wait in all texts follows the contracts.
+- The server setup for both versions side by side, with separate shop accounts, databases and keepers: `deploy/live`.
+
+### Evidence
+
+- `deploy_attest` `572fdbbce8b1eba12d219e0cf7d24daf4f1df38a3588cd99171e89981d7c40a7`
+- `deploy_pool` `5ff36aef1f5ef48b96ba450db5a95fc429014d11fee8effd2e3549db5acaa78e`
+- `deploy_policy` `1b358953fde762cfcb8ee5489ad2a30532966a2b1154847a1de82e46f6e13e34`
+- `deploy_claim` `f0e84c7b12994a642135895472d3945094975cb72d15c7537fc6ae9b5a2b0310`
+- `wire_pool` `8664815717f15f94b68f8881f37ab435eb0d5c5291c08309483c3d1bc635e934`
+- `wire_policy` `4aaee44883ac5ae8c692910162b7dbbfd827625dbba60a0570089aba6afd287a`
+- Web tests: 106 pass, 0 fail, 1 skipped (it needs a separate Postgres). Type check, lint and production build pass.
+- `pnpm demo` from a clean copy: passed in 153 seconds, 25 tUSDC: `a2114d6d0166bb2884e7b9d0bb9084195b735c1ac662c06f890b3e63844a47b6`.
+- The production build ran locally against both deployments at once, and each showed its own contracts, wait and money.
+
+### Needed before it can go online
+
+- A DNS record: `24h.drop-back.app`, type A, to the server.
+- About 40 testnet USDC from `faucet.circle.com`, sent to the admin account `GCYKU6PA7AKMOLEQ7ZN35MUTDJHGXGW755WQTWOUGQZ45H4YAPHSPAGF`.
+- The first price drop there must happen by Saturday 26 December, or its payout cannot arrive before we submit.

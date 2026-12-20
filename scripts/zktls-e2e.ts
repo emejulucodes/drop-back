@@ -64,7 +64,7 @@ const [deployment] = await Promise.all([
   deploy(
     { admin, issuer, store: storeKey },
     "TEST deployment that accepts only zkTLS readings. The live site does not use it.",
-    "ZkTls",
+    { method: "ZkTls" },
   ),
   ...[shopper, keeperA, keeperB].map((key) => ensureFunded(key.publicKey())),
 ]);

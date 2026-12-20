@@ -2,17 +2,13 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import type { ReactNode } from "react";
-import {
-  formatDuration,
-  formatMoment,
-  formatUsd,
-  formatUsdc,
-} from "../../../../lib/format.ts";
+import { formatMoment, formatUsd, formatUsdc } from "../../../../lib/format.ts";
 import {
   loadProtection,
   type ProtectionView,
 } from "../../../../lib/protection-view.ts";
 import { payoutCents, STROOPS_PER_CENT } from "../../../../lib/rules.ts";
+import { gapNote } from "../../../../lib/version.ts";
 import { AutoRefresh } from "../../../auto-refresh.tsx";
 import { Curve, type Gap } from "../../../ui/curve.tsx";
 import { Countdown } from "../../countdown.tsx";
@@ -39,7 +35,7 @@ export default async function ProtectionPage({
   const until = formatMoment(protection.expiresAt, true);
   return (
     <>
-      {open && <AutoRefresh seconds={3} />}
+      {open && <AutoRefresh seconds={minGapSecs > 600 ? 15 : 3} />}
       <div className={styles.hero}>
         <p>{name}</p>
         <h1 aria-live="polite">{now}</h1>
@@ -116,10 +112,7 @@ export default async function ProtectionPage({
             We pay when two separate checks both find a lower price. If they
             differ, we use the higher one. Each purchase is paid once.
           </p>
-          <p>
-            Between checks this demo waits {formatDuration(minGapSecs)}. The
-            normal wait is 24 hours.
-          </p>
+          <p>{gapNote(minGapSecs)}</p>
         </section>
       </div>
       <Proof view={view} />

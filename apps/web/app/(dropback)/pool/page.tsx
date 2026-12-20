@@ -1,9 +1,10 @@
 import type { Metadata } from "next";
 import { connection } from "next/server";
 import { Suspense } from "react";
-import { explorer, formatDuration, formatUsdc } from "../../../lib/format.ts";
+import { explorer, formatUsdc } from "../../../lib/format.ts";
 import { COMMISSION_PERCENT } from "../../../lib/rules.ts";
 import { getRepository } from "../../../lib/server.ts";
+import { gapNote } from "../../../lib/version.ts";
 import styles from "../dropback.module.css";
 import { PoolFigures, PoolLoading, readPool } from "../pool-figures.tsx";
 
@@ -66,9 +67,7 @@ async function Details() {
         {chain.methods.map((method) => (
           <p key={method}>{PROOFS[method] ?? method}</p>
         ))}
-        <p>
-          {`Demo gap: ${formatDuration(chain.minGapSecs)} between the two checks; product rule: ${formatDuration(86_400)}.`}
-        </p>
+        <p>{gapNote(chain.minGapSecs)}</p>
         <h2>Where the money comes from</h2>
         <Suspense fallback={null}>
           <Commissions />

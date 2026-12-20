@@ -7,6 +7,7 @@ import { parseEnv } from "node:util";
 const SETTINGS = [
   "STORE_SIGNING_SECRET",
   "POLICY_CONTRACT_ID",
+  "OTHER_VERSION_URL",
   "DATABASE_URL",
   "COVER_UP_TO_CENTS",
   "DAILY_LIMIT_CENTS",

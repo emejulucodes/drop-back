@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { connection } from "next/server";
 import { formatUsd } from "../../../lib/format.ts";
 import {
   CAP_PERCENT,
@@ -8,6 +9,7 @@ import {
   payoutCents,
   WINDOW_DAYS,
 } from "../../../lib/rules.ts";
+import { PRODUCT_GAP_SECS, readVersion } from "../../../lib/version.ts";
 import styles from "../dropback.module.css";
 
 export const metadata: Metadata = {
@@ -23,7 +25,9 @@ const EXAMPLES = [
   [9_500, PAID],
 ] as const;
 
-export default function RulesPage() {
+export default async function RulesPage() {
+  await connection();
+  const { gapSecs } = readVersion(process.env);
   return (
     <div className={styles.page}>
       <h1>Rules and limits</h1>
@@ -50,8 +54,10 @@ export default function RulesPage() {
           <dt>Two checks</dt>
           <dd>
             Both must find a lower price, at least {NORMAL_GAP_HOURS} hours
-            apart. In this demonstration the gap is 60 seconds. If they differ,
-            we use the higher price.
+            apart.
+            {gapSecs < PRODUCT_GAP_SECS &&
+              ` In this demonstration the gap is ${gapSecs} seconds.`}{" "}
+            If they differ, we use the higher price.
           </dd>
         </div>
         <div className={styles.once}>

@@ -5,6 +5,7 @@ import { connection } from "next/server";
 import { Suspense } from "react";
 import { PRODUCTS } from "../../../lib/catalogue.ts";
 import { formatUsd } from "../../../lib/format.ts";
+import { PRODUCT_GAP_SECS, readVersion } from "../../../lib/version.ts";
 import { PriceExample } from "../../ui/example.tsx";
 import { Cheat } from "../cheat.tsx";
 import shared from "../dropback.module.css";
@@ -48,6 +49,8 @@ const STORY = [
 
 export default async function DropBackPage() {
   await connection();
+  const { gapSecs } = readVersion(process.env);
+  const isDemo = gapSecs < PRODUCT_GAP_SECS;
   return (
     <>
       <section className={styles.hero}>
@@ -82,9 +85,9 @@ export default async function DropBackPage() {
           ))}
         </ol>
         <p className={shared.small}>
-          An example month. In this demonstration the second check comes after
-          60 seconds, so that you can see it happen. The normal wait is 24
-          hours.
+          An example month.
+          {isDemo &&
+            ` In this demonstration the second check comes after ${gapSecs} seconds, so that you can see it happen. The normal wait is 24 hours.`}
         </p>
       </section>
 
@@ -124,7 +127,8 @@ export default async function DropBackPage() {
           <h2>Now do it for real.</h2>
           <p className={shared.lead}>
             Choose something small, protect it, then lower the price yourself:
-            you also run this copy of the shop. It takes about two minutes.
+            you also run this copy of the shop. It takes about{" "}
+            {isDemo ? "two minutes" : "a day, because we check twice"}.
           </p>
           <Link className={shared.button} href="/shop?sort=price">
             See the whole shop

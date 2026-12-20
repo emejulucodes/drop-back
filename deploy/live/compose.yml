@@ -21,12 +21,14 @@ services:
       retries: 12
     logging:
       options: { max-size: 10m, max-file: "3" }
-  store:
+  store: &store
     <<: *service
     build: { context: ../.., dockerfile: deploy/live/Dockerfile }
     working_dir: /app/apps/web
     command: node node_modules/next/dist/bin/next start -H 0.0.0.0 -p 3000
     env_file: ../../../secrets/store.env
+    environment:
+      OTHER_VERSION_URL: https://24h.drop-back.app
     ports: ["127.0.0.1:3300:3000"] # only nginx on this server can reach it
     depends_on:
       db: { condition: service_healthy }
@@ -61,6 +63,43 @@ services:
       # Used only if the attest contract accepts zkTLS readings.
       PROVER_URL: http://127.0.0.1:8090
       CLAIM_CONTRACT_ID: CDIVD67XYSKWDRHO3SIYBW67ATBLD4J6CSA3ISSTFJ4HI3UZL3PF5WKK
+    mem_limit: 256m
+  # The same shop with the real wait of 24 hours, at 24h.drop-back.app. It has its
+  # own database, shop accounts and keeper. Its watchers use the same two keys,
+  # but sign for other contracts, so no signature counts in both.
+  store24:
+    <<: *store
+    env_file: ../../../secrets/store24.env
+    environment:
+      POLICY_CONTRACT_ID: CCENGGXRHRR6GLQDBVVQ4UWQTHRDYTD7Y46QSTN5CH7XCBZTNODIBJ75
+      SITE_URL: https://24h.drop-back.app
+      OTHER_VERSION_URL: https://drop-back.app
+    ports: ["127.0.0.1:3301:3000"]
+  watcher24:
+    <<: *watcher
+    environment: &watcher24-settings
+      STORE_URL: https://24h.drop-back.app
+      ATTEST_CONTRACT_ID: CC2ZK2SBUFZEVO53XRZ7FUJ7MJ3KNRJPPZP4PPZ3IUJ3CPUSSQ6QYWN7
+      PORT: 8082
+    depends_on: [watcher]
+    network_mode: service:watcher
+  watcher24b:
+    <<: *watcher
+    env_file: ../../../secrets/watcher2.env
+    environment: { <<: *watcher24-settings, PORT: 8083 }
+    depends_on: [watcher]
+    network_mode: service:watcher
+  keeper24:
+    <<: *service
+    depends_on: [watcher24, watcher24b]
+    network_mode: service:watcher
+    working_dir: /app/services/keeper
+    command: node src/main.ts
+    env_file: ../../../secrets/keeper24.env
+    environment:
+      STORE_URL: https://24h.drop-back.app
+      WATCHER_URLS: http://127.0.0.1:8082,http://127.0.0.1:8083
+      CLAIM_CONTRACT_ID: CA3S3UNZAX3VNIMZMHHRX6ABB2YVWMNPHUTES4R557PCN4FBVTWFYHXX
     mem_limit: 256m
   # Off until the live contracts accept zkTLS readings: README.md, "zkTLS".
   # It listens on 127.0.0.1 only, so it shares the keeper's network too.
