@@ -232,7 +232,8 @@ function healthSources(): HealthSources {
     lowPool: toStroops(
       wholeNumber("LOW_POOL_CENTS", 4 * capCents(LIVE_COVER_CENTS)),
     ),
-    lowTill: toStroops(5 * starterCents()),
+    // Most of a gift comes straight back as a payment, so two are enough.
+    lowTill: toStroops(2 * starterCents()),
   };
 }
 

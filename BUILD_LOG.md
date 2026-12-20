@@ -982,7 +982,7 @@ Commit `f32e46b` (item 7) is on GitHub and on `https://drop-back.app`, with the 
 
 ## Status, health checks and alerts, Sunday 20 December 2026
 
-Item 10 of the approved list. **Not on GitHub or the live site yet.**
+Item 10 of the approved list. On GitHub and on the live site.
 
 ### Done
 
@@ -1017,3 +1017,35 @@ Item 10 of the approved list. **Not on GitHub or the live site yet.**
 
 - The user makes the Telegram bot (`deploy/live/README.md`, "Status and alerts").
 - The 24-hour version goes online once its DNS record and its USDC exist. Then item 11: README, licence and final runs.
+
+## The 24-hour version is online, Sunday 20 December 2026
+
+Commit `b8172a6` (item 10) is on GitHub and on `https://drop-back.app`; CI passed. The database was backed up first: 35 orders and 4 passkeys before and after. The owner's Telegram bot is connected, and its greeting was sent without an error. So was its first real alert, about the small amount left in the 24-hour shop.
+
+`https://24h.drop-back.app` is online with the product rule, 24 hours between the two checks, and Circle's testnet USDC. It has its own database, shop accounts and keeper. Their keys were made on the server and never left it.
+
+### Evidence
+
+- 20 USDC from Circle's faucet: 10 to the pool `703ad4297172f996f0f3ed14b420fb7634c61148ca29f95e2f99f7c472a69f59`, 10 to the shop `08d7a3c5e63a561dd05ffd18119aa2d82cc970a0543f48ef99713154b20eb144`.
+- The first purchase there, with a **simulated** wallet extension and a real testnet account, `GAQSKX7DQV5TWDCPXTOT4MPVJANQUUJ56XMDMGFPUEZHEF3Q5KTU2BXA`:
+  - paid $4.00 `9c068e47f43d2838fef3bcd3f5dace62f3f85021cc41a22fa61b5d719b09425a`
+  - protected, 09:29:41 UTC `3946e9a1b90a81fa7c5f160b3d4fc29f070819ad971047f803a1f5d12258c560`
+  - price lowered to $3.20 at 09:29:45 UTC
+  - first reading, observed at 09:29:56 UTC `a1a3acff93b11e26fe2e67c2e0d520dc3be41bf6cf16fd64f1a619e24362223f`
+- **The payout has not happened yet.** The second reading is possible from Monday 21 December, 09:29:56 UTC. It should pay 0.80 USDC.
+- 8 pages answer 200 on the new address. `/api/health` says that everything works, except that the shop holds only 9.80 USDC for new visitors.
+
+### Limits there, because only Circle's faucet gives out this money
+
+- A new wallet gets $4.00, enough for the cheapest product, and at most 5 wallets a day.
+- One day's receipts promise at most 4 USDC. The pool has room for 7.16 USDC more.
+
+### Found, and fixed here but not on the live site yet
+
+- The server could not save resized photos, because the folder belonged to another user. It made them again for each visitor and filled the log with errors. The image now has a folder that the shop may write to.
+- "Low" for the shop's test money now means less than two gifts, not five. Most of a gift comes straight back as a payment.
+
+### Next
+
+- Monday, after 09:30 UTC: check the payout.
+- Item 11: README, licence and final runs.
