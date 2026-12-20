@@ -25,7 +25,7 @@ const KEPT = [
   ],
   [
     "Your passkey",
-    "Your fingerprint or face never leaves your device. We and the network receive only the public half of a key, which cannot unlock anything.",
+    "Your fingerprint or face never leaves your device. We and the network receive only the public half of a key, which cannot unlock anything. If you pay with your own Stellar wallet, we receive its address and its signatures, never its keys.",
   ],
   [
     "Your internet address",
@@ -58,9 +58,9 @@ export default function PrivacyPage() {
         </p>
         <h2>If you clear your cookies</h2>
         <p>
-          Sign in with the passkey that you paid with, and everything is back.
-          Protections carry on either way, and a payout still reaches your
-          wallet.
+          Sign in with the passkey or wallet that you paid with, and everything
+          is back. Protections carry on either way, and a payout still reaches
+          your wallet.
         </p>
       </section>
     </div>

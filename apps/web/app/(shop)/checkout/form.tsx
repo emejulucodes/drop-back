@@ -1,9 +1,10 @@
 import Link from "next/link";
 import { formatUsd, formatUsdc } from "../../../lib/format.ts";
 import { toStroops, WINDOW_DAYS } from "../../../lib/rules.ts";
-import type { ShopperWallet } from "../../../lib/shopper-wallet.ts";
 import type { Offer } from "../../../lib/store.ts";
+import { isOwnWallet, type ShopperWallet } from "../../../lib/wallet-kind.ts";
 import { Icon } from "../../ui/icons.tsx";
+import { MoreMoney } from "../../ui/more-money.tsx";
 import { Price } from "../card.tsx";
 import { Picture } from "../picture.tsx";
 import styles from "../shop.module.css";
@@ -40,6 +41,7 @@ export function CheckoutForm({
         </p>
       );
     }
+    const products = offers.map(({ product }) => product.id);
     if (isTooDear) {
       return (
         <div data-too-dear>
@@ -51,12 +53,20 @@ export function CheckoutForm({
           <Link className={styles.button} href="/shop">
             Choose something cheaper
           </Link>
+          {wallet && <MoreMoney className={styles.otherWallet} />}
+          <Pay
+            isSecondary
+            kinds={["own"]}
+            products={products}
+            totalCents={total}
+          />
         </div>
       );
     }
     return (
       <Pay
-        products={offers.map(({ product }) => product.id)}
+        kinds={isOwnWallet(wallet) ? ["own", "passkey"] : ["passkey", "own"]}
+        products={products}
         totalCents={total}
       />
     );
@@ -75,7 +85,7 @@ export function CheckoutForm({
               <strong>Payment</strong>
               {wallet
                 ? "You pay from your wallet, with test money on the Stellar test network. "
-                : `You pay with test money on the Stellar test network, so no card is needed. We create your wallet now and put ${formatUsd(starterCents)} in it. `}
+                : `You pay with test money on the Stellar test network, so no card is needed. We create your wallet now, unless you have one, and put ${formatUsd(starterCents)} in it. `}
               {wallet?.stroops !== undefined &&
                 `It holds $${formatUsdc(wallet.stroops)}.`}
             </p>

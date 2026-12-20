@@ -30,8 +30,8 @@ export default async function OrdersPage({
       <Beside>
         <h1>No orders yet.</h1>
         <p className={styles.lead}>
-          What you buy appears here. Been here before? Your passkey opens your
-          orders again.
+          What you buy appears here. Been here before? Sign in with what you
+          paid with.
         </p>
         <Link className={styles.button} href="/shop">
           See everything we sell

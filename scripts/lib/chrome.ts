@@ -22,6 +22,7 @@ interface Message {
 export class Chrome {
   readonly #socket: WebSocket;
   readonly #waiting = new Map<number, (answer: Message) => void>();
+  readonly #listeners = new Map<string, (text: string) => void>();
   #lastId = 0;
   #authenticatorId = "";
 
@@ -63,6 +64,10 @@ export class Chrome {
     socket.addEventListener("message", ({ data }) => {
       const message = JSON.parse(String(data)) as Message;
       if (message.id) this.#waiting.get(message.id)?.(message);
+      if (message.method === "Runtime.bindingCalled") {
+        const { name, payload } = message.params as Record<string, string>;
+        this.#listeners.get(name ?? "")?.(payload ?? "");
+      }
       if (message.method === "Runtime.exceptionThrown") {
         console.log("page error:", JSON.stringify(message.params));
       }
@@ -115,6 +120,12 @@ export class Chrome {
       mobile: true,
     });
     await this.send("Emulation.setTouchEmulationEnabled", { enabled: true });
+  }
+
+  /** Gives every page a function with this name. Its text arrives here. */
+  async listen(name: string, listener: (text: string) => void) {
+    this.#listeners.set(name, listener);
+    await this.send("Runtime.addBinding", { name });
   }
 
   /** Saves the whole page as a PNG. */

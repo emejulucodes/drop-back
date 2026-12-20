@@ -113,8 +113,8 @@ export default async function RulesPage() {
           <ul>
             <li>Each visitor can protect 3 purchases.</li>
             <li>
-              A new wallet gets test money once, and only a limited number of
-              wallets get it each day.
+              A wallet gets test money once a day at most, and only a limited
+              number of wallets get it each day.
             </li>
             <li>
               The pool is small, so dear purchases may not be covered, and there

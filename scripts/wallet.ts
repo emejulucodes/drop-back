@@ -13,11 +13,11 @@
 // SCREENSHOTS=folder saves a picture of the protection at every step.
 import assert from "node:assert/strict";
 import { Client as Policy } from "@dropback/bindings/policy";
-import { Keypair, scValToNative } from "@stellar/stellar-sdk";
+import { scValToNative } from "@stellar/stellar-sdk";
 import { Client as TokenClient } from "@stellar/stellar-sdk/contract";
 import deployment from "../deploy/testnet.json" with { type: "json" };
 import { Chrome } from "./lib/chrome.ts";
-import { LocalServices } from "./lib/local.ts";
+import { startWatchersAndKeeper } from "./lib/local.ts";
 import {
   clientOptions,
   keyFromEnv,
@@ -173,7 +173,7 @@ async function expectPayouts(wallet: string, count: number, order: string) {
   const dropped = Date.now();
   const after = () => `${Math.round((Date.now() - dropped) / 1_000)} s`;
   await picture("2-dropped");
-  if (isLocal) await startWatchersAndKeeper();
+  if (isLocal) await startWatchersAndKeeper(deployment, SITE);
   // From here the page must move by itself.
   for (const [name, file] of [
     ["first", "3-first-reading"],
@@ -207,19 +207,6 @@ async function expectPayouts(wallet: string, count: number, order: string) {
   console.log(
     `✓ 1.20 tUSDC for each purchase reached ${wallet} after ${after()}`,
   );
-}
-
-async function startWatchersAndKeeper() {
-  const keeper = Keypair.random();
-  await server.fundAddress(keeper.publicKey());
-  const services = new LocalServices();
-  const watchers = await services.startWatchers(
-    [1, 2, 3].map((n) => keyFromEnv(`WATCHER_${n}_SECRET`)),
-    deployment.contracts.attest.id,
-    SITE,
-  );
-  const { claim } = deployment.contracts;
-  services.startKeeper("keeper", keeper, claim.id, SITE, watchers);
 }
 
 /** Opens the orders again in a browser that has only the passkey left. */

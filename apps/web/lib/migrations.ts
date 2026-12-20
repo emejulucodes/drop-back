@@ -116,4 +116,9 @@ export const MIGRATIONS: readonly (readonly [name: string, sql: string])[] = [
       hidden boolean NOT NULL
     );`,
   ],
+  [
+    "test money again on another day",
+    `ALTER TABLE starters DROP CONSTRAINT starters_pkey;
+    ALTER TABLE starters ADD PRIMARY KEY (wallet, day);`,
+  ],
 ];

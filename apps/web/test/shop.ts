@@ -1,5 +1,6 @@
 // The shop's routes with a network that only exists in this process.
 import assert from "node:assert/strict";
+import { transferApproval } from "@dropback/shared/transfer";
 import { Keypair } from "@stellar/stellar-sdk";
 import { POST as payRoute } from "../app/api/checkout/[id]/route.ts";
 import { POST as checkoutRoute } from "../app/api/checkout/route.ts";
@@ -17,6 +18,12 @@ process.env.POLICY_CONTRACT_ID ??=
   "CCCMTC22FOGEBKR22TUHQVELSW6YPLSWBH7EQLS5QTCSGZGKP5RFT7NG";
 process.env.RELAYER_SECRET = Keypair.random().secret();
 process.env.TILL_SECRET = Keypair.random().secret();
+
+/** Nobody signed it, so it opens nobody's orders. */
+const UNSIGNED = transferApproval(
+  { token: TOKEN, to: Keypair.random().publicKey(), stroops: 1n },
+  Keypair.random().publicKey(),
+).toXdr("base64");
 
 /** Every transaction succeeds, unless a test says otherwise. */
 export class FakeNetwork implements PaymentNetwork, CommissionNetwork {
@@ -105,7 +112,7 @@ export const checkout = (products: string[], cookie = "") =>
   checkoutRoute(post({ products }, cookie));
 
 export const pay = (id: string, cookie: string) =>
-  payRoute(post({ approval: "" }, cookie), {
+  payRoute(post({ approval: UNSIGNED }, cookie), {
     params: Promise.resolve({ id }),
   });
 

@@ -7,6 +7,7 @@ import { visit } from "../../../../lib/page.ts";
 import { readProtections } from "../../../../lib/protection-view.ts";
 import { COMMISSION_PERCENT } from "../../../../lib/rules.ts";
 import { getFeePayer, policyContractId } from "../../../../lib/server.ts";
+import { isOwnWallet } from "../../../../lib/wallet-kind.ts";
 import { ExplorerLink } from "../../../explorer-link.tsx";
 import { Picture } from "../../picture.tsx";
 import styles from "../../shop.module.css";
@@ -23,6 +24,7 @@ export default async function OrderPage({
   const order = await store.order((await params).id, sessionId);
   if (!order) notFound();
   const price = (await store.price(order.listingId)) ?? order.pricePaidCents;
+  const addresses = await store.wallets(sessionId);
   const protections = await readProtections([order]);
   const protection = protections?.get(order.id);
   const product = findProduct(order.product);
@@ -83,6 +85,7 @@ export default async function OrderPage({
           covered={store.covers(order.pricePaidCents)}
           network={protections !== undefined}
           order={order}
+          own={addresses.length > 0 && isOwnWallet({ addresses })}
           policyContractId={policyContractId()}
           priceCents={price}
           protection={protection}

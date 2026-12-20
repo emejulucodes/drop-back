@@ -15,6 +15,7 @@
     "zktls:testnet": "node zktls.ts",
     "till:testnet": "node --env-file=../.env till.ts",
     "demo": "node demo.ts",
+    "own-wallet:testnet": "node --env-file=../.env own-wallet.ts",
     "wallet:testnet": "node --env-file=../.env wallet.ts",
     "e2e:testnet": "node --env-file=../.env e2e.ts"
   },

@@ -898,3 +898,36 @@ Item 6 of the approved list. **The contracts are on testnet. The website for the
 - A DNS record: `24h.drop-back.app`, type A, to the server.
 - About 40 testnet USDC from `faucet.circle.com`, sent to the admin account `GCYKU6PA7AKMOLEQ7ZN35MUTDJHGXGW755WQTWOUGQZ45H4YAPHSPAGF`.
 - The first price drop there must happen by Saturday 26 December, or its payout cannot arrive before we submit.
+
+## Own Stellar wallet and more test money, Sunday 20 December 2026
+
+Item 6b of the approved list. **Not on GitHub or the live site yet.**
+
+### Done
+
+- A shopper can pay, protect and sign in with their own Stellar wallet (Varial, formerly Freighter). The fingerprint button stays first; an own wallet comes first for shoppers who used one before.
+- The first time, the wallet is asked to accept the shop's test money (a trustline). A new account is opened by Friendbot.
+- The server checks the signature of the wallet itself before it opens any orders. Signing in needs a fresh message that names our site. It never opens the main shop.
+- "Get more test money" under My orders: $10.00 again, once a day for each wallet, within the same daily limits as new wallets. Migration 7 allows one gift per wallet and day.
+- New dependency: `@stellar/varial-sdk` 7.0.0, the wallet's official library. It loads only when somebody presses the button.
+
+### Found while checking my own work
+
+- A browser chooses the ID of its passkey. Somebody could have saved a passkey under a stranger's wallet address, and that stranger would then have been signed in to the wrong visit. The sign-in now also compares the key; there is a test for it.
+
+### Evidence
+
+- Web tests: 113 pass, 0 fail, 1 skipped (it needs a separate Postgres). Type check, lint and production build pass.
+- `pnpm own-wallet:testnet`, in real Chrome on testnet, with a **simulated** extension: no wallet, wrong network, three refusals, payment, protection, sign-in in an empty browser, and 1.20 tUSDC after 97 seconds.
+  - payment `9f5c67709c3af64e724383a0f7a00ddf94c5719808e97c59cc17625ee84697e5`
+  - payout and the two readings `86f2da89605f2c9b4692d9e571f63e58584e0ca134c20ab5d5b74c6224aae0ba`, `0cee68fdc84bf0373a053663723beea5cf03ce4dfec17d9e3b2261f12f5b04e6`, `7444cd6dea44f8fa202c83c7126fe7a1d7f0b065e3b0432b91df76239a38e55c`
+- Before the last small changes (button style, one text, the sign-in check): `pnpm demo` passed in 159 seconds, the passkey wallet test passed, and the two-keeper test paid exactly 25 tUSDC once.
+
+### Not tested
+
+- The real Varial extension. Nobody has used it with this shop yet.
+- The button for more test money paid out in tests with a pretended network only; on testnet we saw its refusal on the same day.
+
+### Next
+
+- Put both versions online, then item 7: failure handling.

@@ -9,6 +9,11 @@ import {
 import { sessionFrom } from "../../../lib/session.ts";
 import { addressOf } from "../../../lib/visitor-limit.ts";
 
+/** The shop's money as CODE:ISSUER. An ordinary account must accept it first. */
+export async function GET(): Promise<Response> {
+  return Response.json({ asset: (await getChain()).asset });
+}
+
 /**
  * Says what the wallet of `{ checkout, wallet }` holds. A new one gets its test
  * money first. That needs an open checkout, so it is for shoppers only.
@@ -19,7 +24,11 @@ export async function POST(request: Request): Promise<Response> {
     .json()
     .then(Object)
     .catch(() => ({}));
-  if (!StrKey.isValidContract(String(wallet))) {
+  const address = String(wallet);
+  if (
+    !StrKey.isValidContract(address) &&
+    !StrKey.isValidEd25519PublicKey(address)
+  ) {
     return failure("invalid_request", 400);
   }
   const sessionId = sessionFrom(request.headers.get("cookie"));

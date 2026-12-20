@@ -1,5 +1,5 @@
 import type { Database } from "./database.ts";
-import type { Passkey, SavedWallet } from "./passkey.ts";
+import type { Passkey, WalletAddress } from "./passkey.ts";
 import {
   type Listing,
   type NewPayment,
@@ -301,9 +301,10 @@ export class PostgresRepository implements StoreRepository {
   }
 
   async starter(wallet: string): Promise<Starter | undefined> {
-    const [row] = await this.#rows("SELECT * FROM starters WHERE wallet = $1", [
-      wallet,
-    ]);
+    const [row] = await this.#rows(
+      "SELECT * FROM starters WHERE wallet = $1 ORDER BY day DESC LIMIT 1",
+      [wallet],
+    );
     return (
       row && {
         wallet,
@@ -328,17 +329,14 @@ export class PostgresRepository implements StoreRepository {
     return rows.length === 1;
   }
 
-  async confirmStarter(wallet: string) {
-    await this.#rows("UPDATE starters SET confirmed = true WHERE wallet = $1", [
-      wallet,
+  async confirmStarter(tx: string) {
+    await this.#rows("UPDATE starters SET confirmed = true WHERE tx = $1", [
+      tx,
     ]);
   }
 
-  async removeStarter(wallet: string, tx: string) {
-    await this.#rows("DELETE FROM starters WHERE wallet = $1 AND tx = $2", [
-      wallet,
-      tx,
-    ]);
+  async removeStarter(tx: string) {
+    await this.#rows("DELETE FROM starters WHERE tx = $1", [tx]);
   }
 
   async order(sessionId: string, orderId: string) {
@@ -499,7 +497,7 @@ export class PostgresRepository implements StoreRepository {
     return rows.map((row) => ({
       credentialId,
       publicKey: String(row.public_key),
-      wallet: row.wallet as SavedWallet,
+      wallet: row.wallet as WalletAddress,
     }));
   }
 

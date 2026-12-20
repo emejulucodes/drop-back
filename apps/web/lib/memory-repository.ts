@@ -218,27 +218,28 @@ export class MemoryRepository implements StoreRepository {
   }
 
   async starter(wallet: string) {
-    return this.#starters.get(wallet);
+    return [...this.#starters.values()]
+      .filter((starter) => starter.wallet === wallet)
+      .sort((a, b) => b.day - a.day)[0];
   }
 
   async addStarter(starter: Starter, perDay: number) {
     const today = [...this.#starters.values()].filter(
       ({ day }) => day === starter.day,
     );
-    if (this.#starters.has(starter.wallet) || today.length >= perDay) {
-      return false;
-    }
-    this.#starters.set(starter.wallet, starter);
+    const hasOne = today.some(({ wallet }) => wallet === starter.wallet);
+    if (hasOne || today.length >= perDay) return false;
+    this.#starters.set(starter.tx, starter);
     return true;
   }
 
-  async confirmStarter(wallet: string) {
-    const starter = this.#starters.get(wallet);
-    if (starter) this.#starters.set(wallet, { ...starter, confirmed: true });
+  async confirmStarter(tx: string) {
+    const starter = this.#starters.get(tx);
+    if (starter) this.#starters.set(tx, { ...starter, confirmed: true });
   }
 
-  async removeStarter(wallet: string, tx: string) {
-    if (this.#starters.get(wallet)?.tx === tx) this.#starters.delete(wallet);
+  async removeStarter(tx: string) {
+    this.#starters.delete(tx);
   }
 
   async order(sessionId: string, orderId: string) {

@@ -1,9 +1,12 @@
 "use client";
 import { useState } from "react";
 import { formatUsdc } from "../../lib/format.ts";
-import type { ShopperWallet } from "../../lib/shopper-wallet.ts";
+import { Declined, signInWithOwnWallet } from "../../lib/own-wallet.ts";
+import { ShopperError } from "../../lib/shopper-error.ts";
 import { type SignInResult, signIn } from "../../lib/sign-in.ts";
+import { isOwnWallet, type ShopperWallet } from "../../lib/wallet-kind.ts";
 import { Icon } from "./icons.tsx";
+import { MoreMoney } from "./more-money.tsx";
 import styles from "./passkey.module.css";
 
 const MESSAGES: Record<Exclude<SignInResult, "done">, string> = {
@@ -35,6 +38,24 @@ export function SignIn({ className }: { className?: string }) {
     setIsBusy(false);
   }
 
+  async function pressOwn() {
+    setIsBusy(true);
+    setMessage(undefined);
+    try {
+      if (await signInWithOwnWallet()) {
+        location.reload();
+        return;
+      }
+      setMessage(
+        "This wallet has not paid for anything here, so there are no orders to open.",
+      );
+    } catch (error) {
+      console.error(error);
+      setMessage(ownWalletProblem(error));
+    }
+    setIsBusy(false);
+  }
+
   return (
     <div className={styles.signIn}>
       <button
@@ -47,9 +68,23 @@ export function SignIn({ className }: { className?: string }) {
         <Icon name="passkey" size={20} />
         {isBusy ? "Opening…" : "Sign in with your passkey"}
       </button>
+      <button
+        className={styles.quiet}
+        data-sign-in-own
+        disabled={isBusy}
+        onClick={pressOwn}
+        type="button"
+      >
+        Sign in with my own Stellar wallet
+      </button>
       {message && <p role="alert">{message}</p>}
     </div>
   );
+}
+
+function ownWalletProblem(error: unknown): string {
+  if (error instanceof Declined) return "You said no in your wallet.";
+  return error instanceof ShopperError ? error.message : MESSAGES.failed;
 }
 
 /** The visitor's wallet, and whether they could come back to these orders. */
@@ -59,7 +94,8 @@ export function Saved({ wallet }: { wallet?: ShopperWallet }) {
       <div className={styles.saved}>
         <p>
           Only this browser can open these orders. Pay for or protect one with
-          your passkey, and it opens them on any device that has it.
+          your passkey or your own Stellar wallet, and it opens them on any
+          device that has it.
         </p>
         <SignIn className={styles.quiet} />
       </div>
@@ -74,8 +110,12 @@ export function Saved({ wallet }: { wallet?: ShopperWallet }) {
           : ` Your wallet holds $${formatUsdc(wallet.stroops)} of test money.`}
       </p>
       <p>
-        <Icon name="check" size={20} /> Your passkey opens these orders, also if
-        you clear your cookies.
+        <MoreMoney className={styles.quiet} />
+      </p>
+      <p>
+        <Icon name="check" size={20} />{" "}
+        {isOwnWallet(wallet) ? "Your Stellar wallet" : "Your passkey"} opens
+        these orders, also if you clear your cookies.
       </p>
       <form action="/api/passkey/sign-out" method="post">
         <button className={styles.quiet} type="submit">

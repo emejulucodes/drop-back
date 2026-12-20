@@ -90,9 +90,9 @@ export default async function ReceiptPage({
           <h2>About this money</h2>
           <p>
             It arrived on {formatMoment(payout.paidAt)} as{" "}
-            {formatUsdc(payout.stroops)} {token}, in the wallet that your
-            passkey opens. {token} is test money and has no value outside this
-            demo.
+            {formatUsdc(payout.stroops)} {token}, in the wallet that you
+            protected this purchase with. {token} is test money and has no value
+            outside this demo.
           </p>
           <p>This purchase has now been paid, so its cover is finished.</p>
           <p>

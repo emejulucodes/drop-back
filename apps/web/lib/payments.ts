@@ -28,10 +28,21 @@ export type PayAnswer =
   | "expired"
   | "not_found";
 
+export type TopUpAnswer =
+  | "given"
+  /** This wallet had some today. */
+  | "too_soon"
+  /** All of today's has been given away. */
+  | "none_left"
+  /** On its way, or the network did not answer. */
+  | "pending"
+  /** The wallet cannot receive it, or the shop has none. */
+  | "refused";
+
 export interface PaymentsOptions {
   repository: StoreRepository;
   network: PaymentNetwork;
-  /** The test money that a new wallet gets, once. */
+  /** The test money that a new wallet gets, and anyone who asks for more. */
   starterCents: number;
   startersPerDay: number;
   /** Unix time in seconds. Tests replace it. */
@@ -117,31 +128,55 @@ export class Payments {
     return "paid";
   }
 
-  /** Gives a wallet its test money, if it has not had any. */
+  /** Gives a new wallet its test money. An older one gets nothing here. */
   async welcome(wallet: string): Promise<void> {
-    const repository = this.#repository;
-    const before = await repository.starter(wallet);
+    const before = await this.#repository.starter(wallet);
     if (before && !(await this.#hasFailed(before))) return;
-    const day = Math.floor(this.#now() / DAY_SECS);
+    await this.#give(wallet);
+  }
+
+  /** More test money, for a shopper who asks. At most once a day. */
+  async topUp(wallet: string): Promise<TopUpAnswer> {
+    const before = await this.#repository.starter(wallet);
+    if (
+      before &&
+      before.day >= this.#today() &&
+      !(await this.#hasFailed(before))
+    ) {
+      return "too_soon";
+    }
+    return this.#give(wallet);
+  }
+
+  async #give(wallet: string): Promise<TopUpAnswer> {
+    const repository = this.#repository;
+    let sent = "";
     const keep: OnSigned = async (tx, validUntil) => {
+      const day = this.#today();
       const starter = { wallet, day, tx, validUntil, confirmed: false };
       if (!(await repository.addStarter(starter, this.#startersPerDay))) {
         throw new AlreadySent(); // or the day's number is used up
       }
+      sent = tx;
     };
     try {
       await this.#network.give(wallet, this.starterCents, keep);
-      await repository.confirmStarter(wallet);
+      await repository.confirmStarter(sent);
+      return "given";
     } catch (error) {
-      if (!(error instanceof AlreadySent)) console.error("starter:", error);
+      if (error instanceof AlreadySent) return "none_left";
+      console.error("starter:", error);
+      return error instanceof CallRefused ? "refused" : "pending";
     }
   }
 
-  async #hasFailed({ confirmed, tx, validUntil, wallet }: Starter) {
+  async #hasFailed({ confirmed, tx, validUntil }: Starter) {
     if (confirmed) return false;
     const outcome = await this.#network.outcome(tx, validUntil);
-    if (outcome === "done") await this.#repository.confirmStarter(wallet);
-    if (outcome === "failed") await this.#repository.removeStarter(wallet, tx);
+    if (outcome === "done") await this.#repository.confirmStarter(tx);
+    if (outcome === "failed") await this.#repository.removeStarter(tx);
     return outcome === "failed";
   }
+
+  readonly #today = () => Math.floor(this.#now() / DAY_SECS);
 }

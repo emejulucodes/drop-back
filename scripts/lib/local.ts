@@ -3,8 +3,8 @@ import { type ChildProcess, spawn } from "node:child_process";
 import { createServer } from "node:net";
 import { setTimeout as sleep } from "node:timers/promises";
 import { fileURLToPath } from "node:url";
-import type { Keypair } from "@stellar/stellar-sdk";
-import { keyFromEnv } from "./network.ts";
+import { Keypair } from "@stellar/stellar-sdk";
+import { keyFromEnv, server } from "./network.ts";
 
 const START_TIMEOUT_MS = 60_000;
 const path = (relative: string) =>
@@ -223,4 +223,20 @@ export async function observe(
   const text = await response.text();
   if (!response.ok) throw new Error(`${watcherUrl} refused: ${text}`);
   return JSON.parse(text);
+}
+
+/** Three watchers and a keeper of our own, for a store on this computer. */
+export async function startWatchersAndKeeper(
+  { contracts }: { contracts: Record<"attest" | "claim", { id: string }> },
+  site: string,
+): Promise<void> {
+  const keeper = Keypair.random();
+  await server.fundAddress(keeper.publicKey());
+  const services = new LocalServices();
+  const watchers = await services.startWatchers(
+    [1, 2, 3].map((n) => keyFromEnv(`WATCHER_${n}_SECRET`)),
+    contracts.attest.id,
+    site,
+  );
+  services.startKeeper("keeper", keeper, contracts.claim.id, site, watchers);
 }

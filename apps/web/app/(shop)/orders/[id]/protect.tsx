@@ -1,7 +1,11 @@
 "use client";
 import { useState } from "react";
 import { ShopperError } from "../../../../lib/shopper-error.ts";
-import { type Progress, protectOrder } from "../../../../lib/wallet.ts";
+import {
+  type Progress,
+  protectOrder,
+  type WalletKind,
+} from "../../../../lib/wallet.ts";
 import { AutoRefresh } from "../../../auto-refresh.tsx";
 import { ExplorerLink } from "../../../explorer-link.tsx";
 import { Icon } from "../../../ui/icons.tsx";
@@ -11,15 +15,19 @@ import styles from "./cover.module.css";
 const PROGRESS: Record<Progress, [string, number]> = {
   wallet: ["Opening your wallet. Your device may ask you to confirm.", 10],
   creating: ["Creating your wallet. This takes about 10 seconds.", 35],
-  approval: ["Confirm once more with your fingerprint, face or lock.", 60],
+  enabling: ["Accept the test money in your wallet. Needed once.", 35],
+  approval: ["Confirm on your device or in your wallet.", 60],
   sending: ["Recording your protection. This takes about 10 seconds.", 85],
 };
 
-/** The button that protects an order, and what happens after it is pressed. */
+/** The buttons that protect an order, and what happens after that. */
 export function Protect({
+  kinds,
   orderId,
   policyContractId,
 }: {
+  /** The wallets to offer. The first one gets the large button. */
+  kinds: WalletKind[];
   orderId: string;
   policyContractId: string;
 }) {
@@ -27,11 +35,11 @@ export function Protect({
   const [error, setError] = useState<string>();
   const [hash, setHash] = useState<string>();
 
-  async function protect() {
+  async function protect(kind: WalletKind) {
     setError(undefined);
     setProgress("wallet");
     try {
-      setHash(await protectOrder(orderId, policyContractId, setProgress));
+      setHash(await protectOrder(orderId, policyContractId, kind, setProgress));
     } catch (failure) {
       console.error(failure);
       setError(
@@ -56,17 +64,26 @@ export function Protect({
   const [words, percent] = progress ? PROGRESS[progress] : [undefined, 0];
   return (
     <>
-      <button
-        className={styles.button}
-        data-protect
-        disabled={progress !== undefined}
-        onClick={protect}
-        type="button"
-      >
-        {!progress && <Icon name="passkey" />}
-        {progress && "Protecting…"}
-        {!progress && (error ? "Try again" : "Protect this purchase")}
-      </button>
+      {kinds.map((kind, index) => (
+        <button
+          className={index === 0 ? styles.button : styles.otherWallet}
+          data-protect={kind}
+          disabled={progress !== undefined}
+          key={kind}
+          onClick={() => protect(kind)}
+          type="button"
+        >
+          <Icon name={kind === "own" ? "wallet" : "passkey"} />
+          {index === 0 && progress && "Protecting…"}
+          {index === 0 &&
+            !progress &&
+            (error ? "Try again" : "Protect this purchase")}
+          {index > 0 &&
+            (kind === "own"
+              ? "Use my own Stellar wallet"
+              : "Use my fingerprint or face")}
+        </button>
+      ))}
       {progress && (
         <div aria-hidden="true" className={styles.progress}>
           <span style={{ width: `${percent}%` }} />
@@ -82,8 +99,7 @@ export function Protect({
         </>
       )}
       <p className={styles.limits} role="status">
-        {words ??
-          "Free. You confirm with your fingerprint, face or screen lock; there is no password to remember."}
+        {words ?? "Free. The payout goes to the wallet that you confirm with."}
       </p>
     </>
   );

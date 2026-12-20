@@ -152,11 +152,15 @@ export interface StoreRepository {
   commissionTotals(
     sessionId?: string,
   ): Promise<{ count: number; stroops: bigint }>;
+  /** The newest one. */
   starter(wallet: string): Promise<Starter | undefined>;
-  /** Returns false if the wallet has one, or the day has `perDay` already. */
+  /**
+   * Returns false if the wallet has one for that day, or the day has `perDay`
+   * already.
+   */
   addStarter(starter: Starter, perDay: number): Promise<boolean>;
-  confirmStarter(wallet: string): Promise<void>;
-  removeStarter(wallet: string, tx: string): Promise<void>;
+  confirmStarter(tx: string): Promise<void>;
+  removeStarter(tx: string): Promise<void>;
   order(sessionId: string, orderId: string): Promise<Order | undefined>;
   /** Newest first. */
   orders(sessionId: string): Promise<Order[]>;

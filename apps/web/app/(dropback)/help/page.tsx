@@ -28,7 +28,19 @@ const TOPICS: { title: string; questions: [string, ReactNode][] }[] = [
       ],
       [
         "Where does my test money come from?",
-        "The shop gives each new wallet a little, once, so that you can buy something cheap. Only a limited number of new wallets get it each day. You can spend what DropBack pays you too.",
+        'The shop gives each new wallet a little, once, so that you can buy something cheap. Only a limited number of wallets get it each day. If you run out, press "Get more test money" under My orders, once a day. You can spend what DropBack pays you too.',
+      ],
+      [
+        "Can I use my own Stellar wallet?",
+        <>
+          Yes, on a computer with the{" "}
+          <a href="https://varialwallet.com" rel="noreferrer" target="_blank">
+            Varial
+          </a>{" "}
+          extension, which used to be called Freighter. Switch it to Test Net
+          and choose "Pay with my own Stellar wallet". The first time, it also
+          asks you to accept the shop's test money.
+        </>,
       ],
       [
         "The connection broke while I was paying.",
@@ -57,7 +69,7 @@ const TOPICS: { title: string; questions: [string, ReactNode][] }[] = [
       ],
       [
         "Where is my money?",
-        "In the wallet that your passkey opens, as test dollars. It has no value outside this demonstration, and this site cannot send it on to another wallet yet.",
+        "In the wallet that you protected the purchase with, as test dollars. They have no value. From your own Stellar wallet you can send them on. This site cannot yet do that for the wallet that your passkey opens.",
       ],
       [
         "Why did I get less than the difference?",
@@ -83,7 +95,7 @@ const TOPICS: { title: string; questions: [string, ReactNode][] }[] = [
         "My orders have disappeared.",
         <>
           Open <Link href="/orders">My orders</Link> and sign in with the
-          passkey that you paid with. Protections pay out either way.
+          passkey or wallet that you paid with. Protections pay out either way.
         </>,
       ],
       [

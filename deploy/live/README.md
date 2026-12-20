@@ -13,7 +13,7 @@
 | `watcher24`, `watcher24b`, `keeper24` | The same for the 24-hour contracts | Containers only |
 | Secrets | `/opt/dropback/secrets/*.env`, readable by root only | Each container gets its own file |
 
-`store.env` also holds `RELAYER_SECRET`, the testnet account that pays shoppers' network fees. It has no role in any contract. When its balance runs low, fund it from Friendbot or replace it with a new funded account. `TILL_SECRET` is the shop's own account: it takes payments and gives new wallets their test money. `OWNER_PASSKEYS` lists the public keys that may change the main shop; after changing it, run `docker compose up -d store`.
+`store.env` also holds `RELAYER_SECRET`, the testnet account that pays shoppers' network fees. It has no role in any contract. When its balance runs low, fund it from Friendbot or replace it with a new funded account. `TILL_SECRET` is the shop's own account: it takes payments and gives wallets their test money. `OWNER_PASSKEYS` lists the public keys that may change the main shop; after changing it, run `docker compose up -d store`.
 
 Only the store's signing key, the fee payer's key, the till's key, the keeper's key and two watcher keys are on the server. The admin and token issuer keys are not.
 

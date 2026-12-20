@@ -86,4 +86,6 @@ To make your own deployment: `pnpm keys`, `pnpm deploy:testnet`, `pnpm till:test
 
 ## What is simulated
 
+Shoppers can also use their own Stellar wallet (Varial). We tested that in Chrome with a simulated extension, not yet with the real one: `pnpm own-wallet:testnet`.
+
 In the $120.00 to $95.00 run, a script acted as the shopper: it bought from the local demo store, protected the purchase with an ordinary account and pressed the store's "Drop price" button. Every program ran on one computer, and one developer holds all three watcher keys. The token is `tUSDC`, our own test asset, not Circle's USDC. The store's products do not exist and nothing is delivered. Payments are real transfers on testnet, with test money that the store gives to new wallets. The shop's 5% commission to the pool is a real testnet transfer too, but the rate is our own assumption.

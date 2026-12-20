@@ -359,15 +359,19 @@ for (const [name, start] of versions) {
       repository.addStarter({ ...starter, tx: id(), ...change }, perDay);
     assert.equal(await repository.starter(wallet), undefined);
     assert.equal(await add({ tx: starter.tx }), true);
-    assert.equal(await add({ day: nextDay() }), false);
+    assert.equal(await add({}), false, "once a day");
     assert.deepEqual(await repository.starter(wallet), starter);
     assert.equal(await add({ wallet: id() }, 1), false);
     assert.equal(await add({ wallet: id() }), true);
-    await repository.confirmStarter(wallet);
+    await repository.confirmStarter(starter.tx);
     assert.equal((await repository.starter(wallet))?.confirmed, true);
-    await repository.removeStarter(wallet, "another");
+    await repository.removeStarter("another");
     assert(await repository.starter(wallet));
-    await repository.removeStarter(wallet, starter.tx);
+    const later = id();
+    assert.equal(await add({ tx: later, day: nextDay() }), true);
+    assert.equal((await repository.starter(wallet))?.tx, later, "the newest");
+    await repository.removeStarter(later);
+    await repository.removeStarter(starter.tx);
     assert.equal(await repository.starter(wallet), undefined);
   });
 

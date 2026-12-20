@@ -31,6 +31,7 @@
 .saved svg {
   vertical-align: -4px;
 }
+.signIn .quiet,
 .saved .quiet {
   min-height: 44px;
   padding: 0 4px;

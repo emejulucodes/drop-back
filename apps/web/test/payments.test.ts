@@ -112,6 +112,26 @@ test("a wallet gets its test money once, and a day has a limit", async () => {
   assert.equal(await ask("one"), 3, "also not on another day");
 });
 
+test("a shopper can ask for more test money once a day", async () => {
+  const { clock, network, payments } = await shop();
+  await payments.welcome("one");
+  assert.equal(await payments.topUp("one"), "too_soon");
+  clock.now += 86_400;
+  const answers = await Promise.all([
+    payments.topUp("one"),
+    payments.topUp("one"),
+  ]);
+  assert.equal(answers.filter((answer) => answer === "given").length, 1);
+  assert.equal(network.sent.size, 2);
+  assert.equal(await payments.topUp("two"), "given");
+  assert.equal(await payments.topUp("three"), "none_left");
+  clock.now += 86_400;
+  network.next = "failed";
+  assert.notEqual(await payments.topUp("one"), "given");
+  network.next = "done";
+  assert.equal(await payments.topUp("one"), "given", "the failed one is free");
+});
+
 test("test money that failed on the network is sent again", async () => {
   const { network, payments } = await shop();
   network.next = "pending";

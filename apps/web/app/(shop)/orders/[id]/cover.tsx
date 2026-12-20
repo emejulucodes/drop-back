@@ -17,6 +17,8 @@ interface Props {
   /** False if the Stellar network did not answer. */
   network: boolean;
   order: Order;
+  /** Whether this shopper pays with their own Stellar wallet. */
+  own: boolean;
   policyContractId: string;
   /** In the shop now. */
   priceCents: number;
@@ -40,6 +42,7 @@ function content({
   covered,
   network,
   order,
+  own,
   policyContractId,
   priceCents,
   protection,
@@ -136,7 +139,11 @@ function content({
         We pay once, after two checks agree that this shop's own price is lower.
         Other shops do not count. <Link href="/rules">All limits</Link>
       </p>
-      <Protect orderId={order.id} policyContractId={policyContractId} />
+      <Protect
+        kinds={own ? ["own", "passkey"] : ["passkey", "own"]}
+        orderId={order.id}
+        policyContractId={policyContractId}
+      />
     </>
   );
 }

@@ -6,21 +6,29 @@ import {
   verify,
 } from "node:crypto";
 
-/** What a browser needs to open a wallet again. All of it is public. */
-export interface SavedWallet {
+export interface WalletAddress {
+  /** A passkey wallet's contract, or the account of a shopper's own wallet. */
   contractId: string;
+}
+
+/** What a browser needs to open a wallet again. All of it is public. */
+export interface SavedWallet extends WalletAddress {
   birthWasmHash: string;
   creationTransactionHash: string;
   creationLedger: number;
   birthConstructorArgsHash: string;
 }
 
-/** A passkey that has approved a protection. Binary values are in base64url. */
+/**
+ * A passkey that has approved something here. Binary values are in base64url. A
+ * shopper's own Stellar wallet is kept the same way, with its address as both ID
+ * and key; no passkey's answer can match such a key.
+ */
 export interface Passkey {
   credentialId: string;
   /** An uncompressed P-256 point. */
   publicKey: string;
-  wallet: SavedWallet;
+  wallet: WalletAddress;
 }
 
 /** A browser's answer to a sign-in challenge, in base64url. */

@@ -24,6 +24,7 @@
     "zktls:testnet": "pnpm --filter @dropback/scripts zktls:testnet",
     "till:testnet": "pnpm --filter @dropback/scripts till:testnet",
     "demo": "pnpm --filter @dropback/scripts demo",
+    "own-wallet:testnet": "pnpm --filter @dropback/scripts own-wallet:testnet",
     "wallet:testnet": "pnpm --filter @dropback/scripts wallet:testnet",
     "e2e:testnet": "pnpm --filter @dropback/scripts e2e:testnet"
   },

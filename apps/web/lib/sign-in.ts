@@ -71,7 +71,11 @@ async function approve(challenge: string): Promise<Assertion> {
 }
 
 /** The library still checks on the network that this passkey opens it. */
-async function keepWallet({ credentialId, publicKey, wallet }: Passkey) {
+async function keepWallet({
+  credentialId,
+  publicKey,
+  wallet,
+}: Passkey & { wallet: SavedWallet }) {
   await new IndexedDBStorage().save({
     credentialId,
     publicKey: fromBase64Url(publicKey),

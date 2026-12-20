@@ -17,6 +17,7 @@ const PAGE_SIZE = 1_000;
 
 interface Token {
   symbol(): Promise<{ result: string }>;
+  name(): Promise<{ result: string }>;
   balance(args: { id: string }): Promise<{ result: bigint }>;
 }
 
@@ -34,10 +35,12 @@ export class Chain {
   /** What the pool pays in: `USDC`, or `tUSDC` for our own test asset. */
   readonly token: string;
   readonly tokenContractId: string;
+  /** The same asset as CODE:ISSUER, as ordinary accounts know it. */
+  readonly asset: string;
   readonly methods: string[];
   readonly contracts: Record<"pool" | "policy" | "attest" | "claim", string>;
   readonly #pool: Pool;
-  readonly #asset: Token;
+  readonly #token: Token;
 
   /** Finds the other contracts through the `policy` contract's settings. */
   static async connect(options: ChainOptions): Promise<Chain> {
@@ -52,7 +55,7 @@ export class Chain {
     const server = new rpc.Server(network.rpcUrl);
     const poolClient = new Pool({ ...network, contractId: pool });
     const tokenContractId = (await poolClient.config()).result.token;
-    const asset = await TokenClient.from<Token>({
+    const token = await TokenClient.from<Token>({
       ...network,
       contractId: tokenContractId,
     });
@@ -70,9 +73,10 @@ export class Chain {
         claim: claimId,
       },
       pool: poolClient,
-      asset,
+      contract: token,
       tokenContractId,
-      token: (await asset.symbol()).result,
+      asset: (await token.name()).result,
+      token: (await token.symbol()).result,
     });
   }
 
@@ -85,9 +89,10 @@ export class Chain {
       | "contracts"
       | "token"
       | "tokenContractId"
+      | "asset"
     > & {
       pool: Pool;
-      asset: Token;
+      contract: Token;
     },
   ) {
     this.events = parts.events;
@@ -97,12 +102,13 @@ export class Chain {
     this.contracts = parts.contracts;
     this.tokenContractId = parts.tokenContractId;
     this.#pool = parts.pool;
-    this.#asset = parts.asset;
+    this.asset = parts.asset;
+    this.#token = parts.contract;
   }
 
   /** What an address holds, in stroops. */
   async balance(id: string): Promise<bigint> {
-    return (await this.#asset.balance({ id })).result;
+    return (await this.#token.balance({ id })).result;
   }
 
   /** Amounts are in stroops. */

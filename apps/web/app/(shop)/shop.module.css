@@ -664,6 +664,30 @@
 .shop .summary .button {
   width: 100%;
 }
+.shop [data-too-dear] p {
+  margin-bottom: 14px;
+}
+.shop .otherWallet {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  min-height: 48px;
+  margin-top: 8px;
+  border: 0;
+  background: none;
+  color: var(--graphite);
+  font-size: 16px;
+  font-weight: 550;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+  cursor: pointer;
+}
+.shop .otherWallet:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
 .shop .summaryNote {
   margin-top: 14px;
   color: var(--soft);

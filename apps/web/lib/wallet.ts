@@ -1,4 +1,4 @@
-// The shopper's passkey wallet. Runs in the browser only.
+// Paying and protecting with the shopper's wallet. Runs in the browser only.
 import { Client as Policies } from "@dropback/bindings/policy";
 import { type Transfer, transferApproval } from "@dropback/shared/transfer";
 import { Networks, rpc, type xdr } from "@stellar/stellar-sdk";
@@ -14,6 +14,12 @@ import {
   sendPayment,
 } from "./checkout.ts";
 import { formatUsd, formatUsdc } from "./format.ts";
+import {
+  approveWithOwnWallet,
+  connectOwnWallet,
+  Declined,
+  enableAsset,
+} from "./own-wallet.ts";
 import type { SavedWallet } from "./passkey.ts";
 import { ShopperError } from "./shopper-error.ts";
 import { savedWallet } from "./sign-in.ts";
@@ -35,7 +41,15 @@ const PASSKEY_RULE = 0;
 /** About 10 minutes. The store's receipt does not last longer either. */
 const SIGNATURE_LEDGERS = 120;
 
-export type Progress = "wallet" | "creating" | "approval" | "sending";
+/** A passkey wallet that we create, or the shopper's own Stellar wallet. */
+export type WalletKind = "passkey" | "own";
+export type Progress =
+  | "wallet"
+  | "creating"
+  /** An own wallet has to accept the shop's money first, once. */
+  | "enabling"
+  | "approval"
+  | "sending";
 type OnProgress = (progress: Progress) => void;
 
 /**
@@ -45,10 +59,11 @@ type OnProgress = (progress: Progress) => void;
 export function protectOrder(
   orderId: string,
   policyContractId: string,
+  kind: WalletKind,
   onProgress: OnProgress,
 ): Promise<string> {
-  return withWallet(
-    "Your device did not confirm the passkey, so nothing was protected.",
+  return openers[kind](
+    "protected",
     onProgress,
     (owner) => prepareCall(orderId, owner, policyContractId),
     async ({ approval, func, latestLedger }, { approve, saved }) => {
@@ -67,6 +82,7 @@ export function protectOrder(
 export async function payForProducts(
   products: string[],
   totalCents: number,
+  kind: WalletKind,
   onProgress: OnProgress,
 ): Promise<string> {
   const checkout = await openCheckout(products, totalCents);
@@ -74,8 +90,8 @@ export async function payForProducts(
   if (before) return before;
   const { pay } = checkout;
   const transfer = { ...pay, stroops: BigInt(pay.stroops) };
-  return withWallet(
-    "Your device did not confirm the passkey, so nothing was paid.",
+  return openers[kind](
+    "paid",
     onProgress,
     (owner) => preparePayment(checkout, transfer, owner),
     async ({ approval, latestLedger }, { approve, saved }) => {
@@ -100,8 +116,8 @@ interface OpenWallet {
  * Opens or creates this browser's wallet and lets it act. `prepare` gets the
  * wallet's address and runs while the network still creates the wallet.
  */
-async function withWallet<T>(
-  cancelled: string,
+async function withPasskey<T>(
+  what: string,
   onProgress: OnProgress,
   prepare: (owner: string) => Promise<T>,
   act: (prepared: T, wallet: OpenWallet) => Promise<string>,
@@ -143,9 +159,54 @@ async function withWallet<T>(
       },
     });
   } catch (error) {
-    if (wasCancelled(error)) throw new ShopperError(cancelled);
+    if (wasCancelled(error)) {
+      throw new ShopperError(
+        `Your device did not confirm the passkey, so nothing was ${what}.`,
+      );
+    }
     throw error;
   }
+}
+
+/** The same with the shopper's own wallet. It asks them in its own window. */
+async function withOwnWallet<T>(
+  what: string,
+  onProgress: OnProgress,
+  prepare: (owner: string) => Promise<T>,
+  act: (prepared: T, wallet: OpenWallet) => Promise<string>,
+): Promise<string> {
+  onProgress("wallet");
+  try {
+    const owner = await connectOwnWallet();
+    await enableAsset(owner, await readAsset(), () => onProgress("enabling"));
+    return await act(await prepare(owner), {
+      approve(entry, latestLedger) {
+        onProgress("approval");
+        return approveWithOwnWallet(
+          entry,
+          owner,
+          latestLedger + SIGNATURE_LEDGERS,
+        );
+      },
+      // Its address is in the approval, and that is all it takes.
+      saved: async () => undefined,
+    });
+  } catch (error) {
+    if (error instanceof Declined) {
+      throw new ShopperError(
+        `You said no in your wallet, so nothing was ${what}.`,
+      );
+    }
+    throw error;
+  }
+}
+
+const openers = { passkey: withPasskey, own: withOwnWallet };
+
+async function readAsset(): Promise<string> {
+  const response = await fetch("/api/wallet");
+  if (!response.ok) throw new Error(`the shop's money: ${response.status}`);
+  return (await response.json()).asset;
 }
 
 /** Makes sure that the wallet has the money, and says what it must sign. */
@@ -160,7 +221,7 @@ async function preparePayment(
   ]);
   if (balance < transfer.stroops) {
     throw new ShopperError(
-      `Your wallet holds $${formatUsdc(balance)} of test money, and this costs ${formatUsd(checkout.totalCents)}. Nothing was paid. Please choose something cheaper.`,
+      `Your wallet holds $${formatUsdc(balance)} of test money, and this costs ${formatUsd(checkout.totalCents)}. Nothing was paid. Choose something cheaper, or get more test money under My orders.`,
     );
   }
   return { approval: transferApproval(transfer, owner), latestLedger };
