@@ -83,7 +83,7 @@ export class PriceAgent {
 
   constructor(options: AgentOptions) {
     this.#options = {
-      timeoutMs: 150_000, // a processor without a graphics card is slow
+      timeoutMs: 240_000, // a processor without a graphics card is slow
       now: () => Math.floor(Date.now() / 1_000),
       ...options,
     };
