@@ -17,7 +17,7 @@ A drawn story with a real recording in the middle: 2:40 long (at most 2:45 is al
 | The voice | Made by a computer: Kokoro-82M (Apache 2.0). The last picture says so. |
 | The music and sounds | Made for this film with a program of our own. No recordings of others are in it. |
 
-The film buys the $8.00 mugs and not the $120.00 keyboard, because the live site protects purchases up to $10.00. A judge can repeat exactly what they saw.
+The film buys the $8.00 mugs and not the $120.00 keyboard, because the live site protects purchases up to $10.00. Anybody can repeat exactly what they saw.
 
 ## Each claim, and where to check it
 

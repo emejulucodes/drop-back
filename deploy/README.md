@@ -20,7 +20,7 @@ On 20 December 2026, all eight contracts matched. To get the same fingerprints f
 
 | Contracts | Commit |
 |---|---|
-| All four of the demo; `pool`, `policy` and `claim` of the 24-hour version | `56a6c5a` |
-| `attest` of the 24-hour version, the zkTLS trial and `wasm/` | `bdb1216` |
+| All four of the demo; `pool`, `policy` and `claim` of the 24-hour version | `1ad2200` |
+| `attest` of the 24-hour version, the zkTLS trial and `wasm/` | `13dbfab` |
 
 We did this on a Mac with the pinned versions, and every fingerprint was the same. A build of the newest commit gives other fingerprints for `pool`, `policy` and `claim`, although their own code has not changed since: the types that they share with `attest` gained the zkTLS entries.

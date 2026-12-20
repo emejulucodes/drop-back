@@ -1,6 +1,6 @@
 # Run a DropBack watcher
 
-For a person who agreed to run one watcher on their own server. It takes about half an hour, and then nothing to do until the judging is over.
+For a person who agreed to run one watcher on their own server. It takes about half an hour, and then nothing to do.
 
 ## What you are agreeing to
 
@@ -24,7 +24,7 @@ curl -fsSL https://deb.nodesource.com/setup_22.x | sudo bash - && sudo apt-get i
 ```
 
 ```bash
-sudo useradd --system --shell /usr/sbin/nologin dropback-watcher && sudo git clone https://github.com/emejulucodes/drob-back.git /opt/dropback-watcher && cd /opt/dropback-watcher && sudo pnpm install --frozen-lockfile --prod --filter @dropback/watcher...
+sudo useradd --system --shell /usr/sbin/nologin dropback-watcher && sudo git clone https://github.com/emejulucodes/drop-back.git /opt/dropback-watcher && cd /opt/dropback-watcher && sudo pnpm install --frozen-lockfile --prod --filter @dropback/watcher...
 ```
 
 The program is short. Please read it before you run it: `services/watcher/src/server.ts` and `packages/shared/src/store-price.ts`.

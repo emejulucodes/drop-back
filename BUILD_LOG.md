@@ -90,7 +90,7 @@ Started early on the owner's instruction, while the day 1 accounts are being arr
 
 - `claim` on testnet is an empty placeholder. `wire` works once, so day 4 needs a new deployment and new addresses.
 - The deployment uses `tUSDC` because Circle's faucet cannot be automated.
-- Domain: `drop-back.app`. Repository: `github.com/emejulucodes/drob-back`.
+- Domain: `drop-back.app`. Repository: `github.com/emejulucodes/drop-back`.
 
 ### Next
 
@@ -102,7 +102,7 @@ Started early on the owner's instruction, while the day 1 accounts are being arr
 
 - `attest` with watcher readings, written tests first.
 - All contracts redeployed to testnet with `attest` included. The addresses in the day 2 section are superseded.
-- GitHub repository connected; the first CI run passed: `https://github.com/emejulucodes/drob-back/actions/runs/50495980514`.
+- GitHub repository connected; the first CI run passed.
 - Reclaim organisation token obtained. The plan allows 100 zkFetches until 19 January 2027.
 
 ### Evidence
@@ -536,7 +536,7 @@ All of this ran in desktop Chrome with a **simulated** authenticator, on a local
 
 ### Live site, same day
 
-Updated to commit `e6b6dbb`, after a database backup (`/opt/dropback/backups/20261219T193933Z.sql.gz`, on the same server). The existing listings were kept and the new column was added.
+Updated to commit `e4bf27e`, after a database backup (`/opt/dropback/backups/20261219T193933Z.sql.gz`, on the same server). The existing listings were kept and the new column was added.
 
 Three full loops in a row on `https://drop-back.app`, all paid by the server's own keeper:
 
@@ -602,7 +602,7 @@ Report with every attack and the section 9 table: `docs/security-review.md`.
 
 ### Live site, same day
 
-Updated to commit `061cb92`, after a database backup (`/opt/dropback/backups/20261219T202215Z.sql.gz`, on the same server). CI passed for the same commit.
+Updated to commit `5ad3254`, after a database backup (`/opt/dropback/backups/20261219T202215Z.sql.gz`, on the same server). CI passed for the same commit.
 
 - The main pages answer 200, and all five services run without a restart.
 - After six receipt requests from one address, a seventh from a new session with a faked `X-Forwarded-For` was refused with `visitor_limit`. The six were refused with `daily_limit`, because the day's payouts were already used up, so nothing was promised.
@@ -612,7 +612,7 @@ Updated to commit `061cb92`, after a database backup (`/opt/dropback/backups/202
 
 The live store now promises at most 100 tUSDC a day instead of 20 (`DAILY_LIMIT_CENTS=10000`). Approved by the project owner. The pool had about 713 tUSDC free.
 
-Checked with one purchase on `https://drop-back.app`, with a **simulated** authenticator. This is also the first full live run of commit `061cb92`:
+Checked with one purchase on `https://drop-back.app`, with a **simulated** authenticator. This is also the first full live run of commit `5ad3254`:
 
 - Protected in 12.2 seconds with a new wallet (`bc633cbca853710c4c4fecdfc42335308f78e3abea77dc6482442fb525d213b9`). Before the faster version it took 25 to 45 seconds.
 - "Paid" shown 85 seconds after the drop, by the server's own keeper (claim `06325789f1f44da9e7dae310a4fb111f9034941791cbcc917f6b8086f5bf761d`).
@@ -751,7 +751,7 @@ Item 3: real on-chain payment, one order per payment, a starter balance and the 
 
 ## Live site updated, Sunday 20 December 2026
 
-Commits `80f382b` (redesign) and `b959383` (item 2) are on GitHub and on `https://drop-back.app`.
+Commits `b2ac549` (redesign) and `04b119b` (item 2) are on GitHub and on `https://drop-back.app`.
 
 - The database was backed up first. The three migrations ran on it: 28 orders before and after, and 89 protections, 82 readings and 64 payouts are now kept for good.
 - Nine pages checked over the internet: all answer 200. All five services run.
@@ -798,7 +798,7 @@ Item 4: a real commission to the pool for each paid order.
 
 ## Live site takes real payments, Sunday 20 December 2026
 
-Commit `f726af5` (item 3) is on GitHub and on `https://drop-back.app`.
+Commit `c9b354e` (item 3) is on GitHub and on `https://drop-back.app`.
 
 - The database was backed up first: 31 orders before and after. Migration 4 ran. 13 pages checked over the internet: all answer 200.
 - The shop's account was created on the server; its secret has never left it. It holds 1,000 tUSDC (`ed9d3225cedc22b0fc31873f047f5a83f8373f3179f5ac0fac1d46f3cc00fbaa`). The web server also limits payment requests now.
@@ -832,7 +832,7 @@ Item 5: the owner's area. Item 6, the 24-hour deployment, must run by Tuesday 22
 
 ## Commission live, Sunday 20 December 2026
 
-Commit `10ecf6a` (item 4) is on GitHub and on `https://drop-back.app`. The database was backed up first: 34 orders before and after. The live shop then sent the commissions it owed by itself: $0.86 from 3 payments.
+Commit `ee3ee10` (item 4) is on GitHub and on `https://drop-back.app`. The database was backed up first: 34 orders before and after. The live shop then sent the commissions it owed by itself: $0.86 from 3 payments.
 
 ## Owner's area, Sunday 20 December 2026
 
@@ -867,7 +867,7 @@ Item 6, the 24-hour deployment, must run by Tuesday 22 December.
 
 ## Owner's area live, Sunday 20 December 2026
 
-Commit `ea1bda1` (item 5) is on GitHub and on `https://drop-back.app`. The database was backed up first: 34 orders before and after. Migration 6 ran. 9 pages answer 200. On the live site, changing the main shop without the owner's passkey is refused (403), and a visitor's own price ($7.50 instead of $8.00) is seen by that visitor only.
+Commit `84b7af1` (item 5) is on GitHub and on `https://drop-back.app`. The database was backed up first: 34 orders before and after. Migration 6 ran. 9 pages answer 200. On the live site, changing the main shop without the owner's passkey is refused (403), and a visitor's own price ($7.50 instead of $8.00) is seen by that visitor only.
 
 ## The 24-hour version, Sunday 20 December 2026
 
@@ -934,7 +934,7 @@ Item 6b of the approved list.
 
 ## Own wallet live, Sunday 20 December 2026
 
-Commit `ffb396d` (items 6 and 6b) is on GitHub and on `https://drop-back.app`. The 24-hour version stays switched off there. The database was backed up first: 34 orders, 3 passkeys and 2 starter gifts before and after. Migration 7 ran. 14 pages answer 200.
+Commit `1b3f0e5` (items 6 and 6b) is on GitHub and on `https://drop-back.app`. The 24-hour version stays switched off there. The database was backed up first: 34 orders, 3 passkeys and 2 starter gifts before and after. Migration 7 ran. 14 pages answer 200.
 
 ## When something fails, Sunday 20 December 2026
 
@@ -978,7 +978,7 @@ Item 7 of the approved list. On GitHub and on the live site.
 
 ## Failure handling live, Sunday 20 December 2026
 
-Commit `f32e46b` (item 7) is on GitHub and on `https://drop-back.app`, with the new nginx settings. The database was backed up first: 35 orders and 4 passkeys before and after. 11 pages answer 200. During one deliberate restart of the shop, visitors saw "Back in a moment" for about a second, and then the shop again.
+Commit `bba934e` (item 7) is on GitHub and on `https://drop-back.app`, with the new nginx settings. The database was backed up first: 35 orders and 4 passkeys before and after. 11 pages answer 200. During one deliberate restart of the shop, visitors saw "Back in a moment" for about a second, and then the shop again.
 
 ## Status, health checks and alerts, Sunday 20 December 2026
 
@@ -1020,7 +1020,7 @@ Item 10 of the approved list. On GitHub and on the live site.
 
 ## The 24-hour version is online, Sunday 20 December 2026
 
-Commit `b8172a6` (item 10) is on GitHub and on `https://drop-back.app`; CI passed. The database was backed up first: 35 orders and 4 passkeys before and after. The owner's Telegram bot is connected, and its greeting was sent without an error. So was its first real alert, about the small amount left in the 24-hour shop.
+Commit `1213e16` (item 10) is on GitHub and on `https://drop-back.app`; CI passed. The database was backed up first: 35 orders and 4 passkeys before and after. The owner's Telegram bot is connected, and its greeting was sent without an error. So was its first real alert, about the small amount left in the 24-hour shop.
 
 `https://24h.drop-back.app` is online with the product rule, 24 hours between the two checks, and Circle's testnet USDC. It has its own database, shop accounts and keeper. Their keys were made on the server and never left it.
 
@@ -1052,11 +1052,11 @@ Commit `b8172a6` (item 10) is on GitHub and on `https://drop-back.app`; CI passe
 
 ## README, licence and the owner's passkey, Sunday 20 December 2026
 
-Item 11 of the approved list, first part. The README and licence are on GitHub (`ed2d94e`).
+Item 11 of the approved list, first part. The README and licence are on GitHub (`74de27b`).
 
 ### Done
 
-- Commit `19146be` is on GitHub and on both live sites. Both databases were backed up first: 36 orders and 4 passkeys in the demo, 1 and 1 in the 24-hour version. Resized photos are now kept: the second visitor gets the saved one, and the errors in the log have stopped.
+- Commit `368c9d8` is on GitHub and on both live sites. Both databases were backed up first: 36 orders and 4 passkeys in the demo, 1 and 1 in the 24-hour version. Resized photos are now kept: the second visitor gets the saved one, and the errors in the log have stopped.
 - The main shop has its owner: the passkey that paid for order `A1BF3CE8`. Without it, a change of the main shop is still refused (403).
 - The README is new, for a judge with five minutes: what it does, one command, how it works, what is proven and what is still trusted, what is simulated, the funding as an illustration, evidence, and known limits.
 - MIT licence for the code. The photographs keep their own licence (`CREDITS.md`).
@@ -1076,7 +1076,7 @@ Item 11 of the approved list, first part. The README and licence are on GitHub (
 
 ### Found while checking
 
-- A build of the newest source gives other fingerprints for `pool`, `policy` and `claim` than the deployed ones. Reason: the types that they share with `attest` gained the zkTLS entries after the deployment. Their own code is unchanged, and the deployed commits `56a6c5a` and `bdb1216` reproduce every fingerprint exactly.
+- A build of the newest source gives other fingerprints for `pool`, `policy` and `claim` than the deployed ones. Reason: the types that they share with `attest` gained the zkTLS entries after the deployment. Their own code is unchanged, and the deployed commits `1ad2200` and `13dbfab` reproduce every fingerprint exactly.
 
 ### Next
 
@@ -1158,7 +1158,7 @@ The owner's new film script says that AI agents act as the watchers. They were p
 
 ### Done
 
-- The first version, commit `0882318`, used Claude and needed a paid key. The owner asked for a free AI instead. Online free plans are too small: Groq allows 100 requests a day, and a payout needs 8. So the agent now uses an open model, Qwen3.5 4B (Apache 2.0), on our own server.
+- The first version, commit `fbefed8`, used Claude and needed a paid key. The owner asked for a free AI instead. Online free plans are too small: Groq allows 100 requests a day, and a payout needs 8. So the agent now uses an open model, Qwen3.5 4B (Apache 2.0), on our own server.
 - With `AGENT_URL`, a watcher asks that model what the item costs. The agent opens the shop's page and answers without knowing which price we expect. The watcher signs only if that price stands on a page the agent opened, and equals the price endpoint. So a wrong or tricked answer can hold a signature back, but not make a false one. Contracts and keys are unchanged.
 - `/listings/<listing_id>` is a new public page, because every visitor has their own prices and the product pages depend on a cookie. It shows the catalogue's name, not a name that a visitor typed, so nobody can write to the agent through it.
 - The load is limited: the wait after a failed look doubles up to 15 minutes, and one watcher looks at most 200 times a day.
@@ -1175,7 +1175,7 @@ The owner's new film script says that AI agents act as the watchers. They were p
 - Ollama 0.40.25 and Qwen3.5 4B run on the server since 20 December 2026, 13:32 UTC. Its first try missed every deadline: six threads on three processors gave 0.4 words a second. With three threads it is 15 times faster.
 - Accuracy: the shop's real page with ten other names and prices, from $0.01 to $1,000.00, with and without a crossed-out price. 10 of 10 right, 52 to 73 seconds each.
 - The first live test, two items at once on both sites, failed: all four looks timed out, because the items pushed each other out of the model's memory. With two memories: 4 of 4 right, 153 seconds from cold, 55 when loaded. One of them was the item of Monday's 24-hour payout.
-- Both sites run commit `52c8774`. Both databases were backed up first (`20261220T132710Z-*.sql.gz`).
+- Both sites run commit `147ddd8`. Both databases were backed up first (`20261220T132710Z-*.sql.gz`).
 - One recorded journey on `https://drop-back.app`, order `74f972a7`, policy 140, all five transactions checked on the network: payment `81741be9d8d905f1df7fd08d738c906789389f719c57b2d05b5cbe67a9bc334c`, protection `59f11499cf972484096d030950ae8b2d15f6a233f117a84653abb7f12833f4b8`, first reading `0a6dfe0fbfba6b231d060b288988f7bbe858abc4d18c040e87009e6f03ed3b76`, second reading `67aa29434db6b16f506f58b8ec8961cf262d93091c28d9bde98ddfd611cad946`, payout of 1.60 tUSDC `557d6ca9b0b5482f13c4114f0c8a3fc455b2c71afc32465bee063288da383c7c`. From the lower price to the money: 2 minutes 49 seconds.
 
 ### The film, second version
@@ -1194,7 +1194,7 @@ The owner's new film script says that AI agents act as the watchers. They were p
 
 ## `pnpm zktls:e2e`, run again, Sunday 20 December 2026: FAILED before any proof
 
-- Run once, 16:59:32 to 17:09:16 UTC, on commit `ad5cc09`; not repeated. The live site answers 400 to an empty `POST /api/checkout`, so it has the new checkout and the current script was the right one.
+- Run once, 16:59:32 to 17:09:16 UTC, on commit `9cf2091`; not repeated. The live site answers 400 to an empty `POST /api/checkout`, so it has the new checkout and the current script was the right one.
 - Result: exit code 1, `fetch failed`, while the script was still setting up its temporary test token. It waited for a transaction, and the connection to the testnet RPC broke. No contract was deployed, no product was opened in the live store, and no proof was requested: `.proof-usage.json` did not change.
 - Two setup transactions, both successful on the network: `87d361eb54c4f06434dce4aa70683bde0b9e5f5bb2af87df3acbd03ac82f1b37` (test tokens issued, 16:59:46 UTC) and `2a36b55ae5809ada626e38fc0068a1dc6d866bd07f222c3855b8ad8551587c45` (16:59:51 UTC, the one it was waiting for). So the network did its part.
 - Most likely cause: the Mac, on battery, went to sleep in the middle of the run. Its power log shows only a short wake-up from sleep at 16:59:26 UTC, seconds before the start, and it was going in and out of sleep again at the end. The script stood still for more than nine minutes. The RPC was healthy afterwards. This says nothing about zkTLS itself.
@@ -1204,7 +1204,7 @@ The owner's new film script says that AI agents act as the watchers. They were p
 ## The repository against the hackathon's requirements, Sunday 20 December 2026
 
 - Read the official rules on DoraHacks. Submissions opened on 14 December; our first commit is of 19 December.
-- A fresh clone of the public repository (`52c8774`): `pnpm install && pnpm demo` passed, 165 seconds, all in all under 4 minutes. Payout `763b47b9dc00d01d6a6b5b61a774acb6f14e08570c3ff1d16fd8cee96eccfde3`.
+- A fresh clone of the public repository (`147ddd8`): `pnpm install && pnpm demo` passed, 165 seconds, all in all under 4 minutes. Payout `763b47b9dc00d01d6a6b5b61a774acb6f14e08570c3ff1d16fd8cee96eccfde3`.
 - Checked by program: all 15 transaction links of the README as it was, with the outcome that it claims; all 9 contracts exist with the code in `deploy/`; no broken link; no Stellar key, API key, bot token or private key in the whole history.
 - **Found and fixed:** the README's steps to run the shop locally could not work for anybody else. They used our contracts with the reader's new keys, and nothing funded the account that pays network fees. Now `pnpm deploy:testnet` comes first, and `pnpm till:testnet` also funds that account.
 - The new steps, tried in a fresh clone with new keys: `pnpm wallet:testnet` bought, protected and was paid, with a simulated passkey. Claims `84dbc325662cb237e480d68daebf19bee5c9413a712973ae6be711a05fbcb7b9` and `7d960d0b62a54af70bf9b86d1981d7df830842e6841f35aa7244a50c9c4ff025`, checked on the network.
@@ -1213,6 +1213,13 @@ The owner's new film script says that AI agents act as the watchers. They were p
 
 ### Live, Sunday 20 December 2026, 18:50 UTC
 
-- Pushed up to `d7e9fc8`; CI passed. The GitHub page now has a description and the website.
+- Pushed up to `ee25582`; CI passed. The GitHub page now has a description and the website.
 - Both sites run that commit. Both databases were backed up first (`20261220T184951Z-*.sql.gz`). Both status pages: all "ok".
 - **Mistake, corrected within minutes:** the new folder came without `deploy/live/.env`, so the monitor watched only one site and the demo site had no link to the 24-hour version. The first start also left the 24-hour programs on the old code. The update steps in `deploy/live/README.md` now cover both.
+
+## New repository and README, Sunday 20 December 2026
+
+- The owner renamed the repository to `github.com/emejulucodes/drop-back`. The old address no longer works.
+- At the owner's request, the line "Co-Authored-By: Claude" was removed from all 80 commit messages. Files, authors, dates and titles of every commit are unchanged, compared by program. All commit numbers changed, so the numbers in this log and in `deploy/README.md` were replaced by the new ones.
+- README rewritten twice: first in plain words, with a picture of a real payout, then shorter, as an ordinary project page.
+- The owner then deleted the repository and asked for it to be set up again. The new one has the same commits with their real dates. The earlier CI runs are gone with the old one.

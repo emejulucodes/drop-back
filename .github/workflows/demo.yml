@@ -1,4 +1,4 @@
-# Runs the judges' command on a clean Linux machine. Started by hand, because it
+# Runs `pnpm demo` on a clean Linux machine. Started by hand, because it
 # depends on testnet and Friendbot, which must not decide whether a commit passes.
 name: Demo
 on:
