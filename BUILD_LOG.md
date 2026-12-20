@@ -1068,6 +1068,7 @@ Item 11 of the approved list, first part. **The README and licence are not on Gi
 - Two more of the same owner: 1.20 tUSDC for a notebook `3e60929e4c859c8271fe6bdea75a4b213a3189756bddf6e01af61e9244100478`, and order `A1BF3CE8`, paid `713507d673675f62b11d596f601f1aca221f690ee288806b9a49930339cb9fa3` and protected `9f1b7dcbd021ea93569961a25aad0834ee3bea99e771a30406c7e458e51009b7`.
 - The code of all eight contracts on the network has the fingerprint in our files.
 - Contract tests 84 pass; TypeScript tests 217 pass, 1 skipped (it needs a separate Postgres).
+- `pnpm install && pnpm demo` from a fresh clone, without any settings: passed in 222 seconds, 25 tUSDC `e864d72b58e2935b364c6dd11172a22257325cfab63efd4fe494d62c3bccae7b`. Earlier runs today took 146.
 - 17 transactions and 4 sites linked from the README and guides were opened: all answer.
 
 ### Found while checking

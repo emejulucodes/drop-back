@@ -20,7 +20,7 @@ git clone https://github.com/emejulucodes/drob-back.git && cd drob-back
 pnpm install && pnpm demo
 ```
 
-In about two and a half minutes it deploys its own copy of the four contracts, buys a $120.00 keyboard, protects it, drops the price to $95.00, has three watchers prove that twice, and pays exactly 25 tUSDC. Then it tries a forged $1.00 price and a second claim, and shows both fail on the ledger. Every step prints a link to its transaction. It ends like this, and the exit code is 0 only if every check passed:
+In two to four minutes, depending on the test network, it deploys its own copy of the four contracts, buys a $120.00 keyboard, protects it, drops the price to $95.00, has three watchers prove that twice, and pays exactly 25 tUSDC. Then it tries a forged $1.00 price and a second claim, and shows both fail on the ledger. Every step prints a link to its transaction. It ends like this, and the exit code is 0 only if every check passed:
 
 ```
 PASS  second claim rejected (this transaction failed, as it must)
