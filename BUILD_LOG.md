@@ -1191,3 +1191,12 @@ The owner's new film script says that AI agents act as the watchers. They were p
 
 - The owner watches the film, uploads it and sends the link for the README.
 - Monday, after 09:30 UTC: the first 24-hour payout.
+
+## `pnpm zktls:e2e`, run again, Sunday 20 December 2026: FAILED before any proof
+
+- Run once, 16:59:32 to 17:09:16 UTC, on commit `ad5cc09`; not repeated. The live site answers 400 to an empty `POST /api/checkout`, so it has the new checkout and the current script was the right one.
+- Result: exit code 1, `fetch failed`, while the script was still setting up its temporary test token. It waited for a transaction, and the connection to the testnet RPC broke. No contract was deployed, no product was opened in the live store, and no proof was requested: `.proof-usage.json` did not change.
+- Two setup transactions, both successful on the network: `87d361eb54c4f06434dce4aa70683bde0b9e5f5bb2af87df3acbd03ac82f1b37` (test tokens issued, 16:59:46 UTC) and `2a36b55ae5809ada626e38fc0068a1dc6d866bd07f222c3855b8ad8551587c45` (16:59:51 UTC, the one it was waiting for). So the network did its part.
+- Most likely cause: the Mac, on battery, went to sleep in the middle of the run. Its power log shows only a short wake-up from sleep at 16:59:26 UTC, seconds before the start, and it was going in and out of sleep again at the end. The script stood still for more than nine minutes. The RPC was healthy afterwards. This says nothing about zkTLS itself.
+- **Still not shown:** a full zkTLS payout. Shown until now: a real proof accepted by the contract on testnet. Both live sites use watchers and are not affected; both answered "ok" afterwards.
+- Next, only if the owner wants it: one more run with the Mac on power and kept awake (`caffeinate -i pnpm zktls:e2e`). It needs two proofs.
