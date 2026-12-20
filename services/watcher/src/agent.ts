@@ -274,9 +274,12 @@ const ENTITIES: Record<string, string> = {
   quot: '"',
 };
 
-/** The words of a page, with its links and its crossed-out prices. */
+/**
+ * The words of a page, with its links and its crossed-out prices. If the page marks
+ * its main part, only that: the menus hold no price, and reading them takes as long.
+ */
 export function pageText(html: string): string {
-  return html
+  return (/<main\b.*<\/main>/is.exec(html)?.[0] ?? html)
     .replace(/<!--.*?-->/gs, "")
     .replace(/<(script|style|svg|head)\b.*?<\/\1>/gis, "")
     .replace(/<a\b[^>]*?href="([^"]*)"[^>]*>/gi, " [$1] ")

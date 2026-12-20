@@ -236,6 +236,10 @@ test("a page becomes plain words, with old prices marked", () => {
     "[/shop] Shop\nTwo mugs\n$6.40 (crossed out: Before: $8.00)",
   );
   assert.equal(
+    pageText("<nav>From $1.00</nav><main id=x><p>$6.40</p></main><p>Help</p>"),
+    "$6.40",
+  );
+  assert.equal(
     pageText("<p>Tea &amp; mugs&#x27; &#36;5 &copy;</p>"),
     "Tea & mugs' $5 &copy;",
   );

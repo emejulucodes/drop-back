@@ -18,7 +18,14 @@
 
 Only the store's signing key, the fee payer's key, the till's key, the keeper's key and two watcher keys are on the server. The admin and token issuer keys are not.
 
-**The watchers' AI model.** The service `model` runs Qwen3.5 4B. Its file, 3.3 GB, is downloaded once, with `docker compose exec model ollama pull qwen3.5:4b`. See what the agents read with `docker compose logs --tail 20 watcher watcher2`. If it fails for long, remove `AGENT_URL` in `compose.yml` and change the site's text.
+**The watchers' AI model.** The service `model` runs Qwen3.5 4B. Its file, 3.3 GB, is downloaded once. The second command tells it to use three threads, as many as it has processors; with its usual six it is 15 times slower.
+
+```
+docker compose exec model ollama pull qwen3.5:4b
+printf 'FROM qwen3.5:4b\nPARAMETER num_thread 3\n' | docker compose exec -T model sh -c 'cat > /tmp/M && ollama create qwen3.5:4b-3threads -f /tmp/M'
+```
+
+See what the agents read with `docker compose logs --tail 20 watcher watcher2`. If it fails for long, remove `AGENT_URL` in `compose.yml` and change the site's text.
 
 **The two watchers are not independent.** They are on one server, next to the store, so whoever controls it could sign a false price. This is for the demo, and the site says so. Independent watchers need new keys, and so new contracts: see [docs/watcher-guide.md](../../docs/watcher-guide.md).
 

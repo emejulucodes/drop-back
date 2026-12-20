@@ -42,6 +42,7 @@ services:
     env_file: ../../../secrets/watcher.env
     environment: &watcher-settings
       AGENT_URL: http://127.0.0.1:11434 # the service `model`
+      AGENT_MODEL: qwen3.5:4b-3threads
       STORE_URL: https://drop-back.app
       ATTEST_CONTRACT_ID: CCI5N46SOMVXINE3KNI2XZHKB7VFRFKQSGXC7IUKYNN63G4QTC4RNNPT
     mem_limit: 256m
@@ -59,7 +60,8 @@ services:
       OLLAMA_KEEP_ALIVE: 10m
       OLLAMA_NUM_PARALLEL: 1
     volumes: [models:/root/.ollama]
-    cpus: 3
+    cpuset: "3-5"
+    cpu_shares: 256
     mem_limit: 5g
   # DEMO ONLY: a second key on the same server, so that payouts work before other
   # people run watchers. Whoever controls this server controls both keys.
@@ -116,6 +118,7 @@ services:
     profiles: [24h]
     environment: &watcher24-settings
       AGENT_URL: http://127.0.0.1:11434
+      AGENT_MODEL: qwen3.5:4b-3threads
       STORE_URL: https://24h.drop-back.app
       ATTEST_CONTRACT_ID: CC2ZK2SBUFZEVO53XRZ7FUJ7MJ3KNRJPPZP4PPZ3IUJ3CPUSSQ6QYWN7
       PORT: 8082
