@@ -93,6 +93,13 @@ export class EventIndex {
     );
   }
 
+  /** Every protection anybody made, the newest first. */
+  all(): Protection[] {
+    return [...this.#byPolicy.values()].sort(
+      (a, b) => b.createdAt - a.createdAt,
+    );
+  }
+
   /** The newest payouts to anybody, with what was bought. */
   payouts(count: number): (Protection & { payout: Payout })[] {
     return [...this.#byPolicy.values()]

@@ -151,6 +151,7 @@ test("the index reads every page once, then only what is new", async () => {
   await Promise.all([index.refresh(0), index.refresh(0)]);
   assert.deepEqual(asked, [undefined, "1", "2"]);
   assert.deepEqual(index.protection("order"), protection);
+  assert.deepEqual(index.all(), [protection]);
   assert.deepEqual(
     index.readings("mug-1").map(({ id }) => id),
     [2n, 1n],

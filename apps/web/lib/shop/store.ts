@@ -167,6 +167,11 @@ export class Store {
       .sort((a, b) => b.bought - a.bought);
   }
 
+  /** The dearest purchase that can be protected, in cents. */
+  get coverUpToCents(): number {
+    return this.#options.coverUpToCents;
+  }
+
   covers(priceCents: number): boolean {
     return priceCents <= this.#options.coverUpToCents;
   }

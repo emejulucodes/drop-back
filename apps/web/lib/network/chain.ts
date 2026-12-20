@@ -29,6 +29,14 @@ interface ChainOptions {
   history?: History;
 }
 
+export interface Rules {
+  windowSecs: number;
+  claimGraceSecs: number;
+  /** The most a payout may be, in hundredths of a percent of the price paid. */
+  capBps: number;
+  maxReadingAgeSecs: number;
+}
+
 /** Reads the contracts. It holds no key and sends no transaction. */
 export class Chain {
   readonly events: EventIndex;
@@ -39,6 +47,8 @@ export class Chain {
   /** The same asset as CODE:ISSUER, as ordinary accounts know it. */
   readonly asset: string;
   readonly methods: string[];
+  /** The protection rules, as the contracts hold them. */
+  readonly rules: Rules;
   readonly contracts: Record<"pool" | "policy" | "attest" | "claim", string>;
   readonly #pool: Pool;
   readonly #token: Token;
@@ -49,12 +59,14 @@ export class Chain {
     const server = rpcServer(rest.rpcUrl);
     const network = { ...rest, server };
     const policies = new Policies({ ...network, contractId: policyContractId });
-    const { claim: claimId, pool } = (await policies.config()).result;
+    const policyConfig = (await policies.config()).result;
+    const { claim: claimId, pool } = policyConfig;
     if (!claimId) throw new Error("the policy contract is not wired");
     const claim = new Claim({ ...network, contractId: claimId });
     const settings = (await claim.config()).result;
     const attest = new Attest({ ...network, contractId: settings.attest });
-    const { methods } = (await attest.config()).result;
+    const attestConfig = (await attest.config()).result;
+    const { methods } = attestConfig;
     const poolClient = new Pool({ ...network, contractId: pool });
     const tokenContractId = (await poolClient.config()).result.token;
     const token = await TokenClient.from<Token>({
@@ -68,6 +80,12 @@ export class Chain {
       ),
       minGapSecs: Number(settings.min_gap_secs),
       methods: methods.map((method) => Method[method]),
+      rules: {
+        windowSecs: Number(policyConfig.window_secs),
+        claimGraceSecs: Number(policyConfig.claim_grace_secs),
+        capBps: policyConfig.cap_bps,
+        maxReadingAgeSecs: Number(attestConfig.max_reading_age_secs),
+      },
       contracts: {
         pool,
         policy: policyContractId,
@@ -88,6 +106,7 @@ export class Chain {
       | "events"
       | "minGapSecs"
       | "methods"
+      | "rules"
       | "contracts"
       | "token"
       | "tokenContractId"
@@ -100,6 +119,7 @@ export class Chain {
     this.events = parts.events;
     this.minGapSecs = parts.minGapSecs;
     this.methods = parts.methods;
+    this.rules = parts.rules;
     this.token = parts.token;
     this.contracts = parts.contracts;
     this.tokenContractId = parts.tokenContractId;

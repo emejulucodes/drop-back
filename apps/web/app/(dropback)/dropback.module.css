@@ -1076,3 +1076,179 @@
     margin-bottom: 0;
   }
 }
+
+/* The pool: room, numbers, latest protections and rules */
+.room {
+  display: grid;
+  gap: 8px 48px;
+  margin: 14px 0 0;
+  padding: 28px;
+  border-radius: 32px;
+  background: var(--yellow);
+}
+.page .room h2 {
+  font-size: 18px;
+  letter-spacing: 0;
+  line-height: 26px;
+}
+.site .roomFigure {
+  font-size: 48px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.04em;
+  line-height: 56px;
+}
+.roomFigure small {
+  font-size: 16px;
+  letter-spacing: 0;
+}
+.room > p {
+  align-self: end;
+}
+.site .readAt {
+  color: var(--ink-quiet);
+  font-size: 14px;
+}
+.numbers,
+.recentTable,
+.ruleCards {
+  margin: 64px 0 0;
+}
+.numbers h2,
+.recentTable h2,
+.ruleCards h2 {
+  margin-bottom: 8px;
+}
+.recentTable > p,
+.ruleCards > p {
+  margin-bottom: 18px;
+  color: var(--ink-quiet);
+}
+.numbers dl,
+.ruleCards dl {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 14px;
+  margin: 18px 0 0;
+}
+.numbers dl > div,
+.ruleCards dl > div {
+  padding: 20px 22px;
+  border-radius: 28px;
+  background: #ffffff;
+  box-shadow: var(--lift);
+}
+.numbers dt,
+.ruleCards dt {
+  color: var(--ink-quiet);
+  font-size: 15px;
+}
+.numbers dd,
+.ruleCards dd {
+  margin: 4px 0 0;
+  font-size: 32px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.03em;
+  line-height: 40px;
+}
+.numbers dd small {
+  font-size: 15px;
+  letter-spacing: 0;
+}
+.numbers [data-good] {
+  background: #d9f1e4;
+}
+.numbers [data-good] dd {
+  color: var(--paid);
+}
+.numbers dl > div:last-child {
+  grid-column: 1 / -1;
+}
+.ruleCards dd + dd {
+  color: var(--ink-quiet);
+  font-size: 15px;
+  font-weight: 400;
+  letter-spacing: 0;
+  line-height: 22px;
+}
+.ruleCards dl > div {
+  background: var(--grey);
+  box-shadow: none;
+}
+.ruleCards dd:first-of-type {
+  font-size: 26px;
+  line-height: 34px;
+}
+.recentTable > div {
+  overflow-x: auto;
+  border-radius: 28px;
+  background: #ffffff;
+  box-shadow: var(--lift);
+}
+.page .recentTable table {
+  width: 100%;
+  min-width: 560px;
+  margin: 0;
+  border-collapse: collapse;
+}
+.page .recentTable th,
+.page .recentTable td {
+  padding: 14px 20px;
+  border-bottom: 1px solid var(--line);
+  font-variant-numeric: tabular-nums;
+  text-align: left;
+  white-space: nowrap;
+}
+.page .recentTable tr:last-child td {
+  border-bottom: 0;
+}
+.page .recentTable th {
+  color: var(--ink-quiet);
+  font-size: 14px;
+  font-weight: 500;
+}
+.tableState {
+  padding: 3px 12px;
+  border-radius: 999px;
+  background: #fff3b8;
+  font-size: 14px;
+  font-weight: 600;
+}
+.tableState[data-state="paid"] {
+  background: #d9f1e4;
+  color: var(--paid);
+}
+.tableState[data-state="ended"] {
+  background: var(--grey);
+  color: var(--ink-quiet);
+}
+@media (min-width: 700px) {
+  .room {
+    grid-template-columns: auto 1fr;
+    padding: 32px 36px;
+  }
+  .room > .readAt {
+    grid-column: 1 / -1;
+  }
+  .ruleCards dl {
+    grid-template-columns: repeat(3, 1fr);
+  }
+}
+@media (min-width: 1100px) {
+  .numbers dl {
+    grid-template-columns: repeat(5, 1fr);
+  }
+  .numbers dl > div:last-child {
+    grid-column: auto;
+  }
+}
+@media (max-width: 499px) {
+  .ruleCards dl {
+    grid-template-columns: 1fr;
+  }
+  .site .roomFigure {
+    font-size: 38px;
+    line-height: 46px;
+  }
+}

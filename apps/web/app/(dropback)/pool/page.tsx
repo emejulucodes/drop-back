@@ -1,8 +1,17 @@
 import type { Metadata } from "next";
 import { connection } from "next/server";
 import { Suspense } from "react";
-import { explorer, formatUsdc } from "../../../lib/format.ts";
-import { getRepository } from "../../../lib/server.ts";
+import {
+  explorer,
+  formatDuration,
+  formatMoment,
+  formatUsd,
+  formatUsdc,
+} from "../../../lib/format.ts";
+import type { Rules } from "../../../lib/network/chain.ts";
+import { howMany, room, tally } from "../../../lib/pool-numbers.ts";
+import { readEvents } from "../../../lib/protection-view.ts";
+import { getRepository, getStore } from "../../../lib/server.ts";
 import { COMMISSION_PERCENT } from "../../../lib/shop/rules.ts";
 import { gapNote } from "../../../lib/version.ts";
 import { Icon } from "../../ui/icons.tsx";
@@ -90,11 +99,160 @@ const ICONS: Record<string, "layers" | "page" | "eye" | "check"> = {
 
 const short = (id: string) => `${id.slice(0, 6)}…${id.slice(-6)}`;
 
+const DAY_SECS = 86_400;
+
+/** 2,592,000 becomes "30 days"; 120 becomes "2 minutes". */
+function span(seconds: number): string {
+  const units = [
+    [DAY_SECS, "day"],
+    [3_600, "hour"],
+    [60, "minute"],
+    [1, "second"],
+  ] as const;
+  const [size, name] =
+    units.find(([unit]) => seconds % unit === 0 && seconds >= unit) ?? units[3];
+  const count = seconds / size;
+  return `${count.toLocaleString("en-US")} ${name}${count === 1 ? "" : "s"}`;
+}
+
+const STROOPS_PER_CENT = 100_000n;
+
 async function Details() {
-  const chain = (await readPool())?.chain;
-  if (!chain) return null;
+  const read = await readPool();
+  if (!read) return null;
+  const { chain, pool } = read;
+  const { events, isFresh } = await readEvents();
+  const { coverUpToCents } = await getStore();
+  const now = Math.floor(Date.now() / 1_000);
+  const { rules } = chain;
+  const counts = tally(events.all(), now, rules.claimGraceSecs);
+  const free = room(pool);
+  const largestCents = Number.isFinite(coverUpToCents)
+    ? Math.floor((coverUpToCents * rules.capBps) / 10_000)
+    : undefined;
+  const recent = events.all().slice(0, 8);
   return (
     <>
+      <section className={styles.room}>
+        <div>
+          <h2>Room for new protections</h2>
+          <p className={styles.roomFigure}>
+            {formatUsdc(free)} <small>{chain.token}</small>
+          </p>
+        </div>
+        <p>
+          {largestCents !== undefined && coverUpToCents !== undefined && (
+            <>
+              Enough for about{" "}
+              <strong>
+                {howMany(
+                  free,
+                  BigInt(largestCents) * STROOPS_PER_CENT,
+                ).toLocaleString("en-US")}{" "}
+                more
+              </strong>{" "}
+              purchases of {formatUsd(coverUpToCents)}, the dearest we protect,
+              at the most we pay on each ({formatUsd(largestCents)}).{" "}
+            </>
+          )}
+          New protections stop when promises reach {pool.maxExposureBps / 100}%
+          of the pool.
+        </p>
+        <p className={styles.readAt}>
+          Read from the Stellar test network at {formatMoment(now)}.
+        </p>
+      </section>
+      <section className={styles.numbers}>
+        <h2>By the numbers</h2>
+        {!isFresh && (
+          <p role="status">
+            The network did not answer just now, so these may be a little
+            behind.
+          </p>
+        )}
+        <dl>
+          <div>
+            <dt>Protections so far</dt>
+            <dd>{counts.total}</dd>
+          </div>
+          <div>
+            <dt>Being watched</dt>
+            <dd>{counts.watched}</dd>
+          </div>
+          <div>
+            <dt>Paid out</dt>
+            <dd>{counts.paid}</dd>
+          </div>
+          <div>
+            <dt>Ended without a drop</dt>
+            <dd>{counts.ended}</dd>
+          </div>
+          <div data-good={counts.paidStroops > 0n ? "" : undefined}>
+            <dt>Paid in total</dt>
+            <dd>
+              {formatUsdc(counts.paidStroops)} <small>{chain.token}</small>
+            </dd>
+          </div>
+        </dl>
+      </section>
+      {recent.length > 0 && (
+        <section className={styles.recentTable}>
+          <h2>The latest protections</h2>
+          <p>Anyone's, without who made them. Each links to its transaction.</p>
+          <div>
+            <table>
+              <thead>
+                <tr>
+                  <th scope="col">Protected</th>
+                  <th scope="col">Price paid</th>
+                  <th scope="col">Most we pay</th>
+                  <th scope="col">Now</th>
+                  <th scope="col">
+                    <span className="spoken">Transaction</span>
+                  </th>
+                </tr>
+              </thead>
+              <tbody>
+                {recent.map((item) => {
+                  const ended =
+                    item.expiredTx ||
+                    now > item.expiresAt + rules.claimGraceSecs;
+                  return (
+                    <tr key={String(item.policyId)}>
+                      <td>{formatMoment(item.createdAt)}</td>
+                      <td>{formatUsd(item.pricePaidCents)}</td>
+                      <td>{formatUsd(item.capCents)}</td>
+                      <td>
+                        <span
+                          className={styles.tableState}
+                          data-state={
+                            item.payout ? "paid" : ended ? "ended" : "watched"
+                          }
+                        >
+                          {item.payout
+                            ? `${formatUsdc(item.payout.stroops)} ${chain.token} paid`
+                            : ended
+                              ? "Ended"
+                              : "Watching"}
+                        </span>
+                      </td>
+                      <td>
+                        <a
+                          href={explorer("tx", item.payout?.tx ?? item.tx)}
+                          rel="noreferrer"
+                          target="_blank"
+                        >
+                          View<span className="spoken"> the transaction</span>
+                        </a>
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
+        </section>
+      )}
       <section className={styles.flow}>
         <h2>How the money moves</h2>
         <ol>
@@ -109,6 +267,12 @@ async function Details() {
           ))}
         </ol>
       </section>
+      <RuleCards
+        coverUpToCents={coverUpToCents}
+        maxExposureBps={pool.maxExposureBps}
+        minGapSecs={chain.minGapSecs}
+        rules={rules}
+      />
       <div className={styles.poolCards}>
         <section className={styles.poolCard}>
           <h2>How a price is proven here</h2>
@@ -165,5 +329,63 @@ async function Details() {
         </ul>
       </section>
     </>
+  );
+}
+
+function RuleCards({
+  coverUpToCents,
+  maxExposureBps,
+  minGapSecs,
+  rules,
+}: {
+  coverUpToCents: number;
+  maxExposureBps: number;
+  minGapSecs: number;
+  rules: Rules;
+}) {
+  const cards = [
+    [
+      "Most we pay",
+      `${rules.capBps / 100}% of the price`,
+      Number.isFinite(coverUpToCents)
+        ? `Of the price paid, on purchases up to ${formatUsd(coverUpToCents)}.`
+        : "Of the price paid, on any purchase.",
+    ],
+    [
+      "Watched for",
+      span(rules.windowSecs),
+      "From the moment you protect a purchase.",
+    ],
+    ["Two checks apart", formatDuration(minGapSecs), gapNote(minGapSecs)],
+    [
+      "Time to claim",
+      span(rules.claimGraceSecs),
+      "A payout can still be made this long after the cover ends.",
+    ],
+    [
+      "A check stays good for",
+      span(rules.maxReadingAgeSecs),
+      "Older price checks are turned away.",
+    ],
+    [
+      "Pool limit",
+      `${maxExposureBps / 100}%`,
+      "Promises can never take more than this share of the pool.",
+    ],
+  ] as const;
+  return (
+    <section className={styles.ruleCards}>
+      <h2>The rules, as the contracts hold them</h2>
+      <p>Read from the contracts with each visit, not written by hand.</p>
+      <dl>
+        {cards.map(([name, value, note]) => (
+          <div key={name}>
+            <dt>{name}</dt>
+            <dd>{value}</dd>
+            <dd>{note}</dd>
+          </div>
+        ))}
+      </dl>
+    </section>
   );
 }
