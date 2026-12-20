@@ -122,8 +122,8 @@ function content({
         <h2>The pool is full right now.</h2>
         <p>
           It has promised other shoppers as much as it safely can. Room comes
-          back when their cover ends or the shop adds money. You can still protect this
-          later, as long as its price has not fallen.{" "}
+          back when their cover ends or the shop adds money. You can still
+          protect this later, as long as its price has not fallen.{" "}
           <Link href="/pool">See the pool</Link>
         </p>
       </>
