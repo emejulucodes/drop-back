@@ -324,24 +324,6 @@
 .page li {
   padding: 4px 0;
 }
-.site .page .contracts {
-  padding: 0;
-  list-style: none;
-}
-.contracts li {
-  display: grid;
-  padding: 14px 0;
-  border-top: 1px solid var(--line);
-}
-.contracts code {
-  overflow-wrap: anywhere;
-  color: var(--ink-quiet);
-  font-size: 14px;
-  line-height: 20px;
-}
-.contracts a {
-  padding: 9px 0;
-}
 .rules {
   display: grid;
   gap: 16px;
@@ -947,5 +929,150 @@
   .guard > .state {
     grid-row: 1;
     grid-column: 3;
+  }
+}
+
+/* The pool, below its figures */
+.flow {
+  margin: 64px 0 0;
+}
+.page .flow h2,
+.page .contractGrid h2 {
+  margin-bottom: 18px;
+}
+.site .page .flow ol,
+.site .page .contractGrid ul {
+  display: grid;
+  gap: 14px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  counter-reset: step;
+}
+.page .flow li,
+.page .contractGrid li {
+  display: grid;
+  align-content: start;
+  gap: 6px;
+  padding: 22px;
+  border-radius: 28px;
+  background: #ffffff;
+  box-shadow: var(--lift);
+}
+.flow li {
+  counter-increment: step;
+}
+.flow li > span,
+.contractGrid li > span {
+  display: grid;
+  width: 44px;
+  height: 44px;
+  margin-bottom: 8px;
+  place-items: center;
+  border-radius: 14px;
+  background: #fff3b8;
+}
+.flow li strong::before {
+  margin-right: 8px;
+  color: var(--ink-quiet);
+  font-variant-numeric: tabular-nums;
+  content: counter(step) ".";
+}
+.flow li strong,
+.contractGrid li strong {
+  font-size: 18px;
+  font-weight: 650;
+}
+.flow li p {
+  color: var(--ink-quiet);
+  font-size: 15px;
+  line-height: 22px;
+}
+.poolCards {
+  display: grid;
+  gap: 14px;
+  margin: 48px 0 0;
+}
+.poolStack {
+  display: grid;
+  gap: 14px;
+  align-content: start;
+}
+.poolCard {
+  padding: 28px;
+  border-radius: 32px;
+  background: var(--grey);
+}
+.page .poolCard h2 {
+  font-size: 24px;
+  letter-spacing: -0.02em;
+  line-height: 32px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 12px;
+}
+.poolCard p + p {
+  margin-top: 12px;
+}
+.site .gapLine {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-top: 18px;
+  padding: 12px 16px;
+  border-radius: 16px;
+  background: #ffffff;
+  font-weight: 550;
+}
+.simulated h2 span {
+  padding: 2px 12px;
+  border-radius: 999px;
+  background: var(--yellow);
+  font-size: 14px;
+  font-weight: 600;
+  letter-spacing: 0;
+}
+.contractGrid {
+  margin: 64px 0;
+}
+.contractGrid code {
+  color: var(--ink-quiet);
+  font-size: 14px;
+}
+.contractGrid a {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 44px;
+  margin-top: 4px;
+}
+@media (min-width: 700px) {
+  .site .page .flow ol,
+  .site .page .contractGrid ul {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
+@media (min-width: 1100px) {
+  .site .page .flow ol,
+  .site .page .contractGrid ul {
+    grid-template-columns: repeat(4, 1fr);
+  }
+  .poolCards {
+    grid-template-columns: 1.2fr 1fr;
+  }
+}
+@media (max-width: 699px) {
+  .page .flow li,
+  .page .contractGrid li {
+    grid-template-columns: 44px 1fr;
+    column-gap: 16px;
+    padding: 18px;
+  }
+  .flow li > span,
+  .contractGrid li > span {
+    grid-row: span 3;
+    margin-bottom: 0;
   }
 }

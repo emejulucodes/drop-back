@@ -5,6 +5,7 @@ import { explorer, formatUsdc } from "../../../lib/format.ts";
 import { getRepository } from "../../../lib/server.ts";
 import { COMMISSION_PERCENT } from "../../../lib/shop/rules.ts";
 import { gapNote } from "../../../lib/version.ts";
+import { Icon } from "../../ui/icons.tsx";
 import styles from "../dropback.module.css";
 import { PoolFigures, PoolLoading, readPool } from "../pool-figures.tsx";
 
@@ -57,48 +58,112 @@ async function Commissions() {
   );
 }
 
+const STEPS = [
+  {
+    icon: "bag",
+    title: "You pay the shop",
+    text: "Your test money goes to the shop's own account.",
+  },
+  {
+    icon: "layers",
+    title: `${COMMISSION_PERCENT}% comes here`,
+    text: "From every payment, protected or not, on its own.",
+  },
+  {
+    icon: "shield",
+    title: "Set aside for you",
+    text: "Protect a purchase and its largest payout is held for it.",
+  },
+  {
+    icon: "wallet",
+    title: "Paid if the price falls",
+    text: "Two checks agree, then the claim contract pays your wallet.",
+  },
+] as const;
+
+const ICONS: Record<string, "layers" | "page" | "eye" | "check"> = {
+  pool: "layers",
+  policy: "page",
+  attest: "eye",
+  claim: "check",
+};
+
+const short = (id: string) => `${id.slice(0, 6)}…${id.slice(-6)}`;
+
 async function Details() {
   const chain = (await readPool())?.chain;
   if (!chain) return null;
   return (
-    <div className={styles.columns}>
-      <section>
-        <h2>How a price is proven here</h2>
-        {chain.methods.map((method) => (
-          <p key={method}>{PROOFS[method] ?? method}</p>
-        ))}
-        <p>{gapNote(chain.minGapSecs)}</p>
-        <h2>Where the money comes from</h2>
-        <Suspense fallback={null}>
-          <Commissions />
-        </Suspense>
-        <h2>What is simulated</h2>
-        <p>
-          The products are not real and nothing is delivered. The payments and
-          the contracts are real transactions, but on the Stellar test network,
-          so the money has no value. New visitors get a little of it from us.
-          {chain.token === "tUSDC" &&
-            " The pool holds tUSDC, our own test asset, instead of Circle's USDC."}
-        </p>
+    <>
+      <section className={styles.flow}>
+        <h2>How the money moves</h2>
+        <ol>
+          {STEPS.map(({ icon, text, title }) => (
+            <li key={title}>
+              <span>
+                <Icon name={icon} />
+              </span>
+              <strong>{title}</strong>
+              <p>{text}</p>
+            </li>
+          ))}
+        </ol>
       </section>
-      <section>
+      <div className={styles.poolCards}>
+        <section className={styles.poolCard}>
+          <h2>How a price is proven here</h2>
+          {chain.methods.map((method) => (
+            <p key={method}>{PROOFS[method] ?? method}</p>
+          ))}
+          <p className={styles.gapLine}>
+            <Icon name="clock" size={18} />
+            {gapNote(chain.minGapSecs)}
+          </p>
+        </section>
+        <div className={styles.poolStack}>
+          <section className={styles.poolCard}>
+            <h2>Where the money comes from</h2>
+            <Suspense fallback={null}>
+              <Commissions />
+            </Suspense>
+          </section>
+          <section className={`${styles.poolCard} ${styles.simulated}`}>
+            <h2>
+              What is simulated <span>Test network</span>
+            </h2>
+            <p>
+              The products are not real and nothing is delivered. The payments
+              and the contracts are real transactions, but on the Stellar test
+              network, so the money has no value. New visitors get a little of
+              it from us.
+              {chain.token === "tUSDC" &&
+                " The pool holds tUSDC, our own test asset, instead of Circle's USDC."}
+            </p>
+          </section>
+        </div>
+      </div>
+      <section className={styles.contractGrid}>
         <h2>The four contracts</h2>
-        <ul className={styles.contracts}>
+        <ul>
           {Object.entries(chain.contracts).map(([name, id]) => (
             <li key={name}>
+              <span>
+                <Icon name={ICONS[name] ?? "page"} />
+              </span>
               <strong>{JOBS[name] ?? name}</strong>
-              <code>{id}</code>
+              <code title={id}>{short(id)}</code>
               <a
                 href={explorer("contract", id)}
                 rel="noreferrer"
                 target="_blank"
               >
                 Open the {name} contract
+                <Icon name="external" size={16} />
               </a>
             </li>
           ))}
         </ul>
       </section>
-    </div>
+    </>
   );
 }
