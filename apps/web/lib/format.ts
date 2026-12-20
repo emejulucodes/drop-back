@@ -35,3 +35,17 @@ export function formatMoment(unixSeconds: number, year = false): string {
   });
   return year ? text : `${text.replace(" at ", ", ")} UTC`;
 }
+
+/** "4 minutes ago", for something that happened `seconds` ago. */
+export function formatAgo(seconds: number): string {
+  const steps = [
+    [86_400, "day"],
+    [3_600, "hour"],
+    [60, "minute"],
+  ] as const;
+  for (const [size, unit] of steps) {
+    const count = Math.floor(seconds / size);
+    if (count >= 1) return `${count} ${unit}${count === 1 ? "" : "s"} ago`;
+  }
+  return "just now";
+}

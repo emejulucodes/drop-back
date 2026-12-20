@@ -454,3 +454,22 @@ test("the bag keeps known products once, and lets go of them", async () => {
   assert.deepEqual(bagOf(await send(old, { remove: "mug" })), ["cable"]);
   assert.equal((await send(old, { add: "../x" })).status, 404);
 });
+
+test("the most bought products come from real orders of every visitor", async () => {
+  const shop = await getStore();
+  const count = async (id: string) =>
+    (await shop.popular()).find(({ product }) => product.id === id)?.bought ??
+    0;
+  const [mugs, cables] = [await count("mug"), await count("cable")];
+  await new Visitor().buy("mug");
+  await new Visitor().buy("mug");
+  await new Visitor().buy("cable");
+  assert.equal(await count("mug"), mugs + 2);
+  assert.equal(await count("cable"), cables + 1);
+  const popular = await shop.popular();
+  assert.ok(
+    popular.every(
+      (o, i) => i === 0 || (popular[i - 1]?.bought ?? 0) >= o.bought,
+    ),
+  );
+});

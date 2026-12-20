@@ -1257,3 +1257,11 @@ The owner's new film script says that AI agents act as the watchers. They were p
 ## More Circle USDC for the 24-hour version, Sunday 20 December 2026
 
 - The owner claimed 60 USDC from Circle's faucet for the admin account. `pnpm fund:24h` put 30 into the pool (`ebf5d7fe30cece8721ae1a89440468252d112aaf60bd1d146404dbc41f05330c`) and 30 into the shop's account (`ccaa501d7a86cc6dd0ee39003846245c857a89e875a8e099de0150162a5589c1`). The pool now holds 40.20 USDC with room for 31.16 more; the shop holds 39.80 for new visitors.
+
+## A fuller shop, Sunday 20 December 2026
+
+- Home page: a row of what the shop promises; departments with a photo, how many products and the lowest price; "Most bought this week", counted from every visitor's real orders in the last 7 days and shown only when 4 products qualify; "Price drops" from the visitor's own copy of the shop; "Recently paid back" from real payouts on the network, left out when the network cannot be read; "You looked at these", kept in the visitor's own browser only; and short answers to common questions.
+- Shop page: search over name, brand, words and department; price ranges; "In stock"; four orders; a count of results and a page for no results. Every choice lives in the address, so it works without scripts and can be shared. A search field opens under the header on every page.
+- Product page: a path back to its department; cards say "Only N left" from 5 down.
+- Evidence: lint clean, types clean, all tests pass (141 on the website, one skipped as before because it needs a database server; 6 new: `browse.test.ts` and the most-bought count in `store.test.ts`), the build passes. Checked in the browser at 1440 and 390 pixels wide: search from the header, price range with sort, no results, a department, breadcrumbs and the recently viewed row.
+- Not seen in the browser: "Most bought" and "Price drops", because the local shop had too few orders and no lowered price. The first is covered by a test.

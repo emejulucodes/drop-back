@@ -2,17 +2,16 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { visit } from "../../../../lib/page.ts";
-import { findProduct } from "../../../../lib/shop/catalogue.ts";
+import { FEW_LEFT } from "../../../../lib/shop/browse.ts";
+import { CATEGORIES, findProduct } from "../../../../lib/shop/catalogue.ts";
 import { Icon } from "../../../ui/icons.tsx";
 import { Cards, Price } from "../../card.tsx";
 import { CoverNote } from "../../cover-note.tsx";
 import { Picture } from "../../picture.tsx";
 import styles from "../../shop.module.css";
+import { RecentlyViewed, RememberView } from "../../viewed.tsx";
 import { AddToBag } from "./add-to-bag.tsx";
 import { Gallery } from "./gallery.tsx";
-
-/** From here on we say how many are left. */
-const FEW = 5;
 
 type Props = { params: Promise<{ product: string }> };
 
@@ -51,6 +50,14 @@ export default async function ProductPage({ params }: Props) {
           ))}
         </Gallery>
         <div className={styles.buy}>
+          <RememberView id={product.id} />
+          <nav aria-label="You are here" className={styles.crumbs}>
+            <Link href="/shop">Shop</Link>
+            <span aria-hidden="true">/</span>
+            <Link href={`/shop?category=${product.category}`}>
+              {CATEGORIES.find(({ id }) => id === product.category)?.name}
+            </Link>
+          </nav>
           <p className={styles.brand}>{product.brand}</p>
           <h1>{product.name}</h1>
           <p className={styles.intro}>{product.description}</p>
@@ -72,7 +79,7 @@ export default async function ProductPage({ params }: Props) {
               </Link>
             </p>
           )}
-          {offer.stock > 0 && offer.stock <= FEW && (
+          {offer.stock > 0 && offer.stock <= FEW_LEFT && (
             <p className={styles.few}>Only {offer.stock} left.</p>
           )}
           <CoverNote
@@ -127,6 +134,10 @@ export default async function ProductPage({ params }: Props) {
         <h2>Goes well with it.</h2>
         <Cards offers={related.slice(0, 4)} />
       </section>
+      <RecentlyViewed className={styles.more} except={product.id}>
+        <h2>You looked at these.</h2>
+        <Cards hidden offers={offers} />
+      </RecentlyViewed>
     </>
   );
 }

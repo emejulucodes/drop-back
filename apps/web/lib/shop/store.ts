@@ -149,6 +149,24 @@ export class Store {
     return offers.find(({ product }) => product.id === productId);
   }
 
+  /**
+   * What all visitors bought most in the last `days`, most first, with how
+   * often. Only products that are for sale, and only real orders.
+   */
+  async popular(sessionId?: string, days = 7) {
+    const since = this.#options.now() - days * DAY_SECS;
+    const recent = await this.#options.repository.newestOrders(500);
+    const bought = new Map<string, number>();
+    for (const order of recent) {
+      if (order.createdAt < since) break;
+      bought.set(order.product, (bought.get(order.product) ?? 0) + 1);
+    }
+    return (await this.offers(sessionId))
+      .filter(({ product, stock }) => stock > 0 && bought.has(product.id))
+      .map((offer) => ({ ...offer, bought: bought.get(offer.product.id) ?? 0 }))
+      .sort((a, b) => b.bought - a.bought);
+  }
+
   covers(priceCents: number): boolean {
     return priceCents <= this.#options.coverUpToCents;
   }

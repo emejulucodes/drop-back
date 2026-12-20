@@ -1,6 +1,7 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { formatUsd } from "../../lib/format.ts";
+import { FEW_LEFT } from "../../lib/shop/browse.ts";
 import type { Offer } from "../../lib/shop/store.ts";
 import { Picture } from "./picture.tsx";
 import styles from "./shop.module.css";
@@ -49,6 +50,9 @@ export function Card({ offer }: { offer: Offer }) {
       <span className={styles.cardName}>{product.name}</span>
       <Price offer={offer} />
       {offer.stock === 0 && <span className={styles.gone}>Sold out</span>}
+      {offer.stock > 0 && offer.stock <= FEW_LEFT && (
+        <span className={styles.few}>Only {offer.stock} left</span>
+      )}
     </Link>
   );
 }
@@ -76,15 +80,22 @@ export function Suggested({
 
 export function Cards({
   children,
+  hidden = false,
   offers,
 }: {
   children?: ReactNode;
+  /** Every card starts hidden, for a script to choose from. */
+  hidden?: boolean;
   offers: Offer[];
 }) {
   return (
     <ul className={styles.cards}>
       {offers.map((offer) => (
-        <li key={offer.product.id}>
+        <li
+          data-product={offer.product.id}
+          hidden={hidden}
+          key={offer.product.id}
+        >
           <Card offer={offer} />
         </li>
       ))}

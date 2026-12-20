@@ -3,6 +3,7 @@ import type { ReactNode } from "react";
 import { visitorBag } from "../../lib/page.ts";
 import { CATEGORIES } from "../../lib/shop/catalogue.ts";
 import { Icon } from "../ui/icons.tsx";
+import { HeaderSearch } from "./header-search.tsx";
 import { Menu } from "./menu.tsx";
 import styles from "./shop.module.css";
 
@@ -36,6 +37,7 @@ export async function ShopFrame({ children }: { children: ReactNode }) {
             ))}
           </nav>
           <div className={styles.tools}>
+            <HeaderSearch />
             <Link className={styles.tool} href="/orders">
               <Icon name="receipt" />
               <span className="spoken">My orders</span>
