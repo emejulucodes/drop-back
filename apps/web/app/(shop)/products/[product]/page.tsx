@@ -4,6 +4,7 @@ import { notFound } from "next/navigation";
 import { visit } from "../../../../lib/page.ts";
 import { FEW_LEFT } from "../../../../lib/shop/browse.ts";
 import { CATEGORIES, findProduct } from "../../../../lib/shop/catalogue.ts";
+import { WINDOW_DAYS } from "../../../../lib/shop/rules.ts";
 import { Icon } from "../../../ui/icons.tsx";
 import { Cards, Price } from "../../card.tsx";
 import { CoverNote } from "../../cover-note.tsx";
@@ -11,6 +12,7 @@ import { Picture } from "../../picture.tsx";
 import styles from "../../shop.module.css";
 import { RecentlyViewed, RememberView } from "../../viewed.tsx";
 import { AddToBag } from "./add-to-bag.tsx";
+import { BuyBar } from "./buy-bar.tsx";
 import { Gallery } from "./gallery.tsx";
 
 type Props = { params: Promise<{ product: string }> };
@@ -31,6 +33,9 @@ export default async function ProductPage({ params }: Props) {
   if (!offer) notFound();
   const { product } = offer;
   const closer = product.photos[product.photos.length - 1];
+  const covered = store.covers(offer.priceCents);
+  const stockState =
+    offer.stock === 0 ? "out" : offer.stock <= FEW_LEFT ? "few" : "in";
   const related = [
     ...offers.filter((other) => other.product.category === product.category),
     ...offers.filter((other) => other.product.category !== product.category),
@@ -38,14 +43,25 @@ export default async function ProductPage({ params }: Props) {
   return (
     <>
       <div className={styles.product}>
-        <Gallery background={product.tone}>
+        <Gallery
+          background={product.tone}
+          thumbs={product.photos.map((photo) => (
+            <Picture
+              alt=""
+              key={photo.src}
+              photo={photo}
+              product={product}
+              sizes="80px"
+            />
+          ))}
+        >
           {product.photos.map((photo, index) => (
             <Picture
               first={index === 0}
               key={photo.src}
               photo={photo}
               product={product}
-              sizes="(min-width: 900px) 58vw, 100vw"
+              sizes="(min-width: 900px) 56vw, 100vw"
             />
           ))}
         </Gallery>
@@ -61,11 +77,20 @@ export default async function ProductPage({ params }: Props) {
           <p className={styles.brand}>{product.brand}</p>
           <h1>{product.name}</h1>
           <p className={styles.intro}>{product.description}</p>
-          <p className={styles.price}>
-            <Price offer={offer} />
-          </p>
+          <div className={styles.priceRow}>
+            <p className={styles.price}>
+              <Price offer={offer} />
+            </p>
+            <p className={styles.stock} data-state={stockState}>
+              {offer.stock === 0
+                ? "Sold out"
+                : offer.stock <= FEW_LEFT
+                  ? `Only ${offer.stock} left`
+                  : "In stock"}
+            </p>
+          </div>
           {offer.stock > 0 ? (
-            <div className={styles.actions}>
+            <div className={styles.actions} id="buy-actions">
               <Link className={styles.button} href={`/checkout/${product.id}`}>
                 Buy now
               </Link>
@@ -79,19 +104,45 @@ export default async function ProductPage({ params }: Props) {
               </Link>
             </p>
           )}
-          {offer.stock > 0 && offer.stock <= FEW_LEFT && (
-            <p className={styles.few}>Only {offer.stock} left.</p>
-          )}
-          <CoverNote
-            covered={store.covers(offer.priceCents)}
-            priceCents={offer.priceCents}
-          />
+          <CoverNote covered={covered} priceCents={offer.priceCents} />
           <ul className={styles.sure}>
             <li>
-              <Icon name="alert" size={22} />A demonstration: you pay with test
-              money, and nothing is delivered.
+              <Icon name="touch" size={24} />
+              <span>
+                <strong>Pay with a touch</strong>
+                Your fingerprint or face approves the payment, in test money.
+              </span>
+            </li>
+            {covered && (
+              <li>
+                <Icon name="shield" size={24} />
+                <span>
+                  <strong>Protected for {WINDOW_DAYS} days, free</strong>
+                  Two separate checks confirm a lower price before anything is
+                  paid.
+                </span>
+              </li>
+            )}
+            <li>
+              <Icon name="receipt" size={24} />
+              <span>
+                <strong>Every step on record</strong>
+                Your payment and any payout are public on Stellar's test
+                network.
+              </span>
+            </li>
+            <li>
+              <Icon name="alert" size={24} />
+              <span>
+                <strong>Nothing is delivered</strong>
+                Halfwatt is a demonstration shop; its products are invented.
+              </span>
             </li>
           </ul>
+          <a className={styles.toDetails} href="#details">
+            The details
+            <Icon name="arrow" size={18} />
+          </a>
         </div>
       </div>
       <section
@@ -119,7 +170,7 @@ export default async function ProductPage({ params }: Props) {
           ))}
         </ul>
       </section>
-      <section className={styles.details}>
+      <section className={styles.details} id="details">
         <h2>The details.</h2>
         <dl className={styles.rows}>
           {product.specifications.map(([title, value]) => (
@@ -134,6 +185,15 @@ export default async function ProductPage({ params }: Props) {
         <h2>Goes well with it.</h2>
         <Cards offers={related.slice(0, 4)} />
       </section>
+      {offer.stock > 0 && (
+        <BuyBar
+          href={`/checkout/${product.id}`}
+          name={product.name}
+          photo={<Picture alt="" product={product} sizes="48px" />}
+          price={<Price offer={offer} />}
+          watch="buy-actions"
+        />
+      )}
       <RecentlyViewed className={styles.more} except={product.id}>
         <h2>You looked at these.</h2>
         <Cards hidden offers={offers} />

@@ -598,11 +598,21 @@
 .gallery {
   position: relative;
 }
+.stage {
+  position: relative;
+  overflow: hidden;
+}
 .slides {
   display: flex;
+  margin: 0;
+  padding: 0;
   overflow-x: auto;
+  list-style: none;
   scroll-snap-type: x mandatory;
   scrollbar-width: none;
+}
+.slides::-webkit-scrollbar {
+  display: none;
 }
 .slide {
   position: relative;
@@ -610,6 +620,19 @@
   aspect-ratio: 1;
   overflow: hidden;
   scroll-snap-align: start;
+}
+.counter {
+  position: absolute;
+  top: 14px;
+  right: 14px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: rgb(255 255 255 / 0.85);
+  color: var(--graphite);
+  font-size: 13px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  backdrop-filter: blur(8px);
 }
 .dots {
   position: absolute;
@@ -639,8 +662,11 @@
 .dots [aria-current]::after {
   background: var(--graphite);
 }
+.thumbs {
+  display: none;
+}
 .buy {
-  padding: 28px 20px 0;
+  padding: 24px 20px 0;
 }
 .brand {
   color: var(--soft);
@@ -648,22 +674,60 @@
 .shop .buy h1 {
   margin-top: 2px;
   font-size: clamp(36px, 3.6vw, 52px);
+  text-wrap: balance;
 }
 .shop .intro {
   max-width: 40ch;
   margin-top: 14px;
+  color: var(--soft);
   font-size: 19px;
   line-height: 28px;
 }
+.priceRow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 16px;
+  margin: 24px 0 18px;
+}
 .shop .price {
-  margin: 22px 0 18px;
-  font-size: 28px;
+  font-size: 30px;
   font-weight: 600;
   letter-spacing: -0.02em;
   line-height: 36px;
 }
 .price s {
+  margin-left: 10px;
+  color: #c8201a;
+  font-size: 20px;
   font-weight: 400;
+}
+.stock {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 15px;
+  font-weight: 500;
+}
+.stock::before {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #0b7a4b;
+  box-shadow: 0 0 0 4px rgb(11 122 75 / 0.14);
+  content: "";
+}
+.stock[data-state="few"]::before {
+  background: #b25e00;
+  box-shadow: 0 0 0 4px rgb(178 94 0 / 0.14);
+}
+.stock[data-state="out"] {
+  color: var(--soft);
+}
+.stock[data-state="out"]::before {
+  background: var(--soft);
+  box-shadow: none;
 }
 .actions {
   display: grid;
@@ -681,19 +745,100 @@
 }
 .sure {
   display: grid;
-  gap: 10px;
-  margin: 24px 0 0;
+  margin: 28px 0 0;
   padding: 0;
-  color: var(--soft);
-  font-size: 15px;
   list-style: none;
+  border-top: 1px solid var(--rule);
 }
 .sure li {
   display: flex;
-  gap: 12px;
+  gap: 14px;
+  padding: 16px 0;
+  border-bottom: 1px solid var(--rule);
 }
 .sure svg {
   flex: none;
+  margin-top: 1px;
+}
+.sure span {
+  color: var(--soft);
+  font-size: 15px;
+  line-height: 21px;
+}
+.sure strong {
+  display: block;
+  margin-bottom: 2px;
+  color: var(--graphite);
+  font-size: 16px;
+  font-weight: 600;
+}
+.toDetails {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  margin-top: 12px;
+  font-weight: 500;
+}
+#details {
+  scroll-margin-top: 72px;
+}
+
+/* The bar that keeps "Buy now" in reach */
+.buyBar {
+  position: fixed;
+  z-index: 4;
+  right: 12px;
+  bottom: 12px;
+  left: 12px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 8px 8px 8px 8px;
+  border: 1px solid var(--rule);
+  border-radius: 20px;
+  background: rgb(255 255 255 / 0.92);
+  box-shadow: 0 18px 40px rgb(26 27 30 / 0.14);
+  backdrop-filter: blur(14px);
+  transition:
+    translate 450ms var(--ease),
+    opacity 300ms;
+}
+.buyBar[aria-hidden="true"] {
+  opacity: 0;
+  translate: 0 140%;
+}
+.buyBarPhoto {
+  position: relative;
+  flex: none;
+  width: 48px;
+  height: 48px;
+  overflow: hidden;
+  border-radius: 12px;
+}
+.buyBarPhoto img {
+  object-fit: cover;
+}
+.buyBarName {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+  font-size: 15px;
+  line-height: 20px;
+}
+.buyBarName strong {
+  overflow: hidden;
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.buyBarName s {
+  display: none;
+}
+.shop .buyBar .button {
+  min-height: 44px;
+  padding: 0 20px;
 }
 
 /* DropBack inside another shop: its own type, colours and firm corners. */
@@ -1073,22 +1218,64 @@
     padding-top: 64px;
   }
   .product {
-    grid-template-columns: 58fr 42fr;
+    grid-template-columns: 56fr 44fr;
+    gap: 56px;
+    padding: 24px var(--edge) 64px;
   }
   .gallery {
     position: sticky;
-    top: 57px;
+    top: 81px;
     align-self: start;
   }
+  .stage {
+    border-radius: 24px;
+  }
   .slide {
-    height: calc(100svh - 85px);
-    min-height: 560px;
-    max-height: 900px;
+    height: calc(100svh - 81px - 120px);
+    min-height: 480px;
+    max-height: 820px;
     aspect-ratio: auto;
   }
+  .withThumbs .dots {
+    display: none;
+  }
+  .thumbs {
+    display: flex;
+    gap: 10px;
+    margin-top: 12px;
+  }
+  .thumbs button {
+    position: relative;
+    width: 76px;
+    height: 76px;
+    padding: 0;
+    overflow: hidden;
+    border: 0;
+    border-radius: 14px;
+    cursor: pointer;
+    opacity: 0.6;
+    transition: opacity 200ms;
+  }
+  .thumbs button:hover {
+    opacity: 0.9;
+  }
+  .thumbs [aria-current] {
+    box-shadow:
+      0 0 0 2px #ffffff,
+      0 0 0 4px var(--graphite);
+    opacity: 1;
+  }
+  .thumbs img {
+    object-fit: cover;
+  }
   .buy {
-    align-self: center;
-    padding: 48px var(--edge) 48px 56px;
+    align-self: start;
+    padding: 24px 0 0;
+  }
+  .buyBar {
+    width: min(560px, calc(100% - 24px));
+    margin: 0 auto;
+    bottom: 20px;
   }
   .closer {
     position: absolute;
