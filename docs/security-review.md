@@ -37,6 +37,7 @@ F2 was also run on testnet, on temporary contracts with a 40-second period: two 
 | Drain with many small policies | Fill the pool with one-cent caps and claim them all | More than was set aside | claim: `many_small_policies_cannot_drain_more_than_their_reservations`, `random_actions_never_break_the_pool` |
 | Make the store pay other fees | Ask the relay for a transfer, or for a call approved by its own account | The fee account's XLM | `apps/web/test/fee-payer.test.ts`: `pays for nothing else`, `never approves a call with its own account` |
 | Make a watcher sign a given price | Send a price, a wrong time, or a redirecting store | Forged readings | `services/watcher/test/watcher.test.ts`: `refuses a price sent by the caller`, `refuses a clock more than 5 seconds away from its own`, `never follows a redirect to another address` |
+| Trick a watcher's AI agent | Write instructions on a page, send it to another site, or make it fail again and again | A false price, or a large bill | The agent can only hold a signature back. `services/watcher/test/agent.test.ts`: `does not sign when the agent reads another price`, `the agent can open pages of this shop only`, `waits longer after each failure, so a fault costs little`, `stops at the daily limit, says so, and goes on the next day`. The page shows no text that a visitor wrote |
 
 Added with real payments on 20 December 2026:
 
@@ -58,12 +59,13 @@ Added with real payments on 20 December 2026:
 | R3 | **A price drop within 10 minutes of the receipt still pays.** The API refuses a receipt after a drop, but the contract cannot know about a drop between receipt and protection. | At most the cap | A real store would hold its price for the life of a receipt, or issue shorter ones. |
 | R4 | **Anyone may claim as soon as a small drop is proven**, and a policy pays once. A later, larger drop then pays nothing. | Part of one shopper's payout; nothing from the pool | AGENTS.md allows anyone to claim. A real product could let the shopper choose. |
 | R5 | **Demo timings are short.** Watchers accept times 5 seconds either side of their clock, so the 60-second gap can really be about 50. A reading taken just before the end can also miss the 120-second grace period. | A shorter wait; one late payout | It makes no real difference with the product's 24 hours. |
+| R6 | **The AI agents depend on one company.** If Anthropic's service or our credit ends, the watchers sign nothing. | Late payouts; a lost one if it lasts until the cover ends | The status page and the monitor report it. `PRICE_AGENT=off` goes back to the price data alone, which must then be said on the site. |
 
 Limits per address are kept in memory, so a restart clears them. People who share one connection also share its limit.
 
 ## Section 9 tests
 
-Run again on 20 December 2026: 84 contract tests and 217 TypeScript tests passed. One more needs a separate Postgres; it runs in CI.
+Run again on 20 December 2026: 84 contract tests and 225 TypeScript tests passed. One more needs a separate Postgres; it runs in CI.
 
 | # | Required test | Test name | Result |
 |---|---|---|---|

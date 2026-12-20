@@ -121,9 +121,10 @@ test("counts the watchers that answer, each key once", async () => {
       ...change,
     });
   const answers = [
+    health(1, { agent: { model: "m", works: true } }),
     health(1),
-    health(1),
-    health(2),
+    health(2, { agent: null }),
+    health(3, { agent: { model: "m", works: false } }), // signs nothing now
     health(3, { attest_contract: "another" }),
     health(9), // not one of the three allowed keys
     "nonsense",

@@ -32,7 +32,7 @@ Real stores, payments or commissions in real money, delivery, mainnet, browser e
 | Stroop | Smallest unit of a Stellar asset; 1 USDC = 10,000,000 stroops, so 1 cent = 100,000 stroops |
 | zkTLS | A way to prove what an HTTPS website returned |
 | Attestor | Reclaim's server, which signs a statement about what the website returned |
-| Watcher | Our own bot that reads the price and signs what it saw |
+| Watcher | Our own bot that reads the price and signs what it saw. On the live sites, an AI agent that reads the shop's page |
 | C-address / G-address | Contract wallet address / ordinary account address |
 | Trustline | Permission an ordinary G-address must set before it can receive USDC; C-addresses do not need one |
 | TTL | How long contract data stays active on Stellar before it must be extended |
@@ -215,7 +215,7 @@ Say: "zkTLS proves what the store's server returned; we trust Reclaim's attestor
 
 ## 7. Off-chain parts
 
-**Watcher.** `POST /observe {listing_id, observed_at}`. Refuse if `observed_at` differs from its own clock by more than 5 seconds. Fetch the price itself, sign, and return price and signature. It must never sign a price supplied by someone else. Three keys, held by three team members on separate hosts for the live site.
+**Watcher.** `POST /observe {listing_id, observed_at}`. Refuse if `observed_at` differs from its own clock by more than 5 seconds. Fetch the price itself, sign, and return price and signature. It must never sign a price supplied by someone else. With `PRICE_AGENT=on` it is also an AI agent: Claude opens the public page of the item, `/listings/<listing_id>`, and says what it costs, without being told what to expect. The watcher signs only if that equals the price endpoint, so the agent can hold a signature back but never set a price. A failed look is never replaced by the price endpoint alone; the waits between failures double, and a watcher makes at most 200 looks a day. The live sites use it. `pnpm demo` does not, because it must run without keys. (Decided by the owner on 20 December 2026.) Three keys, held by three team members on separate hosts for the live site.
 
 **Keeper.** Every 15 seconds: find active policies; check their listings; if a price is below the price paid, obtain a proven reading; after the gap obtain a second; submit; call `claim`. It must be safe to restart and to run twice. It holds no special permission in any contract.
 

@@ -1151,3 +1151,30 @@ The forged reading in it, `37422e7dd2bfd1587481363b1dda460674a7cbcc171b8c1e33b0c
 
 - The owner watches the film with sound and uploads it. Then its link goes into the README.
 - Monday, after 09:30 UTC: the first 24-hour payout.
+
+## The watchers become AI agents, Sunday 20 December 2026
+
+The owner's new film script says that AI agents act as the watchers. They were plain programs, so the owner chose to make it true first. This changes the earlier rule "no AI features", for the watchers only.
+
+### Done
+
+- With `PRICE_AGENT=on`, a watcher asks Claude (`claude-opus-5-5`) what the item costs. The agent opens the shop's page with its one tool and answers without knowing which price we expect. The watcher signs only if that equals the price endpoint. So a wrong or tricked answer can hold a signature back, but not make a false one. Contracts and keys are unchanged.
+- `/listings/<listing_id>` is a new public page, because every visitor has their own prices and the product pages depend on a cookie. It shows the catalogue's name, not a name that a visitor typed, so nobody can write to the agent through it.
+- Cost is limited: the wait after a failed look doubles up to 15 minutes, and one watcher looks at most 200 times a day.
+- A watcher whose agent fails does not count as answering, so `/status` and the monitor's messages report it.
+- `@anthropic-ai/sdk` 1.23.0 is a new dependency of the watcher: the official client for the Claude API.
+- `pnpm demo` uses no agent, because it must run without keys. The README says so.
+
+### Evidence
+
+- 225 TypeScript tests pass, 8 of them new (one more needs a separate Postgres); lint, type check and build pass. The new tests replace only the AI model, with a local server.
+- `pnpm demo`, without an AI key: passed in 185 seconds. Payout of 25 tUSDC `467104bf525a368dd67a00f1dfe528e515b10d7383910fa53383dccaffbd6fea`; forged reading failed `1d6cb85c23efb28c3fb398323f8aaefce925a8216feaf547ba3935522deb1a5d`; second claim failed `b773d96ffdbd3800ad4d58c42484196363d8929be1e1cc62401ab4b81ed0b57d`.
+
+### Not checked yet
+
+- No real answer from the AI has been seen: that needs the owner's key. Until then the live sites keep the old watchers.
+
+### Next
+
+- The owner puts the key on the server. Then: a real look at the fixed listing `kb-7f3a`, the update of both sites, a new recorded purchase, and the film from the new script.
+- Monday, after 09:30 UTC: the first 24-hour payout.

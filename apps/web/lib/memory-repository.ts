@@ -62,6 +62,10 @@ export class MemoryRepository implements StoreRepository {
     return this.#listings.get(listingId)?.priceCents;
   }
 
+  async productOf(listingId: string) {
+    return this.#listings.get(listingId)?.product;
+  }
+
   async dropPrice(
     sessionId: string,
     listingId: string,

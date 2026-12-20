@@ -90,6 +90,14 @@ export class PostgresRepository implements StoreRepository {
     return row && Number(row.price_cents);
   }
 
+  async productOf(listingId: string) {
+    const [row] = await this.#rows(
+      "SELECT product FROM listings WHERE id = $1",
+      [listingId],
+    );
+    return row && String(row.product);
+  }
+
   async dropPrice(
     sessionId: string,
     listingId: string,

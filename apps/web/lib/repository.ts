@@ -109,6 +109,8 @@ export interface StoreRepository {
   /** Empty if the session is unknown. */
   listings(sessionId: string): Promise<Listing[]>;
   price(listingId: string): Promise<number | undefined>;
+  /** Which product of the catalogue a listing sells. */
+  productOf(listingId: string): Promise<string | undefined>;
   /** Returns false unless this lowers the price of the session's own listing. */
   dropPrice(
     sessionId: string,

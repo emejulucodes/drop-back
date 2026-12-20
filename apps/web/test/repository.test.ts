@@ -90,6 +90,8 @@ for (const [name, start] of versions) {
     assert.equal(await repository.price(b.listing.id), 800);
     assert.deepEqual(await repository.listings(id()), []);
     assert.equal(await repository.price(id()), undefined);
+    assert.equal(await repository.productOf(b.listing.id), "mug");
+    assert.equal(await repository.productOf(id()), undefined);
   });
 
   test(`${name}: a price only goes down, and only for its owner`, async () => {

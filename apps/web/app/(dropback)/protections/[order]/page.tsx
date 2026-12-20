@@ -186,8 +186,8 @@ function answers(view: ProtectionView): {
           shopPriceCents < pricePaidCents
             ? `The shop now asks ${formatUsd(shopPriceCents)}. We are checking it.`
             : "We are checking a lower price.",
-        next: "Our watchers read the price themselves. Two of them must agree.",
-        when: "Usually within 30 seconds.",
+        next: "AI agents are reading the shop's page. Two of them must agree on the price.",
+        when: "Usually within a minute.",
       };
     case "waiting":
       return {

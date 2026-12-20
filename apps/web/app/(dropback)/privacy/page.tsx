@@ -56,6 +56,11 @@ export default function PrivacyPage() {
           you pay or protect a purchase. We use no advertising, no analytics and
           no trackers.
         </p>
+        <p>
+          When the price of a protected item falls, an AI model of Anthropic
+          reads the public page of that item. The page shows a product and a
+          price, and nothing about you.
+        </p>
         <h2>If you clear your cookies</h2>
         <p>
           Sign in with the passkey or wallet that you paid with, and everything

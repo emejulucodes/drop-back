@@ -42,8 +42,11 @@ export function Proof({ view }: { view: ProtectionView }) {
       </ul>
       <p>
         A check counts only if two of three watchers read the same price and
-        sign it. In this demo our own team runs the watchers, so they are not
-        independent yet. Payouts are in {token}, our test money.
+        sign it. Each one sends an AI agent to{" "}
+        <a href={`/listings/${protection.listingId}`}>this public page</a>, and
+        signs only if the agent finds the same price there. In this demo our own
+        team runs the watchers, so they are not independent yet. Payouts are in{" "}
+        {token}, our test money.
       </p>
       <p>
         Protection number {String(protection.policyId)}, held by{" "}

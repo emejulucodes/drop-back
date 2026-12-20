@@ -39,8 +39,10 @@ services:
     <<: *service
     working_dir: /app/services/watcher
     command: node src/main.ts
-    env_file: ../../../secrets/watcher.env
+    env_file:
+      [../../../secrets/watcher.env, &agent-key ../../../secrets/agent.env]
     environment: &watcher-settings
+      PRICE_AGENT: "on" # needs ANTHROPIC_API_KEY in agent.env
       STORE_URL: https://drop-back.app
       ATTEST_CONTRACT_ID: CCI5N46SOMVXINE3KNI2XZHKB7VFRFKQSGXC7IUKYNN63G4QTC4RNNPT
     mem_limit: 256m
@@ -48,7 +50,7 @@ services:
   # people run watchers. Whoever controls this server controls both keys.
   watcher2:
     <<: *watcher
-    env_file: ../../../secrets/watcher2.env
+    env_file: [../../../secrets/watcher2.env, *agent-key]
     environment: { <<: *watcher-settings, PORT: 8081 }
     network_mode: service:watcher
   # The keeper accepts watchers without https only on its own machine, so these
@@ -98,6 +100,7 @@ services:
     <<: *watcher
     profiles: [24h]
     environment: &watcher24-settings
+      PRICE_AGENT: "on"
       STORE_URL: https://24h.drop-back.app
       ATTEST_CONTRACT_ID: CC2ZK2SBUFZEVO53XRZ7FUJ7MJ3KNRJPPZP4PPZ3IUJ3CPUSSQ6QYWN7
       PORT: 8082
@@ -106,7 +109,7 @@ services:
   watcher24b:
     <<: *watcher
     profiles: [24h]
-    env_file: ../../../secrets/watcher2.env
+    env_file: [../../../secrets/watcher2.env, *agent-key]
     environment: { <<: *watcher24-settings, PORT: 8083 }
     depends_on: [watcher]
     network_mode: service:watcher

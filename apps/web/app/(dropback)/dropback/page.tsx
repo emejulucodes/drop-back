@@ -33,7 +33,7 @@ const STORY = [
   {
     when: "Day 11",
     title: "The price falls",
-    text: "You do not have to notice. Watchers read the shop's price, and two must sign the same number.",
+    text: "You do not have to notice. AI agents keep watch for you. Each reads the shop's page itself, and two must agree on the price.",
   },
   {
     when: "Day 12",

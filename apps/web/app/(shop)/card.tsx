@@ -5,7 +5,11 @@ import type { Offer } from "../../lib/store.ts";
 import { Picture } from "./picture.tsx";
 import styles from "./shop.module.css";
 
-export function Price({ offer }: { offer: Offer }) {
+export function Price({
+  offer,
+}: {
+  offer: Pick<Offer, "priceCents" | "product">;
+}) {
   const { priceCents: now, product } = offer;
   return (
     <span className={styles.amount}>

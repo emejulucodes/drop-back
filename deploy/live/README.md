@@ -18,6 +18,8 @@
 
 Only the store's signing key, the fee payer's key, the till's key, the keeper's key and two watcher keys are on the server. The admin and token issuer keys are not.
 
+**The watchers' AI agent.** `/opt/dropback/secrets/agent.env` holds `ANTHROPIC_API_KEY`, for all four watchers. Without that file they do not start. See what the agent read with `docker compose logs --tail 20 watcher watcher2`. If Anthropic's service fails for long, set `PRICE_AGENT: "off"` in `compose.yml` and change the site's text.
+
 **The two watchers are not independent.** They are on one server, next to the store, so whoever controls it could sign a false price. This is for the demo, and the site says so. Independent watchers need new keys, and so new contracts: see [docs/watcher-guide.md](../../docs/watcher-guide.md).
 
 ## Two versions

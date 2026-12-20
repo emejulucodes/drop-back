@@ -691,4 +691,8 @@ export const productName = (id: string) =>
   findProduct(id)?.name ?? PAST_NAMES[id] ?? "Your purchase";
 
 /** A fixed listing for testing price proofs. Its price never changes. */
-export const SAMPLE_LISTING = { id: "kb-7f3a", priceCents: 12_000 };
+export const SAMPLE_LISTING = {
+  id: "kb-7f3a",
+  product: "keyboard",
+  priceCents: 12_000,
+};

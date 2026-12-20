@@ -4,6 +4,8 @@ import type { Proof, ProofSource } from "./keeper.ts";
 
 const MIN_SIGNATURES = 2;
 const HEALTH_MS = 3_000;
+/** Longer than a watcher's AI agent may take. */
+const OBSERVE_MS = 50_000;
 
 /** A watcher's answer. Keys and signatures are in hexadecimal. */
 export interface SignedPrice {
@@ -30,7 +32,7 @@ export class WatcherSource implements ProofSource {
 
   constructor(options: WatcherSourceOptions) {
     this.#options = {
-      timeoutMs: 10_000,
+      timeoutMs: OBSERVE_MS,
       now: () => Math.floor(Date.now() / 1_000),
       ...options,
     };
@@ -83,13 +85,17 @@ export class WatcherSource implements ProofSource {
           redirect: "error",
           signal: AbortSignal.timeout(HEALTH_MS),
         });
-        const { attest_contract, public_key } = Object(await response.json());
+        const { agent, attest_contract, public_key } = Object(
+          await response.json(),
+        );
         const key = StrKey.decodeEd25519PublicKey(public_key);
         const isOurs =
           response.ok &&
           attest_contract === domain.contractId &&
           allowedKeys.includes(Buffer.from(key).toString("hex"));
         if (!isOurs) throw new Error(`${url} is not one of our watchers`);
+        // It signs nothing while its agent cannot read the shop.
+        if (agent?.works === false) throw new Error(`${url} has no agent`);
         return public_key as string;
       }),
     );

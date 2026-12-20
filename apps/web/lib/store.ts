@@ -165,6 +165,23 @@ export class Store {
   }
 
   /**
+   * What the public page of a listing shows. It has the catalogue's name, because
+   * a visitor's own words must not appear on a page that anyone can open.
+   */
+  async listing(
+    listingId: string,
+  ): Promise<Pick<Offer, "priceCents" | "product"> | undefined> {
+    const { products, repository } = this.#options;
+    const id =
+      listingId === SAMPLE_LISTING.id
+        ? SAMPLE_LISTING.product
+        : await repository.productOf(listingId);
+    const product = products.find((item) => item.id === id);
+    const priceCents = await this.price(listingId);
+    return product && priceCents ? { priceCents, product } : undefined;
+  }
+
+  /**
    * Opens a checkout: it fixes the prices and takes no money. A first checkout
    * starts the visitor's session with private copies of all products. Every
    * product becomes an order of its own once the payment has succeeded, because

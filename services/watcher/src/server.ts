@@ -7,6 +7,7 @@ import {
 import { type SigningDomain, signReading } from "@dropback/shared/signing";
 import { fetchPrice } from "@dropback/shared/store-price";
 import type { Keypair } from "@stellar/stellar-sdk";
+import type { PriceAgent } from "./agent.ts";
 
 const MAX_CLOCK_DIFFERENCE_SECS = 5;
 
@@ -15,6 +16,8 @@ export interface WatcherOptions {
   domain: SigningDomain;
   storeUrl: string;
   storeTimeoutMs?: number;
+  /** Reads the shop's page too. Without it, the price endpoint is enough. */
+  agent?: PriceAgent;
   /** Current Unix time in seconds. Tests replace it. */
   now?: () => number;
 }
@@ -22,7 +25,8 @@ export interface WatcherOptions {
 /**
  * The watcher's HTTP server.
  *
- * - `POST /observe {listing_id, observed_at}` reads the price and signs it.
+ * - `POST /observe {listing_id, observed_at}` reads the price and signs it. With
+ *   an agent, only if the agent reads the same price on the shop's page.
  * - `GET /health` shows which key and contract this watcher signs for.
  */
 export function createWatcher(options: WatcherOptions): Server {
@@ -46,6 +50,14 @@ export function createWatcher(options: WatcherOptions): Server {
       listing_id,
       storeTimeoutMs,
     );
+    const sighting = await options.agent?.confirm(listing_id, price);
+    if (sighting) {
+      const { evidence } = sighting;
+      // On one line, because a page wrote it.
+      console.log(
+        `the agent read ${price} cents for ${listing_id}: ${JSON.stringify(evidence)}`,
+      );
+    }
     const signature = signReading(options.key, options.domain, {
       listingId: listing_id,
       priceCents: BigInt(price),
@@ -67,6 +79,9 @@ export function createWatcher(options: WatcherOptions): Server {
       public_key: options.key.publicKey(),
       attest_contract: options.domain.contractId,
       watcher_time: now(),
+      agent: options.agent
+        ? { model: options.agent.model, works: options.agent.works }
+        : null,
     }),
   });
 }
