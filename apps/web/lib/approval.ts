@@ -12,28 +12,34 @@ import { WEBAUTHN_VERIFIER } from "./wallet-config.ts";
 const PUBLIC_KEY_BYTES = 65;
 
 interface Site {
-  policyContractId: string;
   networkPassphrase: string;
   /** The host that the browser asked for. */
   host: string;
 }
 
+/** A contract call, and the passkey that approved it. */
+export interface Approval {
+  contractId: string;
+  name: string;
+  args: unknown[];
+  passkey: Passkey;
+}
+
 /**
- * The order that a relayed call protects, and the passkey that approved it.
- * `undefined` for any other call, and for a signature that is not valid.
+ * Reads a call that a passkey wallet approved; `sent` is the wallet as its
+ * browser describes it. `undefined` for a signature that is not valid.
  *
  * The network's word is not enough here. A wallet is a contract, and anyone can
  * write one that accepts a stranger's public key without a signature. So this
  * checks the passkey's own signature, over exactly this approval.
  */
 export function readApproval(
-  body: string,
-  { host, networkPassphrase, policyContractId }: Site,
-): { orderId: string; passkey: Passkey } | undefined {
-  const { auth, wallet: sent } = JSON.parse(body);
+  text: string,
+  sent: unknown,
+  { host, networkPassphrase }: Site,
+): Approval | undefined {
   const wallet = parseWallet(sent);
   if (!wallet) return undefined;
-  const text = String(auth[0]);
   const entry = xdr.SorobanAuthorizationEntry.fromXdr(text, "base64");
   const { credentials, rootInvocation } = entry;
   const called = rootInvocation.function;
@@ -55,13 +61,6 @@ export function readApproval(
     return undefined;
   }
   const { args, contractAddress, functionName } = called.contractFn;
-  if (
-    Address.fromScAddress(contractAddress).toString() !== policyContractId ||
-    functionName.toString() !== "create_policy" ||
-    !args[0]
-  ) {
-    return undefined;
-  }
   const field = (name: string) =>
     signature.map?.find(
       ({ key }) => key.type === "scvSymbol" && key.sym.toString() === name,
@@ -102,6 +101,23 @@ export function readApproval(
     challengeOf(assertion) === base64(authDigest) &&
     isValidAssertion(assertion, passkey.publicKey, host, "ieee-p1363");
   if (!isApproved) return undefined;
-  const { order_id } = scValToNative(args[0]);
-  return { orderId: Buffer.from(order_id).toString("hex"), passkey };
+  return {
+    contractId: Address.fromScAddress(contractAddress).toString(),
+    name: functionName.toString(),
+    args: args.map((value) => scValToNative(value)),
+    passkey,
+  };
+}
+
+/** The order that this call protects. */
+export function protectedOrder(
+  { args, contractId, name }: Approval,
+  policyContractId: string,
+): string | undefined {
+  const { order_id } = Object(args[0]);
+  return contractId === policyContractId &&
+    name === "create_policy" &&
+    order_id instanceof Uint8Array
+    ? Buffer.from(order_id).toString("hex")
+    : undefined;
 }

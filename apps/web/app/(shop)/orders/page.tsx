@@ -4,6 +4,8 @@ import { findProduct, productName } from "../../../lib/catalogue.ts";
 import { formatMoment, formatUsd, formatUsdc } from "../../../lib/format.ts";
 import { visit } from "../../../lib/page.ts";
 import { readProtections } from "../../../lib/protection-view.ts";
+import { finishPayments } from "../../../lib/server.ts";
+import { readWallet } from "../../../lib/shopper-wallet.ts";
 import type { Protection } from "../../../lib/timeline.ts";
 import { Icon } from "../../ui/icons.tsx";
 import { Saved, SignIn } from "../../ui/passkey.tsx";
@@ -20,6 +22,7 @@ export default async function OrdersPage({
   searchParams: Promise<{ placed?: string }>;
 }) {
   const { sessionId, store } = await visit();
+  await finishPayments(sessionId);
   const orders = await store.orders(sessionId);
   const placed = (await searchParams).placed !== undefined;
   if (orders.length === 0) {
@@ -45,7 +48,7 @@ export default async function OrdersPage({
     <div className={styles.page}>
       <div className={styles.pageTop}>
         <div>
-          <h1>{placed ? "Thank you. It is ordered." : "My orders"}</h1>
+          <h1>{placed ? "Thank you. It is paid." : "My orders"}</h1>
           <p className={styles.lead}>
             {placed
               ? "Open each order to protect its price."
@@ -90,7 +93,7 @@ export default async function OrdersPage({
           are protected. Your protections are safe.
         </p>
       )}
-      <Saved isSaved={await store.isSaved(sessionId)} />
+      <Saved wallet={await readWallet(store, sessionId)} />
       <Suggested
         not={orders.map(({ product }) => product)}
         offers={offers}

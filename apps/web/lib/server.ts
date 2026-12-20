@@ -7,9 +7,13 @@ import { EventHistory } from "./event-history.ts";
 import { FeePayer } from "./fee-payer.ts";
 import { MemoryRepository } from "./memory-repository.ts";
 import { Challenges } from "./passkey.ts";
+import { type PaymentNetwork, Payments } from "./payments.ts";
 import { PostgresRepository } from "./postgres-repository.ts";
 import type { StoreRepository } from "./repository.ts";
+import { toStroops } from "./rules.ts";
+import { Sender } from "./sender.ts";
 import { Store } from "./store.ts";
+import { Till } from "./till.ts";
 import { VisitorLimit } from "./visitor-limit.ts";
 
 // Next.js may load this file more than once in one process, so the store is
@@ -18,6 +22,10 @@ const shared = globalThis as {
   dropbackDatabase?: Promise<Database>;
   dropbackChallenges?: Challenges;
   dropbackSignInLimit?: VisitorLimit;
+  dropbackRepository?: Promise<StoreRepository>;
+  dropbackPayments?: Promise<Payments>;
+  dropbackTill?: Till;
+  dropbackStarterLimit?: VisitorLimit;
   dropbackStore?: Promise<Store>;
   dropbackChain?: Promise<Chain>;
   dropbackFeePayer?: FeePayer;
@@ -26,9 +34,11 @@ const shared = globalThis as {
 };
 
 const RECEIPTS_PER_ADDRESS = 6;
-/** A protection needs one, or two with a new wallet. The rest is for retries. */
-const RELAYS_PER_ADDRESS = 24;
+/** A purchase and its protection need two or three. The rest is for retries. */
+const RELAYS_PER_ADDRESS = 36;
 const SIGN_INS_PER_ADDRESS = 100;
+/** New wallets that get test money, so that one visitor cannot take it all. */
+const STARTERS_PER_ADDRESS = 3;
 
 export function getReceiptLimit(): VisitorLimit {
   shared.dropbackReceiptLimit ??= new VisitorLimit(RECEIPTS_PER_ADDRESS);
@@ -43,6 +53,11 @@ export function getRelayLimit(): VisitorLimit {
 export function getSignInLimit(): VisitorLimit {
   shared.dropbackSignInLimit ??= new VisitorLimit(SIGN_INS_PER_ADDRESS);
   return shared.dropbackSignInLimit;
+}
+
+export function getStarterLimit(): VisitorLimit {
+  shared.dropbackStarterLimit ??= new VisitorLimit(STARTERS_PER_ADDRESS);
+  return shared.dropbackStarterLimit;
 }
 
 export function getChallenges(): Challenges {
@@ -95,12 +110,70 @@ export function getFeePayer(): FeePayer | undefined {
   const secret = process.env.RELAYER_SECRET;
   if (!secret) return undefined;
   shared.dropbackFeePayer ??= new FeePayer(
-    secret,
+    new Sender(secret, rpcUrl(), networkPassphrase()),
     policyContractId(),
-    rpcUrl(),
-    networkPassphrase(),
   );
   return shared.dropbackFeePayer;
+}
+
+/** The shop's own money. `undefined` if TILL_SECRET is not set. */
+export function getTill(): Till | undefined {
+  const secret = process.env.TILL_SECRET;
+  if (!secret) return undefined;
+  shared.dropbackTill ??= new Till(
+    new Sender(secret, rpcUrl(), networkPassphrase()),
+  );
+  return shared.dropbackTill;
+}
+
+/** Whether this store has the two accounts that a payment needs. */
+export const canTakePayments = () =>
+  getTill() !== undefined && getFeePayer() !== undefined;
+
+export function getPayments(): Promise<Payments> {
+  shared.dropbackPayments ??= createPayments().catch((error) => {
+    shared.dropbackPayments = undefined; // try again on the next request
+    throw error;
+  });
+  return shared.dropbackPayments;
+}
+
+async function createPayments(): Promise<Payments> {
+  return new Payments({
+    repository: await getRepository(),
+    network: await paymentNetwork(),
+    starterCents: starterCents(),
+    startersPerDay: wholeNumber("STARTERS_PER_DAY", 50),
+  });
+}
+
+/** Creates the orders of payments whose answer never reached the visitor. */
+export async function finishPayments(sessionId?: string): Promise<void> {
+  if (!sessionId || !canTakePayments()) return;
+  try {
+    await (await getPayments()).finishOpen(sessionId);
+  } catch (error) {
+    console.error("open payments:", error); // the next visit tries again
+  }
+}
+
+/** The test money that a new wallet gets. $10.00 unless it is set. */
+export const starterCents = () => wholeNumber("STARTER_CENTS", 1_000);
+
+async function paymentNetwork(): Promise<PaymentNetwork> {
+  const feePayer = getFeePayer();
+  const till = getTill();
+  if (!feePayer || !till) {
+    throw new Error("payments need RELAYER_SECRET and TILL_SECRET");
+  }
+  const { tokenContractId: token } = await getChain();
+  return {
+    pay: (payment, approval, onSigned) =>
+      feePayer.pay(till.bill(payment, token), approval, onSigned),
+    give: (wallet, cents, onSigned) =>
+      till.give({ token, to: wallet, stroops: toStroops(cents) }, onSigned),
+    outcome: (tx, validUntil) => feePayer.outcome(tx, validUntil),
+  };
 }
 
 const rpcUrl = () =>
@@ -117,7 +190,7 @@ async function createStore(): Promise<Store> {
     throw new Error("STORE_SIGNING_SECRET must be a Stellar secret key");
   }
   return new Store({
-    repository: await openRepository(env),
+    repository: await getRepository(),
     products: PRODUCTS,
     dailyLimitCents: parseDailyLimit(env.DAILY_LIMIT_CENTS),
     coverUpToCents: parseCoverLimit(env),
@@ -129,13 +202,31 @@ async function createStore(): Promise<Store> {
   });
 }
 
+export function getRepository(): Promise<StoreRepository> {
+  shared.dropbackRepository ??= openRepository(process.env).catch((error) => {
+    shared.dropbackRepository = undefined; // try again on the next request
+    throw error;
+  });
+  return shared.dropbackRepository;
+}
+
 /** In US cents. 20 USDC unless it is set. */
-export function parseDailyLimit(value: string | undefined): number {
-  const cents = Number(value || "2000");
-  if (!Number.isSafeInteger(cents) || cents < 0) {
-    throw new Error("DAILY_LIMIT_CENTS must be a whole number of cents");
+export const parseDailyLimit = (value: string | undefined) =>
+  parseWholeNumber("DAILY_LIMIT_CENTS", value, 2_000);
+
+const wholeNumber = (name: string, normal: number) =>
+  parseWholeNumber(name, process.env[name], normal);
+
+function parseWholeNumber(
+  name: string,
+  value: string | undefined,
+  normal: number,
+): number {
+  const number = value ? Number(value) : normal;
+  if (!Number.isSafeInteger(number) || number < 0) {
+    throw new Error(`${name} must be a whole number`);
   }
-  return cents;
+  return number;
 }
 
 /**

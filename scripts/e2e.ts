@@ -3,8 +3,8 @@
 // makes no claim itself. Three watchers and two keepers run as separate
 // programs, and one keeper is killed and restarted halfway.
 //
-// SIMULATED: checkout takes no payment, and this script presses the demo
-// store's "Drop price" button. DEVELOPMENT: every program runs on this computer.
+// SIMULATED: nothing is delivered, and this script presses the demo store's
+// "Drop price" button. The payment is a real testnet transfer. DEVELOPMENT: every program runs on this computer.
 import assert from "node:assert/strict";
 import { setTimeout as sleep } from "node:timers/promises";
 import { Client as Attest } from "@dropback/bindings/attest";
@@ -12,19 +12,19 @@ import { Client as Claim } from "@dropback/bindings/claim";
 import { Client as Policy, PolicyStatus } from "@dropback/bindings/policy";
 import { Client as Pool } from "@dropback/bindings/pool";
 import { centsToStroops } from "@dropback/shared";
-import { Asset, Keypair, Operation, rpc } from "@stellar/stellar-sdk";
+import { Keypair, rpc } from "@stellar/stellar-sdk";
 import { Client as TokenClient } from "@stellar/stellar-sdk/contract";
 import { readDeployment, writeDeployment } from "./lib/deployment.ts";
-import { LocalServices } from "./lib/local.ts";
+import { LocalServices, storeKeysFromEnv } from "./lib/local.ts";
 import {
   clientOptions,
   ensureFunded,
   explorer,
   keyFromEnv,
   send,
-  sendOperations,
   server,
 } from "./lib/network.ts";
+import { giveTokens } from "./lib/till.ts";
 import { StoreVisitor } from "./lib/visitor.ts";
 
 const PRODUCT = "keyboard"; // $120.00, drops to $95.00
@@ -54,15 +54,11 @@ await Promise.all(
   [shopper, ...keeperKeys].map((key) => ensureFunded(key.publicKey())),
 );
 
-// An ordinary account must accept the asset first. Passkey wallets need not.
-await sendOperations(
-  [
-    Operation.changeTrust({
-      asset: new Asset("tUSDC", deployment.token.issuer),
-    }),
-  ],
-  [shopper],
-);
+const storeKeys = storeKeysFromEnv();
+await giveTokens(keyFromEnv("TOKEN_ISSUER_SECRET"), [
+  { key: shopper, amount: "120" },
+  { key: storeKeys.till, amount: "0" },
+]);
 
 const asShopper = clientOptions(shopper);
 const attest = new Attest({ ...asShopper, contractId: contractId("attest") });
@@ -77,10 +73,7 @@ const balance = async () =>
 
 // 1. Start the store, three watchers and two keepers.
 const services = new LocalServices();
-const storeUrl = await services.startStore(
-  keyFromEnv("STORE_SIGNING_SECRET"),
-  contractId("policy"),
-);
+const storeUrl = await services.startStore(storeKeys, contractId("policy"));
 const watcherUrls = await services.startWatchers(
   [1, 2, 3].map((n) => keyFromEnv(`WATCHER_${n}_SECRET`)),
   contractId("attest"),
@@ -93,8 +86,9 @@ startKeeper("keeper B", keeperKeys[1]);
 
 // 2. Buy as a browser would, then protect the purchase.
 const visitor = new StoreVisitor(storeUrl);
-const order = await visitor.buy(PRODUCT);
-done("buy", `${PRODUCT} for $120.00, simulated checkout`);
+const order = await visitor.pay(await visitor.checkout(PRODUCT), shopper);
+assert.equal(await balance(), 0n);
+done("buy", `${PRODUCT} for $120.00, paid in tUSDC`);
 
 const signed = await visitor.receipt(order, shopper.publicKey());
 const { listing_id: LISTING, price_paid_cents: paidCents } = signed.receipt;
@@ -158,8 +152,9 @@ done("payout", `25 tUSDC, ${seconds} seconds after the price drop`);
 
 // 4. Let both keepers run two more rounds, then check nothing paid twice.
 await sleep(35_000);
-const dashboard = await visitor.page("/protections");
-const stranger = await new StoreVisitor(storeUrl).page("/protections");
+const detail = order.replace("/orders/", "/protections/");
+const dashboard = await visitor.page(detail);
+const stranger = await new StoreVisitor(storeUrl).page(detail);
 const poolPage = await visitor.page("/pool");
 services.stop();
 assert.equal(await balance(), centsToStroops(PAYOUT_CENTS));
@@ -232,13 +227,15 @@ for (const hash of [
   assert(hash && dashboard.includes(hash), `the dashboard lacks ${hash}`);
   assert(!stranger.includes(hash), "another visitor sees this protection");
 }
-assert.match(dashboard, /25\.00 tUSDC paid/);
-const figure = (name: string) =>
-  new RegExp(`<h2>${name}</h2><p class="price">([\\d,.]+) tUSDC`)
-    .exec(poolPage)?.[1]
-    ?.replaceAll(",", "");
-assert.equal(Number(figure("Balance")) * 1e7, Number(after.balance));
-assert.equal(Number(figure("Reserved")) * 1e7, Number(after.reserved));
+assert.match(dashboard, /We have sent you \$25\.00/);
+const figure = (name: string) => {
+  const found = new RegExp(`<dt>${name}</dt><dd>([\\d,.]+)`).exec(
+    poolPage,
+  )?.[1];
+  return Math.round(Number(found?.replaceAll(",", "")) * 1e7);
+};
+assert.equal(figure("In the pool"), Number(after.balance));
+assert.equal(figure("Promised to shoppers"), Number(after.reserved));
 done("dashboard", "shows the run to this visitor only");
 
 const again = await claim.claim({

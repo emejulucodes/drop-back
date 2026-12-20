@@ -2,14 +2,13 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { Address, Networks, StrKey, xdr } from "@stellar/stellar-sdk";
 import { computeEntryAuthDigest } from "smart-account-kit";
-import { readApproval } from "../lib/approval.ts";
+import { protectedOrder, readApproval } from "../lib/approval.ts";
 import { WEBAUTHN_VERIFIER } from "../lib/wallet-config.ts";
 import { device, HOST, WALLET as PARTS } from "./device.ts";
 
 const POLICY = "CCCMTC22FOGEBKR22TUHQVELSW6YPLSWBH7EQLS5QTCSGZGKP5RFT7NG";
 const ORDER = "0f".repeat(32);
 const SITE = {
-  policyContractId: POLICY,
   networkPassphrase: Networks.TESTNET as string,
   host: HOST,
 };
@@ -25,6 +24,14 @@ const struct = (fields: Record<string, xdr.ScVal>) =>
   );
 const bytes = (text: string) => scvBytes(Buffer.from(text, "base64url"));
 const contract = (id: string) => Address.fromString(id).toScAddress();
+
+/** The order that a request protects, as the relay route finds it. */
+function read(body: string, site = SITE) {
+  const { auth, wallet } = JSON.parse(body);
+  const approval = readApproval(auth[0], wallet, site);
+  const orderId = approval && protectedOrder(approval, POLICY);
+  return orderId && { orderId, passkey: approval.passkey };
+}
 
 /** What a browser sends to protect an order, with one part changed. */
 function request({
@@ -108,7 +115,7 @@ function request({
 
 test("a protection names its order and the passkey that approved it", () => {
   const approver = device();
-  assert.deepEqual(readApproval(request({ approver }), SITE), {
+  assert.deepEqual(read(request({ approver })), {
     orderId: ORDER,
     passkey: {
       credentialId: Buffer.from("credential").toString("base64url"),
@@ -120,7 +127,7 @@ test("a protection names its order and the passkey that approved it", () => {
 
 test("nobody can pass off another person's passkey as their own", () => {
   const refused = (body: string, site = SITE) =>
-    assert.equal(readApproval(body, site), undefined);
+    assert.equal(read(body, site), undefined);
   // The network would accept these from a wallet that its owner wrote.
   refused(request({ signer: device() }));
   refused(request({ verifier: address(2) }));
@@ -131,8 +138,7 @@ test("nobody can pass off another person's passkey as their own", () => {
 });
 
 test("only a protection by the wallet itself counts", () => {
-  const refused = (body: string) =>
-    assert.equal(readApproval(body, SITE), undefined);
+  const refused = (body: string) => assert.equal(read(body), undefined);
   refused(request({ policy: address(3) }));
   refused(request({ name: "expire" }));
   refused(request({ wallet: null }));

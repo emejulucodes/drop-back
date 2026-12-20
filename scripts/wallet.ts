@@ -1,4 +1,4 @@
-// Presses "Protect this purchase" in desktop Chrome, on testnet, with a
+// Pays and presses "Protect this purchase" in desktop Chrome, on testnet, with a
 // SIMULATED authenticator. It checks the page, the relayer and the contracts.
 // It does not replace a test with a real passkey.
 //
@@ -18,16 +18,26 @@ import { Client as TokenClient } from "@stellar/stellar-sdk/contract";
 import deployment from "../deploy/testnet.json" with { type: "json" };
 import { Chrome } from "./lib/chrome.ts";
 import { LocalServices } from "./lib/local.ts";
-import { keyFromEnv, PASSPHRASE, RPC_URL, server } from "./lib/network.ts";
+import {
+  clientOptions,
+  keyFromEnv,
+  PASSPHRASE,
+  RPC_URL,
+  send,
+  server,
+} from "./lib/network.ts";
 
 const SITE = process.argv[2] ?? "http://localhost:3200";
 const isLocal = new URL(SITE).hostname === "localhost";
 const PRODUCT = "notebook";
 
 const BUTTON = "document.querySelector('[data-protect]')";
+const PAY = "document.querySelector('[data-pay]')";
 const ALERT = "document.querySelector('main [role=alert]')?.innerText";
-const PROTECTED =
-  "[...document.querySelectorAll('main a')].map((a) => a.href).find((href) => href.includes('/tx/'))";
+const links = (where: string) =>
+  `[...document.querySelectorAll('main a')].filter((a) => a.href.includes('/tx/') && ${where}a.closest('[data-payment]')).map((a) => a.href)[0]`;
+const PAYMENT = links("");
+const PROTECTED = links("!");
 const step = (name: string) =>
   `!!document.querySelector('[data-step=${name}][data-state=done]')`;
 
@@ -37,21 +47,47 @@ const picture = (name: string) =>
   process.env.SCREENSHOTS &&
   chrome.screenshot(`${process.env.SCREENSHOTS}/${name}.png`);
 
-async function buy() {
+const ORDERED =
+  "location.pathname.startsWith('/orders/') && document.readyState === 'complete' && location.href";
+
+/** Pays at the checkout with the passkey, and returns the order's address. */
+async function buy(name = "a payment"): Promise<string> {
+  const started = Date.now();
   await chrome.open(`${SITE}/checkout/${PRODUCT}`);
-  await chrome.evaluate("document.querySelector('main form').requestSubmit()");
-  await chrome.until(
-    "location.pathname.startsWith('/orders/') && document.readyState === 'complete'",
-  );
+  await press(PAY);
+  const result = String(await chrome.until(`${ALERT} ?? (${ORDERED})`, 90));
+  assert.match(result, /\/orders\/[0-9a-f]{64}$/, name);
+  const hash = String(await chrome.evaluate(PAYMENT)).slice(-64);
+  await expectSuccess(name, hash);
+  const seconds = ((Date.now() - started) / 1_000).toFixed(1);
+  console.log(`✓ ${name} (${seconds} s) ${hash}`);
+  payments.add(hash);
+  return result;
+}
+const payments = new Set<string>();
+
+async function expectUnpaid(name: string, message: RegExp) {
+  await chrome.open(`${SITE}/checkout/${PRODUCT}`);
+  await press(PAY);
+  assert.match(String(await chrome.until(ALERT, 90)), message, name);
+  console.log(`✓ ${name}`);
 }
 
-/** Presses the button. The page ignores clicks until its scripts are ready. */
-async function press() {
-  await chrome.until(
-    `${BUTTON} && Object.keys(${BUTTON}).some((key) => key.startsWith('__reactProps'))`,
+async function expectSuccess(name: string, hash: string) {
+  const answer = await fetch(
+    `https://horizon-testnet.stellar.org/transactions/${hash}`,
   );
-  await chrome.evaluate(`${BUTTON}.click()`);
-  await chrome.until(`!${BUTTON} || ${BUTTON}.disabled`);
+  const { successful } = (await answer.json()) as { successful?: boolean };
+  assert.equal(successful, true, `${name}: ${hash}`);
+}
+
+/** Presses a button. The page ignores clicks until its scripts are ready. */
+async function press(button = BUTTON) {
+  await chrome.until(
+    `${button} && Object.keys(${button}).some((key) => key.startsWith('__reactProps'))`,
+  );
+  await chrome.evaluate(`${button}.click()`);
+  await chrome.until(`!${button} || ${button}.disabled`);
 }
 const outcome = async () =>
   String(await chrome.until(`${ALERT} ?? ${PROTECTED}`, 60));
@@ -62,11 +98,7 @@ async function expectProtected(name: string) {
   const result = await outcome();
   assert.match(result, /\/tx\/[0-9a-f]{64}$/, name);
   const hash = result.slice(-64);
-  const answer = await fetch(
-    `https://horizon-testnet.stellar.org/transactions/${hash}`,
-  );
-  const { successful } = (await answer.json()) as { successful?: boolean };
-  assert.equal(successful, true, `${name}: ${hash}`);
+  await expectSuccess(name, hash);
   const seconds = ((Date.now() - started) / 1_000).toFixed(1);
   console.log(`✓ ${name} (${seconds} s) ${hash}`);
   // The page notices by itself that the network has recorded it.
@@ -92,16 +124,46 @@ async function ownerOf(protectionTx: string): Promise<string> {
   return (await policies.get_policy({ id })).result.unwrap().owner;
 }
 
+interface Token {
+  balance(args: { id: string }): Promise<{ result: bigint }>;
+  transfer(args: {
+    from: string;
+    to: string;
+    amount: bigint;
+  }): Promise<Parameters<typeof send>[0]>;
+}
+
 async function balanceOf(id: string): Promise<bigint> {
-  const token = await TokenClient.from<{
-    balance(args: { id: string }): Promise<{ result: bigint }>;
-  }>({ ...NETWORK, contractId: deployment.token.contract });
+  const token = await TokenClient.from<Token>({
+    ...NETWORK,
+    contractId: deployment.token.contract,
+  });
   return (await token.balance({ id })).result;
 }
 
+/** More test money than the shop gives, so that this run can buy more. */
+async function topUp(to: string) {
+  const issuer = keyFromEnv("TOKEN_ISSUER_SECRET");
+  const token = await TokenClient.from<Token>({
+    ...clientOptions(issuer),
+    contractId: deployment.token.contract,
+  });
+  const from = issuer.publicKey();
+  await send(await token.transfer({ from, to, amount: 200_000_000n }));
+}
+
+/** The next time the page asks for the passkey, the shopper says no. */
+const cancelNext = () =>
+  chrome.evaluate(`
+    const ask = navigator.credentials.get;
+    navigator.credentials.get = () => {
+      navigator.credentials.get = ask;
+      return Promise.reject(new DOMException("no", "NotAllowedError"));
+    }`);
+
 /** Lowers the price, and waits for a keeper to pay every purchase. */
 async function expectPayouts(wallet: string, count: number, order: string) {
-  assert.equal(await balanceOf(wallet), 0n);
+  const before = await balanceOf(wallet);
   await chrome.open(order.replace("/orders/", "/protections/"));
   await picture("1-protected");
   await chrome.evaluate(
@@ -141,7 +203,7 @@ async function expectPayouts(wallet: string, count: number, order: string) {
     `document.querySelector('main').innerText.split('$1.20 sent to you').length === ${count + 1}`,
     180,
   );
-  assert.equal(await balanceOf(wallet), 12_000_000n * BigInt(count));
+  assert.equal((await balanceOf(wallet)) - before, 12_000_000n * BigInt(count));
   console.log(
     `✓ 1.20 tUSDC for each purchase reached ${wallet} after ${after()}`,
   );
@@ -176,41 +238,63 @@ async function signIn(orders: number) {
   console.log(`✓ the passkey opened ${orders} orders in an empty browser`);
 }
 
+/** A payment or a protection that the page could only report as lost. */
+const CONNECTION = /lost the connection|went wrong/i;
 let wallet = "";
-await buy();
-const firstOrder = String(await chrome.evaluate("location.href"));
+let firstOrder = "";
 if (isLocal) {
   await chrome.block(["*/api/relay"]);
-  await expectRefused("the relayer cannot be reached", /went wrong/i);
+  await expectUnpaid("the relayer cannot be reached", CONNECTION);
   await chrome.block([]);
-  wallet = await ownerOf(
-    await expectProtected("trying again finishes the same wallet"),
-  );
+  firstOrder = await buy("trying again finishes the same wallet, and pays");
   assert.equal(await chrome.passkeyCount(), 1);
+  wallet = await ownerOf(await expectProtected("the first protection"));
+  assert.equal(await balanceOf(wallet), 40_000_000n); // $10.00 less $6.00
 
-  await buy();
-  await chrome.evaluate(`
-    const original = navigator.credentials.get;
-    navigator.credentials.get = () => {
-      navigator.credentials.get = original;
-      return Promise.reject(new DOMException("no", "NotAllowedError"));
-    }`);
-  await expectRefused("the shopper cancels", /did not confirm/);
+  await chrome.open(`${SITE}/checkout/${PRODUCT}`);
+  const refusal = "document.querySelector('[data-too-dear]')?.innerText";
+  assert.match(String(await chrome.until(refusal)), /holds \$4\.00 of test/);
+  console.log("✓ a wallet without enough money is not asked to pay");
+  await topUp(wallet);
+  await chrome.open(`${SITE}/checkout/${PRODUCT}`);
+  await cancelNext();
+  await press(PAY);
+  assert.match(String(await chrome.until(ALERT)), /nothing was paid/);
+  console.log("✓ the shopper cancels the payment");
+  await buy("trying again after that");
+  await cancelNext();
+  await expectRefused("the shopper cancels the protection", /did not confirm/);
   const second = await expectProtected("trying again with the saved wallet");
   assert.equal(await ownerOf(second), wallet);
   assert.equal(await chrome.passkeyCount(), 1);
 
   await chrome.forget(SITE);
-  await buy();
-  const thirdOrder = String(await chrome.evaluate("location.href"));
-  await signIn(3);
-  await chrome.open(thirdOrder);
-  const third = await expectProtected("a purchase made before signing in");
+  await signIn(2);
+  await buy("a payment after signing in, from the same wallet");
+  const third = await expectProtected("a protection after signing in");
   assert.equal(await ownerOf(third), wallet);
-  await buy();
-  await expectRefused("a fourth purchase", /3 purchases/);
+
+  // The answer gets lost on the way back, after the network took the payment.
+  await chrome.open(`${SITE}/checkout/${PRODUCT}`);
+  await chrome.evaluate(`
+    const original = window.fetch;
+    window.fetch = async (url, options) => {
+      const answer = await original(url, options);
+      const isPayment = String(url).includes("/api/checkout/") && options?.method === "POST";
+      if (!isPayment) return answer;
+      window.fetch = original;
+      throw new TypeError("the test lost the answer");
+    }`);
+  await press(PAY);
+  assert.match(String(await chrome.until(ALERT, 90)), CONNECTION);
+  const paid = await balanceOf(wallet);
+  await buy("a lost answer: pressing again finds the payment");
+  assert.equal(await balanceOf(wallet), paid, "it paid twice");
+  await expectRefused("a fourth protection", /3 purchases/);
+  assert.equal(payments.size, 4, "every order has its own payment");
 } else {
-  wallet = await ownerOf(await expectProtected("a first purchase"));
+  firstOrder = await buy("a first payment");
+  wallet = await ownerOf(await expectProtected("a first protection"));
   await chrome.forget(SITE);
   await signIn(1);
 }

@@ -670,6 +670,21 @@
   font-size: 15px;
   line-height: 22px;
 }
+.shop .payError {
+  margin-top: 14px;
+  padding: 12px 16px;
+  border-radius: 14px;
+  background: #fdecea;
+  color: #8f1811;
+}
+.proof {
+  margin: 4px 0 16px;
+}
+.proof summary {
+  min-height: 44px;
+  align-content: center;
+  cursor: pointer;
+}
 .steps {
   margin: 0;
   padding: 0;

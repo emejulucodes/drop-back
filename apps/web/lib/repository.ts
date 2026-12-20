@@ -19,6 +19,45 @@ export interface Order {
   pricePaidCents: number;
   /** Unix time in seconds. */
   createdAt: number;
+  /** The payment's transaction. Orders from before real payments have none. */
+  tx?: string;
+}
+
+/** A checkout. It becomes orders when its one payment has succeeded. */
+export interface Payment {
+  /** 32 random bytes in hexadecimal. */
+  id: string;
+  sessionId: string;
+  totalCents: number;
+  items: PaymentItem[];
+  createdAt: number;
+  /** Its transaction, from before it is sent. Times are in Unix seconds. */
+  sent?: { tx: string; validUntil: number };
+  paidAt?: number;
+}
+
+export interface PaymentItem {
+  orderId: string;
+  listingId: string;
+  product: string;
+  priceCents: number;
+}
+
+export interface NewPayment {
+  id: string;
+  sessionId: string;
+  createdAt: number;
+  items: Pick<PaymentItem, "orderId" | "listingId">[];
+}
+
+/** The test money that a wallet got from the shop. */
+export interface Starter {
+  wallet: string;
+  /** Days since 1 January 1970, in UTC. */
+  day: number;
+  tx: string;
+  validUntil: number;
+  confirmed: boolean;
 }
 
 export interface ReceiptLimits {
@@ -32,8 +71,6 @@ export interface ReceiptLimits {
 
 export type ReceiptAnswer =
   "allowed" | "order_not_found" | "protection_limit" | "daily_limit";
-
-export type NewOrder = Omit<Order, "product" | "pricePaidCents">;
 
 /**
  * Where the store keeps its data. Each visitor session has private copies of
@@ -53,8 +90,25 @@ export interface StoreRepository {
     priceCents: number,
     at: number,
   ): Promise<boolean>;
-  /** Records the listing's current price as the price paid. */
-  createOrder(order: NewOrder): Promise<Order | undefined>;
+  /**
+   * Fixes the listings' current prices. `undefined` unless all of them belong to
+   * the session.
+   */
+  createPayment(payment: NewPayment): Promise<Payment | undefined>;
+  payment(sessionId: string, paymentId: string): Promise<Payment | undefined>;
+  /** Payments that were sent, but not confirmed yet. */
+  sentPayments(sessionId: string): Promise<Payment[]>;
+  /** Returns false if the payment already has a transaction. */
+  startPayment(id: string, tx: string, validUntil: number): Promise<boolean>;
+  /** Forgets a transaction that failed. */
+  clearPayment(id: string, tx: string): Promise<void>;
+  /** Creates the orders. Doing it again changes nothing. */
+  finishPayment(id: string, tx: string, at: number): Promise<void>;
+  starter(wallet: string): Promise<Starter | undefined>;
+  /** Returns false if the wallet has one, or the day has `perDay` already. */
+  addStarter(starter: Starter, perDay: number): Promise<boolean>;
+  confirmStarter(wallet: string): Promise<void>;
+  removeStarter(wallet: string, tx: string): Promise<void>;
   order(sessionId: string, orderId: string): Promise<Order | undefined>;
   /** Newest first. */
   orders(sessionId: string): Promise<Order[]>;
@@ -79,6 +133,6 @@ export interface StoreRepository {
    * the same ID, so the caller must check which of them signed.
    */
   passkeys(credentialId: string): Promise<Passkey[]>;
-  /** Whether a passkey opens this session. */
-  hasPasskey(sessionId: string): Promise<boolean>;
+  /** The addresses of the wallets whose passkeys open this session. */
+  wallets(sessionId: string): Promise<string[]>;
 }

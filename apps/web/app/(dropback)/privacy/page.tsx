@@ -9,7 +9,7 @@ export const metadata: Metadata = {
 const KEPT = [
   [
     "Your orders",
-    "What you bought, its price and the time. They belong to a random number in a cookie, not to a name. The cookie lasts 60 days. After your first protection, your passkey opens them too.",
+    "What you bought, its price and the time. They belong to a random number in a cookie, not to a name. The cookie lasts 60 days. The passkey that you pay with opens them too.",
   ],
   [
     "Your bag",
@@ -17,7 +17,7 @@ const KEPT = [
   ],
   [
     "Your wallet's address",
-    "It is on the Stellar network together with each protection and payout. Anybody can read it there, and nobody can delete it. It does not contain your name.",
+    "It is on the Stellar network together with each payment, protection and payout. Anybody can read it there, and nobody can delete it. It does not contain your name.",
   ],
   [
     "Your passkey",
@@ -25,7 +25,7 @@ const KEPT = [
   ],
   [
     "Your internet address",
-    "We count protections per address for one day, in memory, so that one visitor cannot use up the pool. Our web server also writes it to an ordinary log, which is deleted after 14 days.",
+    "We count protections and new wallets per address for one day, in memory, so that one visitor cannot use up the test money. Our web server also writes it to an ordinary log, which is deleted after 14 days.",
   ],
 ] as const;
 
@@ -49,13 +49,12 @@ export default function PrivacyPage() {
         <h2>Who else is involved</h2>
         <p>
           Your browser talks to a public server of the Stellar test network when
-          you protect a purchase. We use no advertising, no analytics and no
-          trackers.
+          you pay or protect a purchase. We use no advertising, no analytics and
+          no trackers.
         </p>
         <h2>If you clear your cookies</h2>
         <p>
-          If you protected something, sign in with your passkey and everything
-          is back. If not, the shop can no longer show you your orders.
+          Sign in with the passkey that you paid with, and everything is back.
           Protections carry on either way, and a payout still reaches your
           wallet.
         </p>

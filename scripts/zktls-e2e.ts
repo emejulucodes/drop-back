@@ -7,7 +7,7 @@
 //
 // The price is read from the live store, because the contract accepts no other
 // website. The contracts are a separate, temporary deployment. SIMULATED:
-// checkout takes no payment, and this script presses "Drop price".
+// this script plays the shopper, who pays nothing here, and presses "Drop price".
 import assert from "node:assert/strict";
 import { randomBytes } from "node:crypto";
 import { writeFileSync } from "node:fs";
@@ -88,12 +88,11 @@ const claim = new Claim({ ...asShopper, contractId: id("claim") });
 const policy = new Policy({ ...asShopper, contractId: id("policy") });
 assert.deepEqual((await attest.config()).result.methods, [Method.ZkTls]);
 
-// 2. Our own copy of a product in the live store. Only a receipt shows its
-// listing ID. That receipt is for the live contracts and is never used.
+// 2. Our own copy of a product in the live store. Opening a checkout there
+// creates it. That checkout is never paid.
 const visitor = new StoreVisitor(STORE_URL);
-const order = await visitor.buy(PRODUCT);
-const { listing_id } = (await visitor.receipt(order, shopper.publicKey()))
-  .receipt;
+const [listing_id] = (await visitor.checkout(PRODUCT)).listing_ids;
+assert(listing_id);
 console.log(`listing ${listing_id} in the live store`);
 
 // The same purchase with a receipt for the temporary contracts.

@@ -15,6 +15,11 @@ import {
 const OLDEST_LEDGER_MARGIN = 100;
 const PAGE_SIZE = 1_000;
 
+interface Token {
+  symbol(): Promise<{ result: string }>;
+  balance(args: { id: string }): Promise<{ result: bigint }>;
+}
+
 export interface ChainOptions {
   policyContractId: string;
   rpcUrl: string;
@@ -28,9 +33,11 @@ export class Chain {
   readonly minGapSecs: number;
   /** What the pool pays in: `USDC`, or `tUSDC` for our own test asset. */
   readonly token: string;
+  readonly tokenContractId: string;
   readonly methods: string[];
   readonly contracts: Record<"pool" | "policy" | "attest" | "claim", string>;
   readonly #pool: Pool;
+  readonly #asset: Token;
 
   /** Finds the other contracts through the `policy` contract's settings. */
   static async connect(options: ChainOptions): Promise<Chain> {
@@ -44,9 +51,11 @@ export class Chain {
     const { methods } = (await attest.config()).result;
     const server = new rpc.Server(network.rpcUrl);
     const poolClient = new Pool({ ...network, contractId: pool });
-    const asset = await TokenClient.from<{
-      symbol(): Promise<{ result: string }>;
-    }>({ ...network, contractId: (await poolClient.config()).result.token });
+    const tokenContractId = (await poolClient.config()).result.token;
+    const asset = await TokenClient.from<Token>({
+      ...network,
+      contractId: tokenContractId,
+    });
     return new Chain({
       events: new EventIndex(
         (cursor) => readEvents(server, { attest, claim, policies }, cursor),
@@ -61,6 +70,8 @@ export class Chain {
         claim: claimId,
       },
       pool: poolClient,
+      asset,
+      tokenContractId,
       token: (await asset.symbol()).result,
     });
   }
@@ -68,9 +79,15 @@ export class Chain {
   private constructor(
     parts: Pick<
       Chain,
-      "events" | "minGapSecs" | "methods" | "contracts" | "token"
+      | "events"
+      | "minGapSecs"
+      | "methods"
+      | "contracts"
+      | "token"
+      | "tokenContractId"
     > & {
       pool: Pool;
+      asset: Token;
     },
   ) {
     this.events = parts.events;
@@ -78,7 +95,14 @@ export class Chain {
     this.methods = parts.methods;
     this.token = parts.token;
     this.contracts = parts.contracts;
+    this.tokenContractId = parts.tokenContractId;
     this.#pool = parts.pool;
+    this.#asset = parts.asset;
+  }
+
+  /** What an address holds, in stroops. */
+  async balance(id: string): Promise<bigint> {
+    return (await this.#asset.balance({ id })).result;
   }
 
   /** Amounts are in stroops. */

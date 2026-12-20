@@ -1,6 +1,8 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { visit } from "../../../../lib/page.ts";
+import { canTakePayments, starterCents } from "../../../../lib/server.ts";
+import { readWallet } from "../../../../lib/shopper-wallet.ts";
 import { CheckoutForm } from "../form.tsx";
 
 export const metadata: Metadata = { title: "Checkout" };
@@ -15,6 +17,12 @@ export default async function CheckoutPage({
   const offer = await store.offer((await params).product, sessionId);
   if (!offer) notFound();
   return (
-    <CheckoutForm covered={store.covers(offer.priceCents)} offers={[offer]} />
+    <CheckoutForm
+      canPay={canTakePayments()}
+      covered={store.covers(offer.priceCents)}
+      offers={[offer]}
+      starterCents={starterCents()}
+      wallet={await readWallet(store, sessionId)}
+    />
   );
 }

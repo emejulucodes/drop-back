@@ -748,3 +748,50 @@ Item 2 of the approved list. **Committed locally; not on the live site yet.**
 ### Next
 
 Item 3: real on-chain payment, one order per payment, a starter balance and the wallet's balance.
+
+## Live site updated, Sunday 20 December 2026
+
+Commits `80f382b` (redesign) and `b959383` (item 2) are on GitHub and on `https://drop-back.app`.
+
+- The database was backed up first. The three migrations ran on it: 28 orders before and after, and 89 protections, 82 readings and 64 payouts are now kept for good.
+- Nine pages checked over the internet: all answer 200. All five services run.
+- Wallet test on the **live site**, with a **simulated** authenticator: protected in 16.6 seconds (`087f2dc9458746b0b69557db2cb14cc29e6bb8c2a9dbcc1b660d00a3d285796c`), opened again with the passkey in an empty browser, and paid 1.20 tUSDC by the live watchers and keeper 77 seconds after the price drop.
+- Problem: the first build on the server failed, because unpacking over the old folder kept files that we had deleted. Updates now use an empty folder; `deploy/live/README.md` has the new steps.
+
+## Real payments, Sunday 20 December 2026
+
+Item 3 of the approved list. **Committed locally; not on the live site yet.** `AGENTS.md` sections 1 and 7 now describe it.
+
+### Done
+
+- **Checkout is a real transfer.** The shopper's passkey wallet signs one transfer of exactly the total to the shop's account. The payment's number is part of the address, so each payment is for one checkout. Orders appear only after the network has confirmed it, and each links to its transaction.
+- **Nobody pays twice.** The hash is kept before sending, and nothing else is sent while it may still succeed. After a lost answer, the next press finds the first payment.
+- **Test money.** A new wallet gets $10.00 once: at most 50 wallets a day, and 3 for each network address. The wallet is created and filled at the same time.
+- **Wallet balance** at the checkout, in My orders and in My protections. If the wallet cannot pay, there is no Pay button, only the reason.
+- The passkey that pays also opens the orders later, so protecting is no longer needed for that.
+- The demo, the two-keeper run and the wallet test now pay for real. `TILL_SECRET` is new; `pnpm till:testnet` fills that account.
+
+### Evidence
+
+- 154 TypeScript tests pass, 15 more than before; one more needs a database server and runs in CI only. Lint, type checks and the production build pass.
+- Wallet test on the **production build**, with a **simulated** authenticator:
+  - first payment with a new wallet in 15.2 seconds, after the first try had lost its connection: `eca53c42202132b7cb05cec7534d09c4bfeefb93d2fc9bab4803512fdf6658fa`; protected: `12673c5469234031b5e7c445d8e8b3b7600e675fcdc59e296ab50acb14a24a11`;
+  - the answer of a payment was thrown away: the next press found it in 1.7 seconds, and the balance did not change: `8a533905b6b320063d73b0fc7d5f1fedaa3f458fc05a85189986f029310c4d73`;
+  - too little money, a cancelled payment and a cancelled protection each left everything unchanged;
+  - three purchases protected and paid by one wallet, one claim being `00410ddec010d5347b8248b884a57bbd60e010815782bfb116527e00bde86b6f`.
+  - After this run only the heading of the order page changed.
+- `pnpm demo` passed in 144 seconds: the shop received exactly 120 tUSDC once although the payment was sent twice (`e9c30bf10625aa93e6d34ae492aee8384e62cc860656383e14c7302321b8d5c8`), and the payout was 25 tUSDC (`b1933e92c7bc529ce4f7da928af315ad0d1b7528392982d40dd1ee3dd42b3a61`).
+- Two keepers, one killed halfway: $120.00 paid, 25 tUSDC paid back once, 98 seconds after the drop: claim `573ac3214e68c053ada597372cdcb97670b106271ea51c65a4908ff6c3302db1`.
+
+### Problems
+
+- `pnpm e2e:testnet` had looked for texts of the old design since the redesign. It now checks the new pages.
+- A new wallet can buy only what costs up to $10.00. Dearer items say so.
+- Orders from before today were simulated, and say so on their page.
+- If a shopper pays and never returns while the store was down, the payment stays recorded but has no order until their next visit.
+- Not tested: a real passkey on a phone.
+- The live site needs a till: a new account, its secret in `store.env` and test money in it.
+
+### Next
+
+Item 4: a real commission to the pool for each paid order.

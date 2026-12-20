@@ -1,26 +1,17 @@
+import { type Transfer, transferCall } from "@dropback/shared/transfer";
+import { Address, xdr } from "@stellar/stellar-sdk";
 import {
-  Address,
-  BASE_FEE,
-  Keypair,
-  Operation,
-  rpc,
-  TransactionBuilder,
-  xdr,
-} from "@stellar/stellar-sdk";
+  CallRefused,
+  type OnSigned,
+  type Outcome,
+  type Sender,
+} from "./sender.ts";
 import { WALLET_WASM_HASH } from "./wallet-config.ts";
-
-/** 1 XLM. Protecting a purchase with a passkey cost 0.52 XLM when measured. */
-const MAX_FEE_STROOPS = 10_000_000n;
-const TIMEOUT_SECS = 60;
-const POLL_MS = 500;
 
 export interface RelayRequest {
   func: xdr.HostFunction;
   auth: xdr.SorobanAuthorizationEntry[];
 }
-
-/** The caller asked for something that this store does not pay for. */
-export class RelayRefused extends Error {}
 
 /**
  * Reads a wallet's request, and refuses everything except creating a passkey
@@ -32,14 +23,14 @@ export function parseRelayRequest(
 ): RelayRequest {
   const { func, auth } = decode(body);
   if (!isWalletCreation(func) && !isProtection(func, policyContractId)) {
-    throw new RelayRefused("this store does not pay for that call");
+    throw new CallRefused("this store does not pay for that call");
   }
   // Such an entry would be approved by our own account, because it is the one
   // that sends the transaction.
   const ours = "sorobanCredentialsSourceAccount";
   const [entry, ...others] = auth;
   if (!entry || others.length > 0 || entry.credentials.type === ours) {
-    throw new RelayRefused("one signature from the caller's wallet is needed");
+    throw new CallRefused("one signature from the caller's wallet is needed");
   }
   return { func, auth };
 }
@@ -54,7 +45,7 @@ function decode(body: string): RelayRequest {
       ),
     };
   } catch {
-    throw new RelayRefused("expected { func, auth } in base64 XDR");
+    throw new CallRefused("expected { func, auth } in base64 XDR");
   }
 }
 
@@ -81,68 +72,56 @@ function isProtection(func: xdr.HostFunction, policyContractId: string) {
  * XLM. Its account has no role in any contract.
  */
 export class FeePayer {
-  readonly #keypair: Keypair;
-  readonly #server: rpc.Server;
-  readonly #networkPassphrase: string;
+  readonly #sender: Sender;
   readonly #policyContractId: string;
-  #queue: Promise<unknown> = Promise.resolve();
 
-  constructor(
-    secret: string,
-    policyContractId: string,
-    rpcUrl: string,
-    networkPassphrase: string,
-  ) {
-    this.#keypair = Keypair.fromSecret(secret);
+  constructor(sender: Sender, policyContractId: string) {
+    this.#sender = sender;
     this.#policyContractId = policyContractId;
-    this.#server = new rpc.Server(rpcUrl);
-    this.#networkPassphrase = networkPassphrase;
   }
 
   /**
-   * Returns the hash of a transaction that succeeded. One account can only send
-   * one transaction at a time, so each request waits for those before it.
+   * Sends a wallet's request, and returns the hash of a transaction that
+   * succeeded.
    *
    * It takes the text, not parsed XDR: a production build gives pages and routes
    * their own copies of the Stellar library, which refuse each other's objects.
    */
   async send(body: string): Promise<string> {
-    const request = parseRelayRequest(body, this.#policyContractId);
-    const result = this.#queue.then(() => this.#send(request));
-    this.#queue = result.catch(() => {});
-    return result;
+    const { auth, func } = parseRelayRequest(body, this.#policyContractId);
+    return this.#sender.send(func, auth);
   }
 
-  async #send({ func, auth }: RelayRequest): Promise<string> {
-    const account = await this.#server.getAccount(this.#keypair.publicKey());
-    const draft = new TransactionBuilder(account, {
-      fee: BASE_FEE,
-      networkPassphrase: this.#networkPassphrase,
-    })
-      .addOperation(Operation.invokeHostFunction({ func, auth }))
-      .setTimeout(TIMEOUT_SECS)
-      .build();
-    // Checks the signature too: a call that would fail costs us nothing.
-    const simulation = await this.#server.simulateTransaction(draft);
-    if (!rpc.Api.isSimulationSuccess(simulation)) {
-      throw new RelayRefused("the network refused this call");
+  /** Sends a payment that its payer has approved. The shop sets the amount. */
+  async pay(transfer: Transfer, approval: string, onSigned: OnSigned) {
+    const entry = decodeApproval(approval);
+    const { credentials } = entry;
+    if (
+      credentials.type !== "sorobanCredentialsAddress" &&
+      credentials.type !== "sorobanCredentialsAddressV2"
+    ) {
+      throw new CallRefused("a signature from the payer is needed");
     }
-    if (BigInt(simulation.minResourceFee) > MAX_FEE_STROOPS) {
-      throw new RelayRefused("this call costs too much");
-    }
-    const transaction = rpc.assembleTransaction(draft, simulation).build();
-    transaction.sign(this.#keypair);
-    const sent = await this.#server.sendTransaction(transaction);
-    if (sent.status !== "PENDING") {
-      throw new Error(`transaction ${sent.hash} was not sent: ${sent.status}`);
-    }
-    const done = await this.#server.pollTransaction(sent.hash, {
-      attempts: (TIMEOUT_SECS * 1_000) / POLL_MS,
-      sleepStrategy: () => POLL_MS,
-    });
-    if (done.status !== "SUCCESS") {
-      throw new Error(`transaction ${sent.hash} ended as ${done.status}`);
-    }
-    return sent.hash;
+    const { address } =
+      credentials.type === "sorobanCredentialsAddress"
+        ? credentials.address
+        : credentials.addressV2;
+    const from = Address.fromScAddress(address).toString();
+    const func = xdr.HostFunction.hostFunctionTypeInvokeContract(
+      transferCall(transfer, from),
+    );
+    return this.#sender.send(func, [entry], onSigned);
+  }
+
+  outcome(hash: string, validUntil: number): Promise<Outcome> {
+    return this.#sender.outcome(hash, validUntil);
+  }
+}
+
+function decodeApproval(text: string): xdr.SorobanAuthorizationEntry {
+  try {
+    return xdr.SorobanAuthorizationEntry.fromXdr(text, "base64");
+  } catch {
+    throw new CallRefused("expected an authorization entry in base64 XDR");
   }
 }

@@ -12,8 +12,8 @@ DropBack pays shoppers the difference in USDC when a price falls after they buy.
 
 ### The one flow that must work
 
-1. A shopper buys an item in our demo store. Checkout is simulated.
-2. They tap "Protect this purchase". A passkey wallet (a wallet unlocked by fingerprint or face, with no seed phrase) is created if they have none.
+1. A shopper buys an item in our demo store and pays with test money on Stellar testnet (section 7, "Payment"). A passkey wallet (a wallet unlocked by fingerprint or face, with no seed phrase) is created if they have none. Delivery is simulated.
+2. They tap "Protect this purchase".
 3. The store signs a receipt. The `policy` contract checks it, records the purchase and reserves the maximum payout from the pool.
 4. The shopper, acting as store admin in the demo, lowers the price.
 5. Two separate proven readings of the lower price reach the `attest` contract, at least the minimum gap apart.
@@ -21,7 +21,7 @@ DropBack pays shoppers the difference in USDC when a price falls after they buy.
 
 ### Out of scope
 
-Real stores, real commissions, real checkout payments, mainnet, browser extension, exchange rates, a token, accounts with passwords, and an admin panel beyond "drop price". Do not add any of these.
+Real stores, payments or commissions in real money, delivery, mainnet, browser extension, exchange rates, a token, accounts with passwords, and an admin panel beyond "drop price". Do not add any of these.
 
 ## 2. Glossary
 
@@ -218,6 +218,8 @@ Say: "zkTLS proves what the store's server returned; we trust Reclaim's attestor
 **Keeper.** Every 15 seconds: find active policies; check their listings; if a price is below the price paid, obtain a proven reading; after the gap obtain a second; submit; call `claim`. It must be safe to restart and to run twice. It holds no special permission in any contract.
 
 **Store.** Every visitor session gets its own copies of the products, with unique listing IDs. Otherwise one judge lowering a price would break the demo for another. Catalogue: 12 to 16 items, among them one of $120.00 that drops to $95.00 for the video and several under $10. So that public visitors cannot drain the pool, the live site protects only purchases up to $10.00 (`COVER_UP_TO_CENTS`). Limit each session to 3 protections.
+
+**Payment.** A checkout fixes the prices for 15 minutes. The shopper's wallet signs one token transfer of exactly that amount to the store's account (the "till"), and the payment's number is part of the address they sign. The store sends it, keeps its hash before sending, and creates the orders only when the network has confirmed it. While that transaction may still succeed, no other is sent, so a double click, a crash or a lost answer can neither charge twice nor lose a payment. A new wallet gets $10.00 of test money once (`STARTER_CENTS`), at most 50 wallets a day (`STARTERS_PER_DAY`) and 3 for each network address. The till holds no role in any contract.
 
 **Wallet.** `smart-account-kit` with a relayer that pays network fees. The shared demo relayer may refuse our domain, so deploy our own copy of its relayer proxy. Fallback: Varial, with a clear "enable USDC" step that creates the trustline.
 

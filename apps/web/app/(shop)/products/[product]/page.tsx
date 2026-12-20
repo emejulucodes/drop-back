@@ -66,8 +66,8 @@ export default async function ProductPage({ params }: Props) {
           />
           <ul className={styles.sure}>
             <li>
-              <Icon name="alert" size={22} />A demonstration: no payment is
-              taken and nothing is delivered.
+              <Icon name="alert" size={22} />A demonstration: you pay with test
+              money, and nothing is delivered.
             </li>
           </ul>
         </div>

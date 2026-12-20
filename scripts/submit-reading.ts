@@ -7,7 +7,12 @@ import assert from "node:assert/strict";
 import { Client as Attest } from "@dropback/bindings/attest";
 import { rpc } from "@stellar/stellar-sdk";
 import { readDeployment, writeDeployment } from "./lib/deployment.ts";
-import { LocalServices, observe, type SignedPrice } from "./lib/local.ts";
+import {
+  LocalServices,
+  observe,
+  type SignedPrice,
+  storeKeysFromEnv,
+} from "./lib/local.ts";
 import {
   clientOptions,
   explorer,
@@ -31,7 +36,7 @@ const services = new LocalServices();
 const watcherUrls = await services.startWatchers(
   [1, 2, 3].map((n) => keyFromEnv(`WATCHER_${n}_SECRET`)),
   contractId,
-  await services.startStore(keyFromEnv("STORE_SIGNING_SECRET"), policyId),
+  await services.startStore(storeKeysFromEnv(), policyId),
 );
 const observedAt = Math.floor(Date.now() / 1000);
 const [first, second, third] = (await Promise.all(

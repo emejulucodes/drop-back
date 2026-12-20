@@ -66,4 +66,29 @@ export const MIGRATIONS: readonly (readonly [name: string, sql: string])[] = [
       cursor text NOT NULL
     );`,
   ],
+  [
+    "payments",
+    `CREATE TABLE payments (
+      id text PRIMARY KEY,
+      session_id text NOT NULL REFERENCES sessions,
+      items jsonb NOT NULL,
+      total_cents integer NOT NULL CHECK (total_cents > 0),
+      created_at bigint NOT NULL,
+      tx text UNIQUE,
+      valid_until bigint,
+      paid_at bigint
+    );
+    CREATE INDEX payments_session ON payments (session_id);
+    -- Empty for orders from before payments were real.
+    ALTER TABLE orders ADD COLUMN payment_tx text REFERENCES payments (tx);
+    -- Test money given to new wallets, once each.
+    CREATE TABLE starters (
+      wallet text PRIMARY KEY,
+      day bigint NOT NULL,
+      tx text NOT NULL UNIQUE,
+      valid_until bigint NOT NULL,
+      confirmed boolean NOT NULL
+    );
+    CREATE INDEX starters_day ON starters (day);`,
+  ],
 ];

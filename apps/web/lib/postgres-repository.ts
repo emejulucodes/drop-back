@@ -2,10 +2,13 @@ import type { Database } from "./database.ts";
 import type { Passkey, SavedWallet } from "./passkey.ts";
 import type {
   Listing,
-  NewOrder,
+  NewPayment,
   Order,
+  Payment,
+  PaymentItem,
   ReceiptAnswer,
   ReceiptLimits,
+  Starter,
   StoreRepository,
 } from "./repository.ts";
 
@@ -84,15 +87,125 @@ export class PostgresRepository implements StoreRepository {
     return rows.length === 1;
   }
 
-  async createOrder(order: NewOrder) {
+  async createPayment({ id, sessionId, createdAt, items }: NewPayment) {
     const rows = await this.#rows(
-      `INSERT INTO orders
-         (id, session_id, listing_id, product, price_paid_cents, created_at)
-       SELECT $1, session_id, id, product, price_cents, $4
-       FROM listings WHERE id = $3 AND session_id = $2 RETURNING *`,
-      [order.id, order.sessionId, order.listingId, order.createdAt],
+      `INSERT INTO payments (id, session_id, created_at, items, total_cents)
+       SELECT $1, $2, $3::bigint,
+         jsonb_agg(jsonb_build_object(
+           'orderId', item.order_id, 'listingId', listings.id,
+           'product', listings.product, 'priceCents', listings.price_cents
+         ) ORDER BY item.position),
+         sum(listings.price_cents)
+       FROM unnest($4::text[], $5::text[])
+         WITH ORDINALITY AS item (order_id, listing_id, position)
+       JOIN listings ON listings.id = item.listing_id
+         AND listings.session_id = $2
+       HAVING count(*) > 0 AND count(*) = cardinality($4::text[])
+       RETURNING *`,
+      [
+        id,
+        sessionId,
+        createdAt,
+        items.map((item) => item.orderId),
+        items.map((item) => item.listingId),
+      ],
     );
-    return rows.map(toOrder)[0];
+    return rows.map(toPayment)[0];
+  }
+
+  async payment(sessionId: string, paymentId: string) {
+    const rows = await this.#rows(
+      "SELECT * FROM payments WHERE id = $2 AND session_id = $1",
+      [sessionId, paymentId],
+    );
+    return rows.map(toPayment)[0];
+  }
+
+  async sentPayments(sessionId: string) {
+    const rows = await this.#rows(
+      `SELECT * FROM payments
+       WHERE session_id = $1 AND tx IS NOT NULL AND paid_at IS NULL`,
+      [sessionId],
+    );
+    return rows.map(toPayment);
+  }
+
+  async startPayment(id: string, tx: string, validUntil: number) {
+    const rows = await this.#rows(
+      `UPDATE payments SET tx = $2, valid_until = $3
+       WHERE id = $1 AND tx IS NULL RETURNING id`,
+      [id, tx, validUntil],
+    );
+    return rows.length === 1;
+  }
+
+  async clearPayment(id: string, tx: string) {
+    await this.#rows(
+      `UPDATE payments SET tx = NULL, valid_until = NULL
+       WHERE id = $1 AND tx = $2 AND paid_at IS NULL`,
+      [id, tx],
+    );
+  }
+
+  /** One statement: there is never a payment without its orders. */
+  async finishPayment(id: string, tx: string, at: number) {
+    await this.#rows(
+      `WITH paid AS (
+         UPDATE payments SET paid_at = $3
+         WHERE id = $1 AND tx = $2 AND paid_at IS NULL RETURNING *
+       )
+       INSERT INTO orders (
+         id, session_id, listing_id, product, price_paid_cents, created_at,
+         payment_tx
+       )
+       SELECT item."orderId", paid.session_id, item."listingId", item.product,
+         item."priceCents", paid.created_at, paid.tx
+       FROM paid, jsonb_to_recordset(paid.items) AS item (
+         "orderId" text, "listingId" text, product text, "priceCents" integer
+       )`,
+      [id, tx, at],
+    );
+  }
+
+  async starter(wallet: string): Promise<Starter | undefined> {
+    const [row] = await this.#rows("SELECT * FROM starters WHERE wallet = $1", [
+      wallet,
+    ]);
+    return (
+      row && {
+        wallet,
+        day: Number(row.day),
+        tx: String(row.tx),
+        validUntil: Number(row.valid_until),
+        confirmed: row.confirmed === true,
+      }
+    );
+  }
+
+  /** Requests at the same moment can pass the day's limit by a few. */
+  async addStarter(starter: Starter, perDay: number) {
+    const { confirmed, day, tx, validUntil, wallet } = starter;
+    const rows = await this.#rows(
+      `INSERT INTO starters (wallet, day, tx, valid_until, confirmed)
+       SELECT $1, $2::bigint, $3, $4::bigint, $5::boolean
+       WHERE (SELECT count(*) FROM starters WHERE day = $2::bigint) < $6::bigint
+       ON CONFLICT DO NOTHING RETURNING wallet`,
+      [wallet, day, tx, validUntil, confirmed, perDay],
+    );
+    return rows.length === 1;
+  }
+
+  async confirmStarter(wallet: string) {
+    await this.#rows("UPDATE starters SET confirmed = true WHERE wallet = $1", [
+      wallet,
+    ]);
+  }
+
+  async removeStarter(wallet: string, tx: string) {
+    await this.#rows("DELETE FROM starters WHERE wallet = $1 AND tx = $2", [
+      wallet,
+      tx,
+    ]);
   }
 
   async order(sessionId: string, orderId: string) {
@@ -193,7 +306,7 @@ export class PostgresRepository implements StoreRepository {
     sessionId: string,
   ) {
     // Asked first: the new link itself would make the session look taken.
-    const isFree = !(await this.hasPasskey(sessionId));
+    const isFree = (await this.wallets(sessionId)).length === 0;
     const [row] = await this.#rows(
       `INSERT INTO passkeys (credential_id, public_key, session_id, wallet)
        VALUES ($1, $2, $3, $4)
@@ -215,6 +328,8 @@ export class PostgresRepository implements StoreRepository {
              AND own.product = listings.product AND NOT own.retired
          )
          WHERE session_id = $1
+       ), moved_payments AS (
+         UPDATE payments SET session_id = $2 WHERE session_id = $1
        )
        UPDATE orders SET session_id = $2, protection = protection + (
          SELECT coalesce(max(protection), 0) FROM orders WHERE session_id = $2
@@ -236,12 +351,13 @@ export class PostgresRepository implements StoreRepository {
     }));
   }
 
-  async hasPasskey(sessionId: string) {
+  async wallets(sessionId: string) {
     const rows = await this.#rows(
-      "SELECT FROM passkeys WHERE session_id = $1 LIMIT 1",
+      `SELECT wallet->>'contractId' AS id FROM passkeys
+       WHERE session_id = $1 ORDER BY created_at`,
       [sessionId],
     );
-    return rows.length === 1;
+    return rows.map(({ id }) => String(id));
   }
 }
 
@@ -252,4 +368,17 @@ const toOrder = (row: Record<string, unknown>): Order => ({
   product: String(row.product),
   pricePaidCents: Number(row.price_paid_cents),
   createdAt: Number(row.created_at),
+  ...(row.payment_tx !== null && { tx: String(row.payment_tx) }),
+});
+
+const toPayment = (row: Record<string, unknown>): Payment => ({
+  id: String(row.id),
+  sessionId: String(row.session_id),
+  totalCents: Number(row.total_cents),
+  items: row.items as PaymentItem[],
+  createdAt: Number(row.created_at),
+  ...(row.tx !== null && {
+    sent: { tx: String(row.tx), validUntil: Number(row.valid_until) },
+  }),
+  ...(row.paid_at !== null && { paidAt: Number(row.paid_at) }),
 });

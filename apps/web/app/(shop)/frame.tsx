@@ -65,7 +65,8 @@ export async function ShopFrame({ children }: { children: ReactNode }) {
             </Link>
             <p className={styles.footerNote}>
               Halfwatt is a demonstration shop for DropBack. Its products and
-              brands are invented, no payment is taken and nothing is delivered.
+              brands are invented, you pay with test money that has no value,
+              and nothing is delivered.
             </p>
           </div>
           <nav aria-label="Departments">

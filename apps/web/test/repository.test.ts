@@ -9,6 +9,7 @@ import type { Passkey } from "../lib/passkey.ts";
 import { PostgresRepository } from "../lib/postgres-repository.ts";
 import type { StoreRepository } from "../lib/repository.ts";
 import { WALLET } from "./device.ts";
+import { complete } from "./shop.ts";
 
 // Every version must behave the same. PGlite is Postgres compiled to run in
 // this process. CI sets TEST_DATABASE_URL to repeat the tests on a real server,
@@ -41,12 +42,14 @@ async function session(repository: StoreRepository) {
   const other = { id: id(), product: "socks", priceCents: 500 };
   await repository.createSession(sessionId, [listing, other]);
   const order = (listingId = listing.id) =>
-    repository.createOrder({
-      id: id(),
-      sessionId,
-      listingId,
-      createdAt: 1_800_000_000,
-    });
+    repository
+      .createPayment({
+        id: id(),
+        sessionId,
+        createdAt: 1_800_000_000,
+        items: [{ orderId: id(), listingId }],
+      })
+      .then((payment) => payment && complete(repository, payment));
   return { sessionId, listing, other, order };
 }
 
@@ -125,10 +128,96 @@ for (const [name, start] of versions) {
       product: "mug",
       pricePaidCents: 800,
       createdAt: 1_800_000_000,
+      tx: order.tx,
     });
+    assert(order.tx);
     await repository.dropPrice(a.sessionId, a.listing.id, 640, 1_800_000_100);
     assert.deepEqual(await repository.order(a.sessionId, order.id), order);
     assert.equal((await a.order())?.pricePaidCents, 640);
+  });
+
+  test(`${name}: one payment makes its orders once`, async () => {
+    const repository = await ready;
+    const { sessionId, listing, other } = await session(repository);
+    const stranger = await session(repository);
+    const open = (...listings: string[]) =>
+      repository.createPayment({
+        id: id(),
+        sessionId,
+        createdAt: 1_800_000_000,
+        items: listings.map((listingId) => ({ orderId: id(), listingId })),
+      });
+    assert.equal(await open(), undefined);
+    assert.equal(await open(listing.id, stranger.listing.id), undefined);
+    const payment = await open(listing.id, other.id);
+    assert(payment);
+    assert.equal(payment.totalCents, 1_300);
+    assert.deepEqual(
+      payment.items.map(({ product, priceCents }) => [product, priceCents]),
+      [
+        ["mug", 800],
+        ["socks", 500],
+      ],
+    );
+    // A price that falls during the checkout does not change what was signed.
+    await repository.dropPrice(sessionId, listing.id, 640, 1_800_000_001);
+    assert.deepEqual(await repository.payment(sessionId, payment.id), payment);
+    assert.equal(
+      await repository.payment(stranger.sessionId, payment.id),
+      undefined,
+    );
+
+    const [a, b, c] = [id(), id(), id()];
+    const started = await Promise.all(
+      [a, b, c].map((tx) => repository.startPayment(payment.id, tx, 9)),
+    );
+    assert.equal(started.filter(Boolean).length, 1);
+    const waiting = await repository.sentPayments(sessionId);
+    const tx = waiting[0]?.sent?.tx ?? "";
+    assert.deepEqual(waiting, [{ ...payment, sent: { tx, validUntil: 9 } }]);
+    await repository.finishPayment(payment.id, id(), 5);
+    assert.deepEqual(await repository.orders(sessionId), [], "another tx");
+    await repository.clearPayment(payment.id, tx);
+    assert.deepEqual(await repository.sentPayments(sessionId), []);
+    assert.equal(await repository.startPayment(payment.id, tx, 9), true);
+
+    const finish = () => repository.finishPayment(payment.id, tx, 5);
+    await Promise.all([finish(), finish(), finish()]);
+    await repository.clearPayment(payment.id, tx);
+    assert.equal(await repository.startPayment(payment.id, b, 9), false);
+    const orders = await repository.orders(sessionId);
+    assert.deepEqual(
+      orders.map((order) => [order.product, order.pricePaidCents]).sort(),
+      [
+        ["mug", 800],
+        ["socks", 500],
+      ],
+    );
+    assert.deepEqual(await repository.payment(sessionId, payment.id), {
+      ...payment,
+      sent: { tx, validUntil: 9 },
+      paidAt: 5,
+    });
+  });
+
+  test(`${name}: a wallet gets one starter`, async () => {
+    const repository = await ready;
+    const [wallet, day] = [id(), nextDay()];
+    const starter = { wallet, day, tx: id(), validUntil: 9, confirmed: false };
+    const add = (change: object, perDay = 2) =>
+      repository.addStarter({ ...starter, tx: id(), ...change }, perDay);
+    assert.equal(await repository.starter(wallet), undefined);
+    assert.equal(await add({ tx: starter.tx }), true);
+    assert.equal(await add({ day: nextDay() }), false);
+    assert.deepEqual(await repository.starter(wallet), starter);
+    assert.equal(await add({ wallet: id() }, 1), false);
+    assert.equal(await add({ wallet: id() }), true);
+    await repository.confirmStarter(wallet);
+    assert.equal((await repository.starter(wallet))?.confirmed, true);
+    await repository.removeStarter(wallet, "another");
+    assert(await repository.starter(wallet));
+    await repository.removeStarter(wallet, starter.tx);
+    assert.equal(await repository.starter(wallet), undefined);
   });
 
   test(`${name}: orders are private to their session`, async () => {
@@ -259,14 +348,21 @@ for (const [name, start] of versions) {
     const later = await session(repository);
     const passkey = newPasskey();
     const { sessionId } = first;
-    assert.equal(await repository.hasPasskey(sessionId), false);
+    assert.deepEqual(await repository.wallets(sessionId), []);
     assert.equal(await repository.linkPasskey(passkey, sessionId), sessionId);
-    assert.equal(await repository.hasPasskey(sessionId), true);
+    assert.deepEqual(await repository.wallets(sessionId), [WALLET.contractId]);
     assert.deepEqual(await repository.passkeys(passkey.credentialId), [
       passkey,
     ]);
 
     const orders = [await first.order(), await later.order()];
+    const open = await repository.createPayment({
+      id: id(),
+      sessionId: later.sessionId,
+      createdAt: 1_800_000_000,
+      items: [{ orderId: id(), listingId: later.other.id }],
+    });
+    assert(open);
     const ask = async (owner: string, index: number) =>
       repository.allowReceipt(owner, orders[index]?.id ?? "", 200, roomy);
     assert.equal(await ask(first.sessionId, 0), "allowed");
@@ -279,6 +375,7 @@ for (const [name, start] of versions) {
     const ids = (await repository.orders(sessionId)).map((order) => order.id);
     assert.deepEqual(ids.sort(), orders.map((order) => order?.id).sort());
     assert.deepEqual(await repository.orders(later.sessionId), []);
+    assert(await repository.payment(sessionId, open.id), "an open checkout");
     assert.equal(await ask(sessionId, 0), "allowed");
     assert.equal(await ask(sessionId, 1), "allowed");
     // One of each product is for sale. The other still has its own price.

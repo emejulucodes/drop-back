@@ -16,18 +16,31 @@ const TOPICS: { title: string; questions: [string, ReactNode][] }[] = [
       [
         "How do I protect something?",
         <>
-          Buy it in the shop. On the order page, press "Protect this purchase"
-          and confirm with your fingerprint, face or screen lock. You can also
-          open it later from <Link href="/orders">My orders</Link>.
+          Buy it in the shop with your test money. On the order page, press
+          "Protect this purchase" and confirm with your fingerprint, face or
+          screen lock. You can also open it later from{" "}
+          <Link href="/orders">My orders</Link>.
         </>,
       ],
       [
         "Why does my device ask me twice the first time?",
-        "The first touch creates your wallet. The second one protects the purchase. After that, one touch is enough.",
+        "The first touch creates your wallet. The second one pays. After that, one touch is enough for each payment or protection.",
+      ],
+      [
+        "Where does my test money come from?",
+        "The shop gives each new wallet a little, once, so that you can buy something cheap. Only a limited number of new wallets get it each day. You can spend what DropBack pays you too.",
+      ],
+      [
+        "The connection broke while I was paying.",
+        <>
+          Press the button again, or look under{" "}
+          <Link href="/orders">My orders</Link>. The shop first checks whether
+          the network took your payment, so you cannot pay twice.
+        </>,
       ],
       [
         "It says my device did not confirm.",
-        "Nothing was protected. Press the button again. If nothing appears, check that your device has a screen lock, and open this site in its main browser rather than inside another app.",
+        "Nothing was paid or protected. Press the button again. If nothing appears, check that your device has a screen lock, and open this site in its main browser rather than inside another app.",
       ],
       [
         "Can I protect something I bought last week?",
@@ -69,10 +82,8 @@ const TOPICS: { title: string; questions: [string, ReactNode][] }[] = [
       [
         "My orders have disappeared.",
         <>
-          If you protected at least one of them, open{" "}
-          <Link href="/orders">My orders</Link> and sign in with your passkey.
-          Orders that you never protected open only in the browser where you
-          placed them. Protections pay out either way.
+          Open <Link href="/orders">My orders</Link> and sign in with the
+          passkey that you paid with. Protections pay out either way.
         </>,
       ],
       [

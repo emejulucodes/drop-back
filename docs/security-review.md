@@ -38,6 +38,15 @@ F2 was also run on testnet, on temporary contracts with a 40-second period: two 
 | Make the store pay other fees | Ask the relay for a transfer, or for a call approved by its own account | The fee account's XLM | `apps/web/test/fee-payer.test.ts`: `pays for nothing else`, `never approves a call with its own account` |
 | Make a watcher sign a given price | Send a price, a wrong time, or a redirecting store | Forged readings | `services/watcher/test/watcher.test.ts`: `refuses a price sent by the caller`, `refuses a clock more than 5 seconds away from its own`, `never follows a redirect to another address` |
 
+Added with real payments on 20 December 2026:
+
+| Attack | What the attacker does | Would lose | Test |
+|---|---|---|---|
+| Order without paying | Ask for a checkout's order before, or without, a confirmed payment; use another visitor's checkout | Goods, and a free protected purchase | `apps/web/test/payments.test.ts`: `orders exist only after the payment succeeded`, `a failed payment makes no order and can be tried again`, `a refused, old or foreign checkout is not paid` |
+| Two orders for one payment | Send the same payment many times at once, or again later | One free order each time | `paying many times at once, and again later, pays once`; repository: `one payment makes its orders once` |
+| Pay less, or pay somebody else | Approve a smaller amount or another address | The price | The store builds the transfer itself. An approval for anything else does not match it, and the network refuses it |
+| Empty the till with new wallets | Ask for test money again and again | The till's test tokens | `a wallet gets its test money once, and a day has a limit`. Also 3 wallets a day for each network address |
+
 `pnpm audit` found no known vulnerability. No Stellar secret key or Reclaim token is in the Git history.
 
 ## Risks that remain

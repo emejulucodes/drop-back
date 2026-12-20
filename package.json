@@ -20,6 +20,7 @@
     "reading:testnet": "pnpm --filter @dropback/scripts reading:testnet",
     "zktls:e2e": "pnpm --filter @dropback/scripts zktls:e2e",
     "zktls:testnet": "pnpm --filter @dropback/scripts zktls:testnet",
+    "till:testnet": "pnpm --filter @dropback/scripts till:testnet",
     "demo": "pnpm --filter @dropback/scripts demo",
     "wallet:testnet": "pnpm --filter @dropback/scripts wallet:testnet",
     "e2e:testnet": "pnpm --filter @dropback/scripts e2e:testnet"

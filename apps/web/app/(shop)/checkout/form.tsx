@@ -1,37 +1,83 @@
-import { formatUsd } from "../../../lib/format.ts";
-import { WINDOW_DAYS } from "../../../lib/rules.ts";
+import Link from "next/link";
+import { formatUsd, formatUsdc } from "../../../lib/format.ts";
+import { toStroops, WINDOW_DAYS } from "../../../lib/rules.ts";
+import type { ShopperWallet } from "../../../lib/shopper-wallet.ts";
 import type { Offer } from "../../../lib/store.ts";
 import { Icon } from "../../ui/icons.tsx";
 import { Price } from "../card.tsx";
 import { Picture } from "../picture.tsx";
 import styles from "../shop.module.css";
-import { PlaceOrder } from "./place-order.tsx";
+import { Pay } from "./pay.tsx";
 
-/** SIMULATED: it asks for no address and no card, because it uses neither. */
+/** The payment is real, in test money. SIMULATED: nothing is delivered. */
 export function CheckoutForm({
   covered,
-  fromBag = false,
+  canPay,
   offers,
+  starterCents,
+  wallet,
 }: {
   /** Whether every product can be protected. */
   covered: boolean;
-  fromBag?: boolean;
+  /** Whether this server has the accounts that a payment needs. */
+  canPay: boolean;
   offers: Offer[];
+  /** The test money that a new wallet gets. */
+  starterCents: number;
+  wallet?: ShopperWallet;
 }) {
   const total = offers.reduce((sum, { priceCents }) => sum + priceCents, 0);
+  const isTooDear = wallet
+    ? wallet.stroops !== undefined && wallet.stroops < toStroops(total)
+    : total > starterCents;
+
+  function payment() {
+    if (!canPay) {
+      return (
+        <p>
+          This shop cannot take payments: it has no accounts for them
+          (RELAYER_SECRET and TILL_SECRET).
+        </p>
+      );
+    }
+    if (isTooDear) {
+      return (
+        <div data-too-dear>
+          <p>
+            {wallet
+              ? `Your wallet holds $${formatUsdc(wallet.stroops ?? 0n)} of test money, so it cannot pay for this.`
+              : `A new wallet gets ${formatUsd(starterCents)} of test money, so it cannot pay for this.`}
+          </p>
+          <Link className={styles.button} href="/shop">
+            Choose something cheaper
+          </Link>
+        </div>
+      );
+    }
+    return (
+      <Pay
+        products={offers.map(({ product }) => product.id)}
+        totalCents={total}
+      />
+    );
+  }
+
   return (
     <div className={styles.page}>
       <div className={styles.pageTop}>
         <h1>Checkout</h1>
       </div>
-      <form action="/api/orders" className={styles.split} method="post">
+      <div className={styles.split}>
         <ul className={styles.steps}>
           <li>
             <Icon name="wallet" size={28} />
             <p>
               <strong>Payment</strong>
-              Simulated checkout; no payment is taken. You will not be asked for
-              a card.
+              {wallet
+                ? "You pay from your wallet, with test money on the Stellar test network. "
+                : `You pay with test money on the Stellar test network, so no card is needed. We create your wallet now and put ${formatUsd(starterCents)} in it. `}
+              {wallet?.stroops !== undefined &&
+                `It holds $${formatUsdc(wallet.stroops)}.`}
             </p>
           </li>
           <li>
@@ -57,7 +103,6 @@ export function CheckoutForm({
           <ul className={styles.items}>
             {offers.map((offer) => (
               <li key={offer.product.id}>
-                <input name="product" type="hidden" value={offer.product.id} />
                 <span
                   className={styles.thumb}
                   style={{
@@ -79,10 +124,9 @@ export function CheckoutForm({
             <span>Total</span>
             <span className={styles.amount}>{formatUsd(total)}</span>
           </p>
-          {fromBag && <input name="bag" type="hidden" value="1" />}
-          <PlaceOrder />
+          {payment()}
         </section>
-      </form>
+      </div>
     </div>
   );
 }

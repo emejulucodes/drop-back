@@ -1,12 +1,21 @@
 // The shopper's passkey wallet. Runs in the browser only.
 import { Client as Policies } from "@dropback/bindings/policy";
-import { Networks, type xdr } from "@stellar/stellar-sdk";
+import { type Transfer, transferApproval } from "@dropback/shared/transfer";
+import { Networks, rpc, type xdr } from "@stellar/stellar-sdk";
 import {
   IndexedDBStorage,
   SmartAccountKit,
   type TransactionResult,
 } from "smart-account-kit";
+import {
+  type Checkout,
+  checkoutStatus,
+  openCheckout,
+  sendPayment,
+} from "./checkout.ts";
+import { formatUsd, formatUsdc } from "./format.ts";
 import type { SavedWallet } from "./passkey.ts";
+import { ShopperError } from "./shopper-error.ts";
 import { savedWallet } from "./sign-in.ts";
 import type { SignedReceipt } from "./store.ts";
 import { WALLET_WASM_HASH, WEBAUTHN_VERIFIER } from "./wallet-config.ts";
@@ -27,18 +36,75 @@ const PASSKEY_RULE = 0;
 const SIGNATURE_LEDGERS = 120;
 
 export type Progress = "wallet" | "creating" | "approval" | "sending";
-
-/** An error whose message is written for the shopper. */
-export class ShopperError extends Error {}
+type OnProgress = (progress: Progress) => void;
 
 /**
  * Protects an order and returns the transaction's hash. Creates the wallet
  * first if this browser has none. It is safe to call again after a failure.
  */
-export async function protectOrder(
+export function protectOrder(
   orderId: string,
   policyContractId: string,
-  onProgress: (progress: Progress) => void,
+  onProgress: OnProgress,
+): Promise<string> {
+  return withWallet(
+    "Your device did not confirm the passkey, so nothing was protected.",
+    onProgress,
+    (owner) => prepareCall(orderId, owner, policyContractId),
+    async ({ approval, func, latestLedger }, { approve, saved }) => {
+      const approved = await approve(approval, latestLedger);
+      onProgress("sending");
+      return send(func, approved, await saved());
+    },
+  );
+}
+
+/**
+ * Pays for products and returns the page to show. `totalCents` is what the
+ * shopper sees; a different price is never charged. It is safe to call again
+ * after a failure: it first finds out what became of the last attempt.
+ */
+export async function payForProducts(
+  products: string[],
+  totalCents: number,
+  onProgress: OnProgress,
+): Promise<string> {
+  const checkout = await openCheckout(products, totalCents);
+  const before = await checkoutStatus(checkout);
+  if (before) return before;
+  const { pay } = checkout;
+  const transfer = { ...pay, stroops: BigInt(pay.stroops) };
+  return withWallet(
+    "Your device did not confirm the passkey, so nothing was paid.",
+    onProgress,
+    (owner) => preparePayment(checkout, transfer, owner),
+    async ({ approval, latestLedger }, { approve, saved }) => {
+      const approved = await approve(approval, latestLedger);
+      onProgress("sending");
+      const text = approved.toXdr("base64");
+      return sendPayment(checkout, text, await saved());
+    },
+  );
+}
+
+interface OpenWallet {
+  approve(
+    entry: xdr.SorobanAuthorizationEntry,
+    latestLedger: number,
+  ): Promise<xdr.SorobanAuthorizationEntry>;
+  /** What another browser needs to open this wallet. */
+  saved(): Promise<SavedWallet | undefined>;
+}
+
+/**
+ * Opens or creates this browser's wallet and lets it act. `prepare` gets the
+ * wallet's address and runs while the network still creates the wallet.
+ */
+async function withWallet<T>(
+  cancelled: string,
+  onProgress: OnProgress,
+  prepare: (owner: string) => Promise<T>,
+  act: (prepared: T, wallet: OpenWallet) => Promise<string>,
 ): Promise<string> {
   const kit = new SmartAccountKit({
     ...NETWORK,
@@ -51,36 +117,63 @@ export async function protectOrder(
     indexerUrl: false,
   });
   try {
-    let early: { owner: string; call: Promise<ProtectionCall> } | undefined;
-    const prepare = (owner: string) =>
-      prepareCall(orderId, owner, policyContractId);
-    // The address of a new wallet is known before the network has it, so the
-    // receipt need not wait for that.
+    let early: { owner: string; result: Promise<T> } | undefined;
+    // The address of a new wallet is known before the network has it.
     kit.events.once("credentialCreated", ({ credential }) => {
       onProgress("creating");
       const owner = credential.contractId;
-      early = { owner, call: prepare(owner) };
-      early.call.catch(() => {}); // reported below, after the wallet's result
+      early = { owner, result: prepare(owner) };
+      early.result.catch(() => {}); // reported below, after the wallet's result
     });
     onProgress("wallet");
     const owner = await openWallet(kit);
-    const call = await (early?.owner === owner ? early.call : prepare(owner));
-    onProgress("approval");
-    const approved = await kit.signAuthEntry(call.approval, {
-      contextRuleIds: [PASSKEY_RULE],
-      expiration: call.latestLedger + SIGNATURE_LEDGERS,
+    const prepared = await (early?.owner === owner
+      ? early.result
+      : prepare(owner));
+    return await act(prepared, {
+      approve(entry, latestLedger) {
+        onProgress("approval");
+        return kit.signAuthEntry(entry, {
+          contextRuleIds: [PASSKEY_RULE],
+          expiration: latestLedger + SIGNATURE_LEDGERS,
+        });
+      },
+      async saved() {
+        return kit.credentialId ? savedWallet(kit.credentialId) : undefined;
+      },
     });
-    onProgress("sending");
-    const wallet = kit.credentialId && (await savedWallet(kit.credentialId));
-    return await send(call.func, approved, wallet || undefined);
   } catch (error) {
-    if (wasCancelled(error)) {
-      throw new ShopperError(
-        "Your device did not confirm the passkey, so nothing was protected.",
-      );
-    }
+    if (wasCancelled(error)) throw new ShopperError(cancelled);
     throw error;
   }
+}
+
+/** Makes sure that the wallet has the money, and says what it must sign. */
+async function preparePayment(
+  checkout: Checkout,
+  transfer: Transfer,
+  owner: string,
+) {
+  const [balance, { sequence: latestLedger }] = await Promise.all([
+    readBalance(checkout.id, owner),
+    new rpc.Server(NETWORK.rpcUrl).getLatestLedger(),
+  ]);
+  if (balance < transfer.stroops) {
+    throw new ShopperError(
+      `Your wallet holds $${formatUsdc(balance)} of test money, and this costs ${formatUsd(checkout.totalCents)}. Nothing was paid. Please choose something cheaper.`,
+    );
+  }
+  return { approval: transferApproval(transfer, owner), latestLedger };
+}
+
+/** What the wallet holds. The shop gives a new one its test money first. */
+async function readBalance(checkout: string, wallet: string): Promise<bigint> {
+  const response = await fetch("/api/wallet", {
+    method: "POST",
+    body: JSON.stringify({ checkout, wallet }),
+  });
+  if (!response.ok) throw new Error(`the wallet's balance: ${response.status}`);
+  return BigInt((await response.json()).stroops);
 }
 
 interface ProtectionCall {

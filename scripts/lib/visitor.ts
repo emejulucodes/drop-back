@@ -1,4 +1,10 @@
 import assert from "node:assert/strict";
+import { transferApproval } from "@dropback/shared/transfer";
+import { authorizeEntry, type Keypair } from "@stellar/stellar-sdk";
+import { PASSPHRASE, server } from "./network.ts";
+
+/** About 10 minutes. */
+const SIGNATURE_LEDGERS = 120;
 
 /** The store's answer; see apps/web/lib/store.ts. */
 interface SignedReceipt {
@@ -13,6 +19,14 @@ interface SignedReceipt {
   store_signature: string;
 }
 
+/** The answer of apps/web/app/api/checkout/route.ts. */
+export interface Checkout {
+  id: string;
+  total_cents: number;
+  listing_ids: string[];
+  pay: { token: string; to: string; stroops: string };
+}
+
 /** Uses the demo store over HTTP as a browser does, keeping its cookie. */
 export class StoreVisitor {
   readonly #storeUrl: string;
@@ -22,11 +36,31 @@ export class StoreVisitor {
     this.#storeUrl = storeUrl;
   }
 
-  /** SIMULATED checkout. Returns the path of the order's page. */
-  async buy(product: string): Promise<string> {
-    const body = new URLSearchParams({ product });
-    const response = await this.#post("/api/orders", body, 303);
-    return response.headers.get("location") ?? "";
+  /** Opens a checkout, which fixes the price. No money moves. */
+  async checkout(product: string): Promise<Checkout> {
+    const body = JSON.stringify({ products: [product] });
+    return (await this.#post("/api/checkout", body, 200)).json();
+  }
+
+  /**
+   * Pays an open checkout from an ordinary account, with a real transfer.
+   * Returns the path of the order's page.
+   */
+  async pay({ id, pay }: Checkout, payer: Keypair): Promise<string> {
+    const { sequence } = await server.getLatestLedger();
+    const approval = await authorizeEntry(
+      transferApproval(
+        { ...pay, stroops: BigInt(pay.stroops) },
+        payer.publicKey(),
+      ),
+      payer,
+      sequence + SIGNATURE_LEDGERS,
+      PASSPHRASE,
+    );
+    const body = JSON.stringify({ approval: approval.toXdr("base64") });
+    const response = await this.#post(`/api/checkout/${id}`, body, 200);
+    const { page } = (await response.json()) as { page: string };
+    return page;
   }
 
   /** Asks for a receipt and returns the arguments of `create_policy`. */

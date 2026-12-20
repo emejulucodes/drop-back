@@ -57,8 +57,9 @@ async function Details() {
         </p>
         <h2>What is simulated</h2>
         <p>
-          The products and the checkout are not real. The contracts run on the
-          Stellar test network, so the money has no value.
+          The products are not real and nothing is delivered. The payments and
+          the contracts are real transactions, but on the Stellar test network,
+          so the money has no value. New visitors get a little of it from us.
           {chain.token === "tUSDC" &&
             " The pool holds tUSDC, our own test asset, instead of Circle's USDC. We put the money in ourselves."}
         </p>

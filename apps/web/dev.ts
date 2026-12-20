@@ -11,6 +11,9 @@ const SETTINGS = [
   "COVER_UP_TO_CENTS",
   "DAILY_LIMIT_CENTS",
   "RELAYER_SECRET",
+  "TILL_SECRET",
+  "STARTER_CENTS",
+  "STARTERS_PER_DAY",
 ];
 const file = new URL("../../.env", import.meta.url);
 const saved = existsSync(file) ? parseEnv(readFileSync(file, "utf8")) : {};

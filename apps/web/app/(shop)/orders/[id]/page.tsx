@@ -6,6 +6,7 @@ import { formatMoment, formatUsd } from "../../../../lib/format.ts";
 import { visit } from "../../../../lib/page.ts";
 import { readProtections } from "../../../../lib/protection-view.ts";
 import { getFeePayer, policyContractId } from "../../../../lib/server.ts";
+import { ExplorerLink } from "../../../explorer-link.tsx";
 import { Picture } from "../../picture.tsx";
 import styles from "../../shop.module.css";
 import { Cover } from "./cover.tsx";
@@ -29,8 +30,12 @@ export default async function OrderPage({
     <div className={styles.page}>
       <div className={styles.ordered}>
         <div>
-          <h1>Thank you. Your {name} is ordered.</h1>
+          <h1>Thank you for your order.</h1>
           <dl className={styles.rows}>
+            <div>
+              <dt>Item</dt>
+              <dd>{name}</dd>
+            </div>
             <div>
               <dt>Order</dt>
               <dd>{order.id.slice(0, 8).toUpperCase()}</dd>
@@ -41,13 +46,25 @@ export default async function OrderPage({
             </div>
             <div>
               <dt>You paid</dt>
-              <dd>{formatUsd(order.pricePaidCents)} (simulated)</dd>
+              <dd>
+                {formatUsd(order.pricePaidCents)}
+                {!order.tx && " (simulated, before payments were real)"}
+              </dd>
             </div>
             <div>
               <dt>Price now</dt>
               <dd>{formatUsd(price)}</dd>
             </div>
           </dl>
+          {order.tx && (
+            <details className={styles.proof} data-payment>
+              <summary>See the proof</summary>
+              <p>
+                Your payment is on the Stellar test network.{" "}
+                <ExplorerLink id={order.tx} />
+              </p>
+            </details>
+          )}
           <p>
             <Link className={styles.link} href="/orders">
               All my orders

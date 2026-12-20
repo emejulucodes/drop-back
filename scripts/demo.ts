@@ -2,9 +2,9 @@
 // Node.js and pnpm. It makes new temporary accounts and its own copy of the
 // contracts, so it uses no saved key and changes no file.
 //
-// SIMULATED: checkout takes no payment, the token is tUSDC (our own test asset,
-// because Circle's faucet cannot be automated), and this script plays the
-// shopper, the store admin and the keeper. All three watchers run on this
+// SIMULATED: the token is tUSDC (our own test asset, because Circle's faucet
+// cannot be automated), nothing is delivered, and this script plays the shopper,
+// the store admin and the keeper. The payment is a real testnet transfer. All three watchers run on this
 // computer; on the live site they run on separate hosts.
 import assert from "node:assert/strict";
 import { setTimeout as sleep } from "node:timers/promises";
@@ -13,7 +13,7 @@ import { Client as Claim } from "@dropback/bindings/claim";
 import { Client as Policy } from "@dropback/bindings/policy";
 import { Client as Pool } from "@dropback/bindings/pool";
 import { centsToStroops } from "@dropback/shared";
-import { Asset, Keypair, Operation, rpc } from "@stellar/stellar-sdk";
+import { Keypair, rpc } from "@stellar/stellar-sdk";
 import { Client as TokenClient } from "@stellar/stellar-sdk/contract";
 import { deploy } from "./lib/deploy.ts";
 import { LocalServices, observe, type SignedPrice } from "./lib/local.ts";
@@ -24,8 +24,8 @@ import {
   RPC_URL,
   send,
   sendExpectingFailure,
-  sendOperations,
 } from "./lib/network.ts";
+import { giveTokens } from "./lib/till.ts";
 import { StoreVisitor } from "./lib/visitor.ts";
 
 const PRODUCT = "keyboard"; // $120.00, drops to $95.00
@@ -54,26 +54,20 @@ async function run() {
   );
 
   heading("1. New accounts and contracts on testnet");
-  const [admin, issuer, shopper, anyone, store] = Array.from(
-    { length: 5 },
+  const [admin, issuer, shopper, anyone, store, relayer, till] = Array.from(
+    { length: 7 },
     () => Keypair.random(),
-  ) as [Keypair, Keypair, Keypair, Keypair, Keypair];
+  ) as [Keypair, Keypair, Keypair, Keypair, Keypair, Keypair, Keypair];
   const watchers = [1, 2, 3].map(() => Keypair.random());
   const [deployment] = await Promise.all([
     deploy({ admin, issuer, store, watchers }, "pnpm demo"),
     // `anyone` has no role in any contract. It sends the readings and claims.
     ensureFunded(anyone.publicKey()),
-    ensureFunded(shopper.publicKey()).then(() =>
-      // An ordinary account must accept the asset first.
-      sendOperations(
-        [
-          Operation.changeTrust({
-            asset: new Asset("tUSDC", issuer.publicKey()),
-          }),
-        ],
-        [shopper],
-      ),
-    ),
+    ensureFunded(relayer.publicKey()),
+    giveTokens(issuer, [
+      { key: shopper, amount: "120" },
+      { key: till, amount: "0" },
+    ]),
   ]);
   const id = (name: string) => deployment.contracts[name]?.id ?? "";
   const asAnyone = clientOptions(anyone);
@@ -87,8 +81,8 @@ async function run() {
   const token = await TokenClient.from<{
     balance(args: { id: string }): Promise<{ result: bigint }>;
   }>({ ...asAnyone, contractId: deployment.token.contract });
-  const balance = async () =>
-    (await token.balance({ id: shopper.publicKey() })).result;
+  const balance = async (key = shopper) =>
+    (await token.balance({ id: key.publicKey() })).result;
   pass(
     "four contracts deployed; pool funded with 1,000 tUSDC",
     deployment.transactions.fund_pool,
@@ -96,14 +90,23 @@ async function run() {
 
   heading("2. Buy for $120.00 and protect the purchase");
   const services = new LocalServices();
-  const storeUrl = await services.startStore(store, id("policy"));
+  const storeUrl = await services.startStore(
+    { signer: store, relayer, till },
+    id("policy"),
+  );
   const watcherUrls = await services.startWatchers(
     watchers,
     id("attest"),
     storeUrl,
   );
   const visitor = new StoreVisitor(storeUrl);
-  const order = await visitor.buy(PRODUCT);
+  const checkout = await visitor.checkout(PRODUCT);
+  const order = await visitor.pay(checkout, shopper);
+  assert.equal(await visitor.pay(checkout, shopper), order); // pays once
+  assert.equal(await balance(), 0n);
+  assert.equal(await balance(till), centsToStroops(PAID_CENTS));
+  const paymentTx = /\/tx\/([0-9a-f]{64})/.exec(await visitor.page(order))?.[1];
+  pass("the shop received exactly 120 tUSDC, once", paymentTx);
   const signed = await visitor.receipt(order, shopper.publicKey());
   const { listing_id } = signed.receipt;
   assert.equal(signed.receipt.price_paid_cents, PAID_CENTS);

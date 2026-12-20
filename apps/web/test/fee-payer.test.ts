@@ -1,7 +1,8 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { Address, Keypair, xdr } from "@stellar/stellar-sdk";
-import { parseRelayRequest, RelayRefused } from "../lib/fee-payer.ts";
+import { parseRelayRequest } from "../lib/fee-payer.ts";
+import { CallRefused } from "../lib/sender.ts";
 import { WALLET_WASM_HASH } from "../lib/wallet-config.ts";
 
 const POLICY = "CCCMTC22FOGEBKR22TUHQVELSW6YPLSWBH7EQLS5QTCSGZGKP5RFT7NG";
@@ -61,7 +62,7 @@ const body = (func: xdr.HostFunction, auth = [SHOPPER_ENTRY]) =>
     auth: auth.map((item) => item.toXdr("base64")),
   });
 const refuses = (text: string) =>
-  assert.throws(() => parseRelayRequest(text, POLICY), RelayRefused);
+  assert.throws(() => parseRelayRequest(text, POLICY), CallRefused);
 
 test("pays for creating a wallet and protecting a purchase", () => {
   for (const func of [

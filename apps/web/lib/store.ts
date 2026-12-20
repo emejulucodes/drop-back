@@ -6,6 +6,7 @@ import type { Passkey } from "./passkey.ts";
 import type {
   Listing,
   Order,
+  Payment,
   ReceiptAnswer,
   StoreRepository,
 } from "./repository.ts";
@@ -88,32 +89,45 @@ export class Store {
   }
 
   /**
-   * SIMULATED checkout: no payment is taken. A first purchase starts the
-   * visitor's session with private copies of all products.
+   * Opens a checkout: it fixes the prices and takes no money. A first checkout
+   * starts the visitor's session with private copies of all products. Every
+   * product becomes an order of its own once the payment has succeeded, because
+   * each is protected and paid out on its own.
    */
-  async buy(productId: string, sessionId?: string): Promise<Order | undefined> {
+  async checkout(
+    productIds: string[],
+    sessionId?: string,
+  ): Promise<Payment | undefined> {
     const { products, repository } = this.#options;
-    const product = products.find(({ id }) => id === productId);
-    if (!product) return undefined;
+    const wanted = products.filter(({ id }) => productIds.includes(id));
+    if (wanted.length === 0) return undefined;
     let session = sessionId;
     let listings = await this.#listings(session);
     if (!session || listings.length === 0) {
       session = randomId();
       listings = products.map(newListing);
       await repository.createSession(session, listings);
-    } else if (!findListing(listings, product)) {
-      // The shop began to sell this after the visitor's first purchase.
+    }
+    for (const product of wanted) {
+      // The shop began to sell this after the visitor's first checkout.
+      if (findListing(listings, product)) continue;
       await repository.addListing(session, newListing(product));
       listings = await this.#listings(session);
     }
-    const listing = findListing(listings, product);
-    if (!listing) return undefined;
-    return repository.createOrder({
+    return repository.createPayment({
       id: randomId(),
       sessionId: session,
-      listingId: listing.id,
       createdAt: this.#options.now(),
+      items: wanted.map((product) => ({
+        orderId: randomId(),
+        listingId: findListing(listings, product)?.id ?? "",
+      })),
     });
+  }
+
+  async payment(paymentId: string, sessionId?: string) {
+    if (!sessionId) return undefined;
+    return this.#options.repository.payment(sessionId, paymentId);
   }
 
   /** Returns false if the visitor has no such listing. */
@@ -162,9 +176,12 @@ export class Store {
     return this.#options.repository.passkeys(credentialId);
   }
 
-  /** Whether the visitor can come back with a passkey. */
-  async isSaved(sessionId?: string): Promise<boolean> {
-    return sessionId ? this.#options.repository.hasPasskey(sessionId) : false;
+  /**
+   * The visitor's wallets, by address. Without one, the visitor cannot come back
+   * to these orders from another browser.
+   */
+  async wallets(sessionId?: string): Promise<string[]> {
+    return sessionId ? this.#options.repository.wallets(sessionId) : [];
   }
 
   /** Signs what the shopper paid, so the contract need not trust the shopper. */

@@ -11,9 +11,9 @@
 | `keeper` | Container | Nothing; it only makes requests |
 | Secrets | `/opt/dropback/secrets/*.env`, readable by root only | Each container gets its own file |
 
-`store.env` also holds `RELAYER_SECRET`, the testnet account that pays shoppers' network fees. It has no role in any contract. When its balance runs low, fund it from Friendbot or replace it with a new funded account.
+`store.env` also holds `RELAYER_SECRET`, the testnet account that pays shoppers' network fees. It has no role in any contract. When its balance runs low, fund it from Friendbot or replace it with a new funded account. `TILL_SECRET` is the shop's own account: it takes payments and gives new wallets their test money.
 
-Only the store's signing key, the fee payer's key, the keeper's key and two watcher keys are on the server. The admin and token issuer keys are not.
+Only the store's signing key, the fee payer's key, the till's key, the keeper's key and two watcher keys are on the server. The admin and token issuer keys are not.
 
 **The two watchers are not independent.** They are on one server, next to the store, so whoever controls it could sign a false price. This is for the demo, and the site says so. When another person runs a watcher, put its address in `WATCHER_URLS` and remove `watcher2`.
 
@@ -22,8 +22,14 @@ Only the store's signing key, the fee payer's key, the keeper's key and two watc
 From the project folder, on a computer that can sign in to the server:
 
 ```bash
-git archive HEAD | ssh root@158.220.74.246 'tar -x -C /opt/dropback/src && cd /opt/dropback/src/deploy/live && docker compose build store && docker compose up -d'
+git archive HEAD | ssh root@158.220.74.246 'cd /opt/dropback && docker compose -f src/deploy/live/compose.yml exec -T db pg_dumpall -U postgres | gzip > backups/$(date -u +%Y%m%dT%H%M%SZ).sql.gz; mkdir src.new && tar -x -C src.new'
 ```
+
+```bash
+ssh root@158.220.74.246 'cd /opt/dropback && docker tag dropback dropback:before && mv src "src.$(date -u +%Y%m%dT%H%M%SZ)" && mv src.new src && cd src/deploy/live && docker compose build store && docker compose up -d'
+```
+
+Always unpack into an empty folder. Over the old one, files that we deleted stay behind and break the build. To go back, rename the folders again and run `docker tag dropback:before dropback` before `docker compose up -d`.
 
 If `nginx.conf` changed, copy it to the path above, run `nginx -t`, and reload only if that passes.
 

@@ -15,12 +15,12 @@ pnpm install && pnpm demo
 In two to three minutes, on Stellar testnet, it:
 
 1. creates temporary accounts and deploys its own copy of the four contracts;
-2. buys a $120.00 item in a local demo store and protects the purchase;
+2. buys a $120.00 item in a local demo store, pays with an on-chain transfer, and protects the purchase;
 3. drops the price to $95.00, and has three watchers read and sign it twice;
 4. claims, and checks that the shopper received exactly 25 tUSDC;
 5. tries a forged $1.00 reading and a second claim, and shows both fail on the ledger.
 
-Every step prints a link to its transaction. The exit code is 0 only if every check passed. Checkout is simulated, the token is our own test asset, and all three watchers run on your computer.
+Every step prints a link to its transaction. The exit code is 0 only if every check passed. Nothing is delivered, the token is our own test asset, and all three watchers run on your computer.
 
 ## Develop
 
@@ -29,7 +29,7 @@ Needs Node.js 22.19+, pnpm, rustup and Stellar CLI 30.1.0. `rust-toolchain.toml`
 | Task | Command |
 |---|---|
 | Install | `pnpm install` |
-| Run the site | `pnpm keys` once, then `pnpm dev` |
+| Run the site | `pnpm keys` and `pnpm till:testnet` once, then `pnpm dev` |
 | Check TypeScript | `pnpm lint && pnpm typecheck && pnpm test && pnpm build` |
 | Check contracts | `cargo fmt --all --check && cargo clippy --workspace --all-targets -- -D warnings && cargo test --workspace` |
 | Build contracts | `stellar contract build --locked --out-dir target/contracts` |
@@ -74,7 +74,7 @@ The trial contract accepts proofs up to 30 days old, because these were saved ea
 
 The demo gap between readings is 60 seconds; the product rule is 24 hours. All hashes are in [deploy/testnet.json](deploy/testnet.json).
 
-To make your own deployment: `pnpm keys`, `pnpm deploy:testnet`, `pnpm e2e:testnet` (the full flow), `pnpm reading:testnet` (three watchers and a forged reading). After changing a contract, copy its WASM to `deploy/wasm/` and run `pnpm bindings`.
+To make your own deployment: `pnpm keys`, `pnpm deploy:testnet`, `pnpm till:testnet`, `pnpm e2e:testnet` (the full flow), `pnpm reading:testnet` (three watchers and a forged reading). After changing a contract, copy its WASM to `deploy/wasm/` and run `pnpm bindings`.
 
 ## Documents
 
@@ -86,4 +86,4 @@ To make your own deployment: `pnpm keys`, `pnpm deploy:testnet`, `pnpm e2e:testn
 
 ## What is simulated
 
-In the $120.00 to $95.00 run, a script acted as the shopper: it bought from the local demo store, protected the purchase with an ordinary account and pressed the store's "Drop price" button. Every program ran on one computer, and one developer holds all three watcher keys. The token is `tUSDC`, our own test asset, not Circle's USDC. The store is simulated: its products do not exist and checkout takes no payment.
+In the $120.00 to $95.00 run, a script acted as the shopper: it bought from the local demo store, protected the purchase with an ordinary account and pressed the store's "Drop price" button. Every program ran on one computer, and one developer holds all three watcher keys. The token is `tUSDC`, our own test asset, not Circle's USDC. The store's products do not exist and nothing is delivered. Payments are real transfers on testnet, with test money that the store gives to new wallets.

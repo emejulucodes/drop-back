@@ -10,6 +10,7 @@ import {
 } from "../../../lib/format.ts";
 import { visit } from "../../../lib/page.ts";
 import { getChain } from "../../../lib/server.ts";
+import { readWallet } from "../../../lib/shopper-wallet.ts";
 import type { Protection } from "../../../lib/timeline.ts";
 import { AutoRefresh } from "../../auto-refresh.tsx";
 import { PriceExample } from "../../ui/example.tsx";
@@ -91,7 +92,7 @@ export default async function ProtectionsPage() {
           </li>
         ))}
       </ul>
-      <Saved isSaved={await store.isSaved(sessionId)} />
+      <Saved wallet={await readWallet(store, sessionId)} />
       <p className={styles.small}>
         Demo gap: {formatDuration(minGapSecs)} between the two checks; product
         rule: 24 hours. Payouts are in {token}

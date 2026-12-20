@@ -6,7 +6,6 @@ import { receiptDigest } from "@dropback/shared/signing";
 import { Keypair } from "@stellar/stellar-sdk";
 import { POST as changeBag } from "../app/api/bag/route.ts";
 import { POST as receiptRoute } from "../app/api/orders/[id]/receipt/route.ts";
-import { POST as ordersRoute } from "../app/api/orders/route.ts";
 import { GET as priceRoute } from "../app/api/price/[listing_id]/route.ts";
 import { POST as dropRoute } from "../app/api/products/[product]/drop/route.ts";
 import { bagFrom } from "../lib/bag.ts";
@@ -16,6 +15,15 @@ import { payoutCents } from "../lib/rules.ts";
 import { getStore, parseCoverLimit, parseDailyLimit } from "../lib/server.ts";
 import { sessionFrom } from "../lib/session.ts";
 import { Store } from "../lib/store.ts";
+import {
+  buy,
+  checkout,
+  complete,
+  cookieOf,
+  pay,
+  startFakeNetwork,
+  TOKEN,
+} from "./shop.ts";
 
 const CONTRACT = "CA3EMXR6JOOTNP44T3OAJFMMMGKRRETDJKBLZP2RU3SIY4SDFAH54DU5";
 const store = Keypair.fromRawEd25519Seed(new Uint8Array(32).fill(7));
@@ -23,6 +31,7 @@ process.env.STORE_SIGNING_SECRET = store.secret();
 process.env.POLICY_CONTRACT_ID = CONTRACT;
 process.env.DAILY_LIMIT_CENTS = "1000000";
 const OWNER = store.publicKey();
+const network = startFakeNetwork();
 
 const form = (fields: Record<string, string>, cookie = "") => ({
   method: "POST",
@@ -36,23 +45,13 @@ class Visitor {
   setCookie = "";
 
   async buy(product = "mug") {
-    const response = await ordersRoute(
-      new Request(
-        "http://localhost/api/orders",
-        form({ product }, this.cookie),
-      ),
+    const { cookie, opened, order, response } = await buy(
+      [product],
+      this.cookie,
     );
-    const set = response.headers.get("set-cookie");
-    if (set) {
-      this.setCookie = set;
-      this.cookie = set.split(";")[0] ?? "";
-    }
-    const location = response.headers.get("location") ?? "";
-    return {
-      status: response.status,
-      location,
-      orderId: location.replace("/orders/", ""),
-    };
+    this.setCookie = opened.headers.get("set-cookie") ?? "";
+    this.cookie = cookie;
+    return { page: (await response.json()).page, orderId: order.id };
   }
 
   async drop(product = "mug") {
@@ -89,9 +88,8 @@ const price = async (listing_id: string) => {
 
 test("buying creates a private session and an order", async () => {
   const visitor = new Visitor();
-  const { status, location, orderId } = await visitor.buy();
-  assert.equal(status, 303);
-  assert.match(location, /^\/orders\/[0-9a-f]{64}$/);
+  const { page, orderId } = await visitor.buy();
+  assert.match(page, /^\/orders\/[0-9a-f]{64}$/);
   assert.match(visitor.setCookie, /HttpOnly/);
   assert.match(visitor.setCookie, /SameSite=Lax/);
   const first = visitor.cookie;
@@ -104,14 +102,15 @@ test("buying creates a private session and an order", async () => {
 test("an unknown session cookie starts a new session", async () => {
   const visitor = new Visitor();
   visitor.cookie = `dropback_session=${"a".repeat(64)}`;
-  assert.equal((await visitor.buy()).status, 303);
+  await visitor.buy();
   assert.notEqual(visitor.cookie, `dropback_session=${"a".repeat(64)}`);
 });
 
 test("an unknown product cannot be bought or reduced", async () => {
   const visitor = new Visitor();
-  assert.equal((await visitor.buy("yacht")).status, 404);
-  assert.equal(visitor.cookie, "");
+  const refused = await checkout(["yacht"]);
+  assert.equal(refused.status, 404);
+  assert.equal(cookieOf(refused), undefined);
   await visitor.buy();
   assert.equal(await visitor.drop("yacht"), 404);
   assert.equal(await new Visitor().drop(), 404, "no session yet");
@@ -234,8 +233,9 @@ test("a refused receipt does not use up a protection", async () => {
 
 test("receipts stop at the daily limit, for every visitor", async () => {
   let time = 1_900_000_000;
+  const repository = new MemoryRepository();
   const shop = new Store({
-    repository: new MemoryRepository(),
+    repository,
     products: [...PRODUCTS],
     signer: store,
     domain: { networkPassphrase: "test", contractId: CONTRACT },
@@ -244,8 +244,7 @@ test("receipts stop at the daily limit, for every visitor", async () => {
   });
   // Each mug can pay out 25% of $8.00, so a third does not fit.
   const ask = async () => {
-    const order = await shop.buy("mug");
-    assert(order);
+    const order = await complete(repository, await shop.checkout(["mug"]));
     return shop.receipt(order.id, OWNER, order.sessionId);
   };
   assert.equal(typeof (await ask()), "object");
@@ -328,22 +327,24 @@ test("the live site protects purchases up to $10.00 unless it is set", () => {
 });
 
 test("a purchase above the limit gets no receipt", async () => {
+  const repository = new MemoryRepository();
   const shop = new Store({
-    repository: new MemoryRepository(),
+    repository,
     products: PRODUCTS,
     signer: store,
     domain: { networkPassphrase: "test", contractId: CONTRACT },
     dailyLimitCents: 100_000,
     coverUpToCents: 1_000,
   });
-  const dear = await shop.buy("keyboard");
-  assert(dear);
+  const dear = await complete(repository, await shop.checkout(["keyboard"]));
   assert.equal(
     await shop.receipt(dear.id, OWNER, dear.sessionId),
     "not_covered",
   );
-  const small = await shop.buy("mug", dear.sessionId);
-  assert(small);
+  const small = await complete(
+    repository,
+    await shop.checkout(["mug"], dear.sessionId),
+  );
   assert.equal(
     typeof (await shop.receipt(small.id, OWNER, small.sessionId)),
     "object",
@@ -361,36 +362,56 @@ test("a visitor can buy a product that the shop added later", async () => {
       dailyLimitCents: 0,
     });
   const isMug = ({ id }: { id: string }) => id === "mug";
-  const first = await shop(PRODUCTS.filter(isMug)).buy("mug");
+  const first = await shop(PRODUCTS.filter(isMug)).checkout(["mug"]);
   assert(first);
-  const later = await shop(PRODUCTS).buy("cable", first.sessionId);
-  const again = await shop(PRODUCTS).buy("cable", first.sessionId);
+  const later = await shop(PRODUCTS).checkout(["cable"], first.sessionId);
+  const again = await shop(PRODUCTS).checkout(["cable"], first.sessionId);
   assert(later && again);
   assert.equal(later.sessionId, first.sessionId);
-  assert.equal(again.listingId, later.listingId);
+  assert.equal(again.items[0]?.listingId, later.items[0]?.listingId);
 });
 
-test("every product of a bag becomes its own order, once", async () => {
-  const body = new FormData();
-  for (const id of ["mug", "cable", "mug", "no-such-thing"]) {
-    body.append("product", id);
-  }
-  body.append("bag", "1");
-  const answer = await ordersRoute(
-    new Request("http://localhost/api/orders", { method: "POST", body }),
-  );
-  assert.equal(answer.status, 303);
-  assert.equal(answer.headers.get("location"), "/orders?placed");
-  const cookies = answer.headers.getSetCookie();
-  const session = sessionFrom(cookies.join("; "));
+test("every product of a bag becomes its own order, with one payment", async () => {
+  const bag = "halfwatt_bag=mug.cable.plant";
+  const sentBefore = network.sent.size;
+  const products = ["mug", "cable", "mug", "no-such-thing"];
+  const { cookie, id, response } = await buy(products, bag);
+  assert.equal((await response.json()).page, "/orders?placed");
+  const session = sessionFrom(cookie);
   const orders = await (await getStore()).orders(session);
   assert.deepEqual(orders.map(({ product }) => product).sort(), [
     "cable",
     "mug",
   ]);
-  assert.ok(
-    cookies.some((cookie) => /^halfwatt_bag=;.*Max-Age=0/.test(cookie)),
-  );
+  // Paying the same checkout again changes nothing.
+  assert.equal((await pay(id, cookie)).status, 200);
+  assert.equal((await (await getStore()).orders(session)).length, 2);
+  assert.equal(network.sent.size, sentBefore + 1);
+  assert.equal((await pay(id, "")).status, 404, "not for strangers");
+});
+
+test("only what was paid for leaves the bag", async () => {
+  const first = await buy(["mug"]);
+  const opened = await checkout(["mug", "cable"], first.cookie);
+  const { id, pay: bill } = await opened.json();
+  assert.equal(bill.token, TOKEN);
+  assert.equal(bill.stroops, "150000000");
+  assert.match(bill.to, /^M/);
+  const bag = `${first.cookie}; halfwatt_bag=mug.plant`;
+  const response = await pay(id, bag);
+  const set = response.headers.getSetCookie();
+  assert.ok(set.some((text) => /^halfwatt_bag=plant;/.test(text)));
+});
+
+test("a payment that fails leaves no order", async () => {
+  const opened = await checkout(["mug"]);
+  const cookie = cookieOf(opened) ?? "";
+  const { id } = await opened.json();
+  network.next = "failed";
+  assert.equal((await pay(id, cookie)).status, 402);
+  network.next = "done";
+  const session = sessionFrom(cookie);
+  assert.equal((await (await getStore()).orders(session)).length, 0);
 });
 
 test("the bag keeps known products once, and lets go of them", async () => {

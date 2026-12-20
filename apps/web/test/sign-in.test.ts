@@ -1,17 +1,14 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { Keypair } from "@stellar/stellar-sdk";
-import { POST as ordersRoute } from "../app/api/orders/route.ts";
 import { POST as challengeRoute } from "../app/api/passkey/challenge/route.ts";
 import { POST as sessionRoute } from "../app/api/passkey/session/route.ts";
 import { POST as signOutRoute } from "../app/api/passkey/sign-out/route.ts";
 import { getStore } from "../lib/server.ts";
 import { sessionFrom } from "../lib/session.ts";
 import { device, HOST, WALLET } from "./device.ts";
+import { buy as buyProducts, startFakeNetwork } from "./shop.ts";
 
-process.env.STORE_SIGNING_SECRET = Keypair.random().secret();
-process.env.POLICY_CONTRACT_ID =
-  "CCCMTC22FOGEBKR22TUHQVELSW6YPLSWBH7EQLS5QTCSGZGKP5RFT7NG";
+startFakeNetwork();
 
 const post = (path: string, body?: string, cookie = "", host = HOST) =>
   new Request(`https://${HOST}${path}`, {
@@ -22,14 +19,7 @@ const post = (path: string, body?: string, cookie = "", host = HOST) =>
 const cookieOf = (response: Response) =>
   response.headers.get("set-cookie")?.split(";")[0] ?? "";
 
-async function buy(cookie = "") {
-  const form = new Request(`https://${HOST}/api/orders`, {
-    method: "POST",
-    headers: { cookie, "content-type": "application/x-www-form-urlencoded" },
-    body: "product=mug",
-  });
-  return cookieOf(await ordersRoute(form)) || cookie;
-}
+const buy = async () => (await buyProducts(["mug"])).cookie;
 async function challenge(): Promise<string> {
   const response = await challengeRoute(post("/api/passkey/challenge"));
   return (await response.json()).challenge;

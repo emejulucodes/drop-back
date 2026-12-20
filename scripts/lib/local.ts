@@ -4,10 +4,27 @@ import { createServer } from "node:net";
 import { setTimeout as sleep } from "node:timers/promises";
 import { fileURLToPath } from "node:url";
 import type { Keypair } from "@stellar/stellar-sdk";
+import { keyFromEnv } from "./network.ts";
 
 const START_TIMEOUT_MS = 60_000;
 const path = (relative: string) =>
   fileURLToPath(new URL(`../../${relative}`, import.meta.url));
+
+/** Testnet accounts of a store. */
+export interface StoreKeys {
+  /** Its receipts are the ones that the `policy` contract accepts. */
+  signer: Keypair;
+  /** Pays the network fees of shoppers. */
+  relayer: Keypair;
+  /** Takes their payments. */
+  till: Keypair;
+}
+
+export const storeKeysFromEnv = (): StoreKeys => ({
+  signer: keyFromEnv("STORE_SIGNING_SECRET"),
+  relayer: keyFromEnv("RELAYER_SECRET"),
+  till: keyFromEnv("TILL_SECRET"),
+});
 
 export interface SignedPrice {
   listing_id: string;
@@ -32,8 +49,7 @@ export class LocalServices {
     }
   }
 
-  /** `signer` is the key whose receipts the `policy` contract accepts. */
-  async startStore(signer: Keypair, policyContractId: string): Promise<string> {
+  async startStore(keys: StoreKeys, policyContractId: string): Promise<string> {
     const port = await freePort();
     const url = `http://127.0.0.1:${port}`;
     const child = this.#start(
@@ -47,7 +63,9 @@ export class LocalServices {
         String(port),
       ],
       {
-        STORE_SIGNING_SECRET: signer.secret(),
+        STORE_SIGNING_SECRET: keys.signer.secret(),
+        RELAYER_SECRET: keys.relayer.secret(),
+        TILL_SECRET: keys.till.secret(),
         POLICY_CONTRACT_ID: policyContractId,
         DAILY_LIMIT_CENTS: "100000",
         NEXT_TELEMETRY_DISABLED: "1",

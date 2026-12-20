@@ -1,11 +1,11 @@
 # Store
 
-The demo store and the dashboard. Products, checkout and delivery are simulated.
+The demo store and the dashboard. Products and delivery are simulated. Payments are real transfers of test money on Stellar testnet.
 
 | Address | Purpose |
 |---|---|
 | `/`, `/shop`, `/products/<id>` | The shop "Halfwatt": 15 products in four groups |
-| `/bag`, `/checkout`, `/checkout/<id>` | Choose one or more products and place the orders. No payment is taken |
+| `/bag`, `/checkout`, `/checkout/<id>` | Choose one or more products and pay with the passkey wallet |
 | `/orders`, `/orders/<id>` | The visitor's own orders; "Protect this purchase" |
 | `/admin` | The visitor also plays the store and can lower a price |
 | `/dropback` | What DropBack does, with a movable example price and the latest real payouts |
@@ -14,14 +14,18 @@ The demo store and the dashboard. Products, checkout and delivery are simulated.
 | `/pool` | Pool balance, reserved, free and exposure; proof method; what is simulated |
 | `/rules`, `/privacy`, `/help` | Limits, the data we keep, and answers |
 | `GET /api/price/<listing_id>` | The public price that watchers read |
-| `POST /api/orders` | Places an order (form field `product`, once for each product; each becomes its own order) |
+| `POST /api/checkout` | Opens a checkout for `{"products":["<id>"]}`: fixes the prices and says what to pay, and where |
+| `POST /api/checkout/<id>` | Pays it with the transfer that the shopper approved; each product becomes its own order. `GET` says how far it is |
+| `POST /api/wallet` | What a wallet holds. A new one gets its test money first; needs an open checkout |
 | `POST /api/bag` | Adds or removes a product (form field `add` or `remove`) |
 | `POST /api/products/<id>/drop` | Lowers the visitor's own copy of a product |
 | `POST /api/orders/<id>/receipt` | Signs a receipt; the body is `{"owner":"<address>"}` |
 
 ## Rules it keeps
 
-- A first purchase starts a session with private copies of every product, each with a unique listing ID. One visitor's price drop never affects another.
+- An order exists only once its payment has succeeded on the network. `lib/payments.ts` keeps a transaction's hash before sending it, and sends nothing else while it may still succeed.
+- The till (`TILL_SECRET`) takes payments and gives each new wallet its test money once. `pnpm till:testnet` fills it. Without `TILL_SECRET` and `RELAYER_SECRET`, the store can show products but not sell them.
+- A first checkout starts a session with private copies of every product, each with a unique listing ID. One visitor's price drop never affects another.
 - A receipt is signed only for the visitor's own order, with the price the store recorded. The caller chooses only who gets paid.
 - No receipt once the price is below the price paid, and at most 3 protected orders per session.
 - One day's receipts (UTC) together promise at most `DAILY_LIMIT_CENTS`, over all visitors. A receipt counts with its largest possible payout, even if it is never used.
@@ -36,7 +40,7 @@ Only from the contracts. `lib/event-index.ts` keeps the contracts' events in mem
 
 ## Signing in
 
-There are no accounts. The passkey that approves a first protection becomes the key to that visitor's orders. `lib/approval.ts` links them only if the passkey signed exactly that approval and the order belongs to the visitor's session. To sign in, the passkey signs a random value that works once, for 5 minutes (`lib/passkey.ts`). Orders made before signing in move to the visitor's others. Orders that were never protected open only in their own browser.
+There are no accounts. The passkey that approves a first payment or protection becomes the key to that visitor's orders. `lib/approval.ts` links them only if the passkey signed exactly that approval and the order belongs to the visitor's session. To sign in, the passkey signs a random value that works once, for 5 minutes (`lib/passkey.ts`). Orders made before signing in move to the visitor's others. Orders from before payments were real, and never protected, open only in their own browser.
 
 ## Run it
 

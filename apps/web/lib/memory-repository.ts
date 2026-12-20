@@ -1,10 +1,12 @@
 import type { Passkey } from "./passkey.ts";
 import type {
   Listing,
-  NewOrder,
+  NewPayment,
   Order,
+  Payment,
   ReceiptAnswer,
   ReceiptLimits,
+  Starter,
   StoreRepository,
 } from "./repository.ts";
 
@@ -22,6 +24,8 @@ export class MemoryRepository implements StoreRepository {
     string,
     { passkey: Passkey; sessionId: string }
   >();
+  readonly #payments = new Map<string, Payment>();
+  readonly #starters = new Map<string, Starter>();
   readonly #promised = new Map<number, number>();
 
   async createSession(sessionId: string, listings: Listing[]) {
@@ -67,14 +71,89 @@ export class MemoryRepository implements StoreRepository {
     return true;
   }
 
-  async createOrder(newOrder: NewOrder) {
-    const session = this.#sessions.get(newOrder.sessionId);
-    const listing = session?.listings.get(newOrder.listingId);
-    if (!session || !listing) return undefined;
-    const { product, priceCents: pricePaidCents } = listing;
-    const order = { ...newOrder, product, pricePaidCents };
-    session.orders.set(order.id, order);
-    return { ...order };
+  async createPayment({ items, ...payment }: NewPayment) {
+    const listings = this.#sessions.get(payment.sessionId)?.listings;
+    const priced = items.flatMap(({ listingId, orderId }) => {
+      const listing = listings?.get(listingId);
+      if (!listing) return [];
+      const { priceCents, product } = listing;
+      return [{ orderId, listingId, product, priceCents }];
+    });
+    if (items.length === 0 || priced.length < items.length) return undefined;
+    const totalCents = priced.reduce((sum, item) => sum + item.priceCents, 0);
+    const created = { ...payment, items: priced, totalCents };
+    this.#payments.set(payment.id, created);
+    return { ...created };
+  }
+
+  async payment(sessionId: string, paymentId: string) {
+    const payment = this.#payments.get(paymentId);
+    return payment?.sessionId === sessionId ? { ...payment } : undefined;
+  }
+
+  async sentPayments(sessionId: string) {
+    return [...this.#payments.values()].filter(
+      (payment) =>
+        payment.sessionId === sessionId &&
+        payment.sent &&
+        payment.paidAt === undefined,
+    );
+  }
+
+  async startPayment(id: string, tx: string, validUntil: number) {
+    const payment = this.#payments.get(id);
+    if (!payment || payment.sent) return false;
+    payment.sent = { tx, validUntil };
+    return true;
+  }
+
+  async clearPayment(id: string, tx: string) {
+    const payment = this.#payments.get(id);
+    if (payment?.sent?.tx !== tx || payment.paidAt !== undefined) return;
+    delete payment.sent;
+  }
+
+  async finishPayment(id: string, tx: string, at: number) {
+    const payment = this.#payments.get(id);
+    if (payment?.sent?.tx !== tx || payment.paidAt !== undefined) return;
+    payment.paidAt = at;
+    const { createdAt, items, sessionId } = payment;
+    const orders = this.#sessions.get(sessionId)?.orders;
+    for (const { listingId, orderId, priceCents, product } of items) {
+      orders?.set(orderId, {
+        id: orderId,
+        sessionId,
+        listingId,
+        product,
+        pricePaidCents: priceCents,
+        createdAt,
+        tx,
+      });
+    }
+  }
+
+  async starter(wallet: string) {
+    return this.#starters.get(wallet);
+  }
+
+  async addStarter(starter: Starter, perDay: number) {
+    const today = [...this.#starters.values()].filter(
+      ({ day }) => day === starter.day,
+    );
+    if (this.#starters.has(starter.wallet) || today.length >= perDay) {
+      return false;
+    }
+    this.#starters.set(starter.wallet, starter);
+    return true;
+  }
+
+  async confirmStarter(wallet: string) {
+    const starter = this.#starters.get(wallet);
+    if (starter) this.#starters.set(wallet, { ...starter, confirmed: true });
+  }
+
+  async removeStarter(wallet: string, tx: string) {
+    if (this.#starters.get(wallet)?.tx === tx) this.#starters.delete(wallet);
   }
 
   async order(sessionId: string, orderId: string) {
@@ -108,7 +187,7 @@ export class MemoryRepository implements StoreRepository {
   async linkPasskey(passkey: Passkey, sessionId: string) {
     const key = `${passkey.credentialId} ${passkey.publicKey}`;
     const known = this.#passkeys.get(key);
-    const isFree = !(await this.hasPasskey(sessionId));
+    const isFree = (await this.wallets(sessionId)).length === 0;
     this.#passkeys.set(key, { sessionId, ...known, passkey });
     if (!known) return sessionId;
     if (isFree) this.#move(sessionId, known.sessionId);
@@ -130,6 +209,9 @@ export class MemoryRepository implements StoreRepository {
       to.orders.set(order.id, { ...order, sessionId: toId });
     }
     for (const id of from.protectedOrders) to.protectedOrders.add(id);
+    for (const payment of this.#payments.values()) {
+      if (payment.sessionId === fromId) payment.sessionId = toId;
+    }
     from.listings.clear();
     from.orders.clear();
     from.protectedOrders.clear();
@@ -141,9 +223,9 @@ export class MemoryRepository implements StoreRepository {
     );
   }
 
-  async hasPasskey(sessionId: string) {
-    return [...this.#passkeys.values()].some(
-      (item) => item.sessionId === sessionId,
+  async wallets(sessionId: string) {
+    return [...this.#passkeys.values()].flatMap((item) =>
+      item.sessionId === sessionId ? [item.passkey.wallet.contractId] : [],
     );
   }
 }
