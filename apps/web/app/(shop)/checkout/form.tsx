@@ -9,6 +9,7 @@ import {
 import { Icon } from "../../ui/icons.tsx";
 import { MoreMoney } from "../../ui/more-money.tsx";
 import { Price } from "../card.tsx";
+import { NotCovered } from "../not-covered.tsx";
 import { Picture } from "../picture.tsx";
 import styles from "../shop.module.css";
 import { Pay } from "./pay.tsx";
@@ -103,9 +104,11 @@ export function CheckoutForm({
             <Icon name="shield" size={28} />
             <p>
               <strong>Price protection</strong>
-              {covered
-                ? `On the next page you can protect your purchase for ${WINDOW_DAYS} days. It is free, and it takes one touch of your fingerprint, face or screen lock.`
-                : "DropBack covers only low prices for now, so you may not be able to protect all of this."}
+              {covered ? (
+                `On the next page you can protect your purchase for ${WINDOW_DAYS} days. It is free, and it takes one touch of your fingerprint, face or screen lock.`
+              ) : (
+                <NotCovered />
+              )}
             </p>
           </li>
         </ul>

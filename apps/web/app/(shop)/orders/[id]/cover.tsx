@@ -5,6 +5,7 @@ import type { Protection } from "../../../../lib/network/timeline.ts";
 import { capCents, WINDOW_DAYS } from "../../../../lib/shop/rules.ts";
 import { AutoRefresh } from "../../../auto-refresh.tsx";
 import { Icon } from "../../../ui/icons.tsx";
+import { NotCovered } from "../../not-covered.tsx";
 import styles from "./cover.module.css";
 import { Protect } from "./protect.tsx";
 
@@ -106,9 +107,11 @@ function content({
       <>
         <h2>Not available for this order.</h2>
         <p>
-          {canPay
-            ? "DropBack has a small pool of test money, so it covers only low prices for now."
-            : "This shop has no account to pay the network fees (RELAYER_SECRET)."}
+          {canPay ? (
+            <NotCovered />
+          ) : (
+            "This shop has no account to pay the network fees (RELAYER_SECRET)."
+          )}
         </p>
       </>
     );

@@ -10,6 +10,7 @@
     "deploy:testnet": "node --env-file=../.env deploy.ts",
     "reading:testnet": "node --env-file=../.env submit-reading.ts",
     "deploy:24h": "node --env-file=../.env deploy-24h.ts",
+    "fund:testnet": "node --env-file=../.env fund.ts",
     "fund:24h": "node --env-file=../.env fund-24h.ts",
     "zktls:e2e": "node --env-file=../.env zktls-e2e.ts",
     "zktls:testnet": "node zktls.ts",

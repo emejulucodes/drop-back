@@ -2,6 +2,7 @@ import Link from "next/link";
 import { formatUsd } from "../../lib/format.ts";
 import { capCents, WINDOW_DAYS } from "../../lib/shop/rules.ts";
 import { Icon } from "../ui/icons.tsx";
+import { NotCovered } from "./not-covered.tsx";
 import styles from "./shop.module.css";
 
 export function CoverNote({
@@ -17,13 +18,15 @@ export function CoverNote({
       <strong>
         {covered
           ? "Cheaper later? You get the difference."
-          : "Too expensive for this test."}
+          : "Not covered in this version."}
       </strong>
       <span>
-        {covered
-          ? `If our price falls within ${WINDOW_DAYS} days, DropBack sends you up to ${formatUsd(capCents(priceCents))}. Protect it after you buy; it costs you nothing. `
-          : "DropBack has a small pool of test money, so it covers only low prices for now. "}
-        <Link href="/dropback">How it works</Link>
+        {covered ? (
+          `If our price falls within ${WINDOW_DAYS} days, DropBack sends you up to ${formatUsd(capCents(priceCents))}. Protect it after you buy; it costs you nothing. `
+        ) : (
+          <NotCovered />
+        )}
+        {covered && <Link href="/dropback">How it works</Link>}
       </span>
     </aside>
   );

@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { connection } from "next/server";
 import { formatUsd } from "../../../lib/format.ts";
+import { parseCoverLimit } from "../../../lib/server.ts";
 import {
   CAP_PERCENT,
   capCents,
@@ -28,6 +29,7 @@ const EXAMPLES = [
 export default async function RulesPage() {
   await connection();
   const { gapSecs } = readVersion(process.env);
+  const coverLimit = parseCoverLimit(process.env);
   return (
     <div className={styles.page}>
       <h1>Rules and limits</h1>
@@ -117,8 +119,9 @@ export default async function RulesPage() {
               number of wallets get it each day.
             </li>
             <li>
-              The pool is small, so dear purchases may not be covered, and there
-              is a limit on what we promise in one day.
+              {Number.isFinite(coverLimit)
+                ? `Purchases up to ${formatUsd(coverLimit)} can be protected, and there is a limit on what we promise in one day.`
+                : "There is a limit on what we promise in one day."}
             </li>
             <li>All money is test money on Stellar and has no value.</li>
             <li>
