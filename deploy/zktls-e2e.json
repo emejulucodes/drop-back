@@ -9,9 +9,7 @@
   },
   "store_public_key": "GCBZ2CPS7Z63ZFODMBZ5M6XFY3C5UPYUXYIGWU6ZEIAVF5EPMO6V3OUG",
   "watcher_public_keys": [],
-  "enabled_methods": [
-    "ZkTls"
-  ],
+  "enabled_methods": ["ZkTls"],
   "contracts": {
     "attest": {
       "id": "CDO475QB7XHT5376X62FQ6BMSWQMMSLP3MBKKWAVXBFQENL33MW4I3PQ",
