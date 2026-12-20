@@ -59,7 +59,6 @@ export async function ensureFunded(address: string): Promise<void> {
   }
 }
 
-/** Whether the network already stores this contract code. */
 export async function isUploaded(wasmHash: string): Promise<boolean> {
   try {
     await server.getContractWasmByHash(wasmHash, "hex");
@@ -108,7 +107,6 @@ interface Sendable {
   signAndSend(): Promise<{ sendTransactionResponse?: { hash: string } }>;
 }
 
-/** Signs, sends and confirms a contract call, and returns its hash. */
 export async function send(call: Sendable): Promise<string> {
   const hash = (await call.signAndSend()).sendTransactionResponse?.hash;
   if (!hash) throw new Error("the network returned no transaction hash");

@@ -1,8 +1,8 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { MemoryRepository } from "../lib/memory-repository.ts";
-import { Payments } from "../lib/payments.ts";
-import { CallRefused } from "../lib/sender.ts";
+import { MemoryRepository } from "../lib/data/memory-repository.ts";
+import { Payments } from "../lib/payments/payments.ts";
+import { CallRefused } from "../lib/payments/sender.ts";
 import { FakeNetwork } from "./shop.ts";
 
 const SESSION = "visitor";

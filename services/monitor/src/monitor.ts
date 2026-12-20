@@ -1,7 +1,7 @@
 /** What is wrong with a site right now: the part, and the words for it. */
 export type Problems = Map<string, string>;
 
-export interface MonitorOptions {
+interface MonitorOptions {
   site: string;
   look(): Promise<Problems>;
   /** Fails if the message did not arrive. */

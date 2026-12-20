@@ -8,14 +8,14 @@ import { POST as changeBag } from "../app/api/bag/route.ts";
 import { POST as receiptRoute } from "../app/api/orders/[id]/receipt/route.ts";
 import { GET as priceRoute } from "../app/api/price/[listing_id]/route.ts";
 import { POST as dropRoute } from "../app/api/products/[product]/drop/route.ts";
-import { bagFrom } from "../lib/bag.ts";
-import { keepBooks } from "../lib/bookkeeping.ts";
-import { PRODUCTS } from "../lib/catalogue.ts";
-import { MemoryRepository } from "../lib/memory-repository.ts";
-import { payoutCents } from "../lib/rules.ts";
+import { MemoryRepository } from "../lib/data/memory-repository.ts";
+import { keepBooks } from "../lib/payments/bookkeeping.ts";
 import { getStore, parseCoverLimit, parseDailyLimit } from "../lib/server.ts";
 import { sessionFrom } from "../lib/session.ts";
-import { Store } from "../lib/store.ts";
+import { bagFrom } from "../lib/shop/bag.ts";
+import { PRODUCTS } from "../lib/shop/catalogue.ts";
+import { payoutCents } from "../lib/shop/rules.ts";
+import { Store } from "../lib/shop/store.ts";
 import {
   buy,
   checkout,

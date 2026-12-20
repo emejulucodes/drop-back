@@ -3,10 +3,10 @@ import { randomUUID } from "node:crypto";
 import { test } from "node:test";
 import { PGlite } from "@electric-sql/pglite";
 import pg from "pg";
-import { type Database, migrate } from "../lib/database.ts";
-import { EventHistory } from "../lib/event-history.ts";
-import { type DropBackEvent, EventIndex } from "../lib/event-index.ts";
-import { MIGRATIONS } from "../lib/migrations.ts";
+import { type Database, migrate } from "../lib/data/database.ts";
+import { MIGRATIONS } from "../lib/data/migrations.ts";
+import { EventHistory } from "../lib/network/event-history.ts";
+import { type DropBackEvent, EventIndex } from "../lib/network/event-index.ts";
 
 const applied = async (database: PGlite) =>
   (

@@ -4,7 +4,8 @@
 // programs, and one keeper is killed and restarted halfway.
 //
 // SIMULATED: nothing is delivered, and this script presses the demo store's
-// "Drop price" button. The payment is a real testnet transfer. DEVELOPMENT: every program runs on this computer.
+// "Drop price" button. The payment is a real testnet transfer. DEVELOPMENT: every
+// program runs on this computer.
 import assert from "node:assert/strict";
 import { setTimeout as sleep } from "node:timers/promises";
 import { Client as Attest } from "@dropback/bindings/attest";

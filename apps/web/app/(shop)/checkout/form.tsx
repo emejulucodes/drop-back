@@ -1,8 +1,11 @@
 import Link from "next/link";
 import { formatUsd, formatUsdc } from "../../../lib/format.ts";
-import { toStroops, WINDOW_DAYS } from "../../../lib/rules.ts";
-import type { Offer } from "../../../lib/store.ts";
-import { isOwnWallet, type ShopperWallet } from "../../../lib/wallet-kind.ts";
+import { toStroops, WINDOW_DAYS } from "../../../lib/shop/rules.ts";
+import type { Offer } from "../../../lib/shop/store.ts";
+import {
+  isOwnWallet,
+  type ShopperWallet,
+} from "../../../lib/wallet/wallet-kind.ts";
 import { Icon } from "../../ui/icons.tsx";
 import { MoreMoney } from "../../ui/more-money.tsx";
 import { Price } from "../card.tsx";
@@ -18,12 +21,10 @@ export function CheckoutForm({
   starterCents,
   wallet,
 }: {
-  /** Whether every product can be protected. */
   covered: boolean;
   /** Whether this server has the accounts that a payment needs. */
   canPay: boolean;
   offers: Offer[];
-  /** The test money that a new wallet gets. */
   starterCents: number;
   wallet?: ShopperWallet;
 }) {

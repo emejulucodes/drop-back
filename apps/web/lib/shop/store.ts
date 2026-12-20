@@ -1,8 +1,6 @@
 import { randomBytes } from "node:crypto";
 import { type SigningDomain, signReceipt } from "@dropback/shared/signing";
 import type { Keypair } from "@stellar/stellar-sdk";
-import { type Product, SAMPLE_LISTING, STARTING_STOCK } from "./catalogue.ts";
-import type { Passkey } from "./passkey.ts";
 import type {
   Listing,
   Order,
@@ -10,20 +8,19 @@ import type {
   ReceiptAnswer,
   ShelfItem,
   StoreRepository,
-} from "./repository.ts";
+} from "../data/repository.ts";
+import type { Passkey } from "../wallet/passkey.ts";
+import { type Product, SAMPLE_LISTING, STARTING_STOCK } from "./catalogue.ts";
 import { capCents } from "./rules.ts";
 
 const PROTECTIONS_PER_SESSION = 3;
 const RECEIPT_LIFETIME_SECS = 600;
 const DAY_SECS = 86_400;
 
-/** A product as one visitor sees it. */
 export interface Offer {
-  /** With the owner's name for it. */
   product: Product;
   priceCents: number;
   stock: number;
-  /** Not for sale. Only the owner sees it. */
   hidden: boolean;
 }
 
@@ -46,7 +43,7 @@ export type ReceiptRefusal =
   | "not_covered"
   | "pool_full";
 
-export interface StoreOptions {
+interface StoreOptions {
   repository: StoreRepository;
   products: readonly Product[];
   /** The key whose receipts the `policy` contract accepts. */
@@ -74,7 +71,6 @@ export class Store {
     };
   }
 
-  /** What is for sale. */
   async offers(sessionId?: string): Promise<Offer[]> {
     return (await this.shelf(sessionId)).filter(({ hidden }) => !hidden);
   }
@@ -153,12 +149,10 @@ export class Store {
     return offers.find(({ product }) => product.id === productId);
   }
 
-  /** Whether a purchase at this price can be protected here. */
   covers(priceCents: number): boolean {
     return priceCents <= this.#options.coverUpToCents;
   }
 
-  /** The public price, which watchers read. */
   async price(listingId: string): Promise<number | undefined> {
     if (listingId === SAMPLE_LISTING.id) return SAMPLE_LISTING.priceCents;
     return this.#options.repository.price(listingId);
@@ -224,7 +218,6 @@ export class Store {
     return this.#options.repository.payment(sessionId, paymentId);
   }
 
-  /** Returns false if the visitor has no such listing. */
   async dropPrice(productId: string, sessionId?: string): Promise<boolean> {
     const { products, repository } = this.#options;
     const product = products.find(({ id }) => id === productId);

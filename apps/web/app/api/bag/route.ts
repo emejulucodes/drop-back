@@ -1,5 +1,5 @@
-import { BAG_LIMIT, bagCookie, bagFrom } from "../../../lib/bag.ts";
-import { findProduct } from "../../../lib/catalogue.ts";
+import { BAG_LIMIT, bagCookie, bagFrom } from "../../../lib/shop/bag.ts";
+import { findProduct } from "../../../lib/shop/catalogue.ts";
 
 /**
  * Adds or removes one product. A plain form goes on to the bag; a script that

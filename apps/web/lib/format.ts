@@ -20,10 +20,6 @@ export function formatElapsed(seconds: number): string {
   return `${minutes > 0 ? `${minutes} min ` : ""}${seconds % 60} s`;
 }
 
-/** In UTC, so that everybody sees the same time. */
-export const formatTime = (unixSeconds: number) =>
-  `${new Date(unixSeconds * 1_000).toISOString().slice(0, 19).replace("T", " ")} UTC`;
-
 export const explorer = (kind: "tx" | "contract", id: string) =>
   `https://stellar.expert/explorer/testnet/${kind}/${id}`;
 

@@ -1,11 +1,11 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { orderName } from "../../../../lib/catalogue.ts";
 import { formatMoment, formatUsd, formatUsdc } from "../../../../lib/format.ts";
 import { isOwner, visit } from "../../../../lib/page.ts";
-import { COMMISSION_PERCENT } from "../../../../lib/rules.ts";
 import { getRepository } from "../../../../lib/server.ts";
+import { orderName } from "../../../../lib/shop/catalogue.ts";
+import { COMMISSION_PERCENT } from "../../../../lib/shop/rules.ts";
 import { ExplorerLink } from "../../../explorer-link.tsx";
 import styles from "../../shop.module.css";
 import own from "../admin.module.css";

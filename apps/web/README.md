@@ -21,12 +21,24 @@ The demo store and the dashboard. Products and delivery are simulated. Payments 
 | `POST /api/products/<id>/drop` | Lowers the visitor's own copy of a product |
 | `POST /api/orders/<id>/receipt` | Signs a receipt; the body is `{"owner":"<address>"}` |
 
+## The code
+
+| Folder | What is in it |
+|---|---|
+| `app/` | Pages and APIs. `(shop)` is the Halfwatt shop, `(dropback)` the protection service, `ui` what both use |
+| `lib/shop/` | Products, prices, the bag, the owner's area and the signed receipts |
+| `lib/payments/` | Payments, test money, commissions, and the accounts that send them |
+| `lib/wallet/` | Passkey wallets, the shopper's own wallet, and signing in |
+| `lib/network/` | Reading the contracts and their events |
+| `lib/data/` | The database, with a version in memory for tests |
+| `lib/server.ts` | Puts all of it together from the settings |
+
 ## Rules it keeps
 
-- An order exists only once its payment has succeeded on the network. `lib/payments.ts` keeps a transaction's hash before sending it, and sends nothing else while it may still succeed.
+- An order exists only once its payment has succeeded on the network. `lib/payments/payments.ts` keeps a transaction's hash before sending it, and sends nothing else while it may still succeed.
 - The till (`TILL_SECRET`) takes payments and gives each new wallet its test money once. `pnpm till:testnet` fills it. Without `TILL_SECRET` and `RELAYER_SECRET`, the store can show products but not sell them.
-- `/admin` is the owner's area: prices, names, stock and orders of the visitor's own copy of the shop. `OWNER_PASSKEYS` names the passkeys that may also change the main shop (`lib/owner.ts`).
-- `lib/bookkeeping.ts` runs every 15 seconds from the moment the store starts. It finishes payments that a crash interrupted, and sends 5% of each payment to the pool, once.
+- `/admin` is the owner's area: prices, names, stock and orders of the visitor's own copy of the shop. `OWNER_PASSKEYS` names the passkeys that may also change the main shop (`lib/shop/owner.ts`).
+- `lib/payments/bookkeeping.ts` runs every 15 seconds from the moment the store starts. It finishes payments that a crash interrupted, and sends 5% of each payment to the pool, once.
 - A first checkout starts a session with private copies of every product, each with a unique listing ID. One visitor's price drop never affects another.
 - A receipt is signed only for the visitor's own order, with the price the store recorded. The caller chooses only who gets paid.
 - No receipt once the price is below the price paid, and at most 3 protected orders per session.
@@ -34,24 +46,22 @@ The demo store and the dashboard. Products and delivery are simulated. Payments 
 
 ## Where the dashboard's figures come from
 
-Only from the contracts. `lib/event-index.ts` keeps the contracts' events in memory, shared by all visitors, and asks the network only for what is new. The store's database supplies just the visitor's order IDs. Testnet keeps 7 days of events, so `lib/event-history.ts` also keeps them in the store's database. Without `DATABASE_URL`, an older protection disappears from the pages after a restart; the contracts still hold it and can still pay it.
+Only from the contracts. `lib/network/event-index.ts` keeps the contracts' events in memory, shared by all visitors, and asks the network only for what is new. The store's database supplies just the visitor's order IDs. Testnet keeps 7 days of events, so `lib/network/event-history.ts` also keeps them in the store's database. Without `DATABASE_URL`, an older protection disappears from the pages after a restart; the contracts still hold it and can still pay it.
 
 ## The database
 
-`lib/migrations.ts` holds numbered changes. The store applies the missing ones when it starts, each completely or not at all, and records them in `schema_migrations`. Add new ones at the end; never change one that has run.
+`lib/data/migrations.ts` holds numbered changes. The store applies the missing ones when it starts, each completely or not at all, and records them in `schema_migrations`. Add new ones at the end; never change one that has run.
 
 ## Signing in
 
-There are no accounts. The passkey that approves a first payment or protection becomes the key to that visitor's orders. `lib/approval.ts` links them only if the passkey signed exactly that approval and the order belongs to the visitor's session. To sign in, the passkey signs a random value that works once, for 5 minutes (`lib/passkey.ts`). Orders made before signing in move to the visitor's others. Orders from before payments were real, and never protected, open only in their own browser.
+There are no accounts. The passkey that approves a first payment or protection becomes the key to that visitor's orders. `lib/wallet/approval.ts` links them only if the passkey signed exactly that approval and the order belongs to the visitor's session. To sign in, the passkey signs a random value that works once, for 5 minutes (`lib/wallet/passkey.ts`). Orders made before signing in move to the visitor's others. Orders from before payments were real, and never protected, open only in their own browser.
 
 ## Run it
 
-```bash
-pnpm keys
-```
+From the top folder. The shop needs its own contracts, and accounts that can pay:
 
 ```bash
-pnpm dev
+pnpm keys && pnpm deploy:testnet && pnpm till:testnet && pnpm dev -p 3200
 ```
 
 | Setting | Meaning |

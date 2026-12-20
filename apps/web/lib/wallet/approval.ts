@@ -164,7 +164,6 @@ const readCall = ({
   args: args.map((value) => scValToNative(value)),
 });
 
-/** The order that this call protects. */
 export function protectedOrder(
   { args, contractId, name }: Approval,
   policyContractId: string,

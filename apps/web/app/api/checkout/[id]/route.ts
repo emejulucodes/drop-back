@@ -1,9 +1,6 @@
-import type { Approval } from "../../../../lib/approval.ts";
-import { bagCookie, bagFrom } from "../../../../lib/bag.ts";
-import { keepBooks } from "../../../../lib/bookkeeping.ts";
-import { approvalFrom, openWithPasskey } from "../../../../lib/open-orders.ts";
-import type { PayAnswer } from "../../../../lib/payments.ts";
-import type { Payment } from "../../../../lib/repository.ts";
+import type { Payment } from "../../../../lib/data/repository.ts";
+import { keepBooks } from "../../../../lib/payments/bookkeeping.ts";
+import type { PayAnswer } from "../../../../lib/payments/payments.ts";
 import {
   getChain,
   getPayments,
@@ -11,6 +8,12 @@ import {
   getTill,
 } from "../../../../lib/server.ts";
 import { sessionFrom } from "../../../../lib/session.ts";
+import { bagCookie, bagFrom } from "../../../../lib/shop/bag.ts";
+import type { Approval } from "../../../../lib/wallet/approval.ts";
+import {
+  approvalFrom,
+  openWithPasskey,
+} from "../../../../lib/wallet/open-orders.ts";
 
 const MAX_BODY_LENGTH = 16_384;
 const STATUS: Record<PayAnswer, number> = {

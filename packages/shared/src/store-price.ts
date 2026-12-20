@@ -3,7 +3,6 @@ import { parsePriceBody } from "./price.ts";
 
 const MAX_BODY_BYTES = 1_024;
 
-/** Reads the current price from the store's public price endpoint. */
 export async function fetchPrice(
   storeUrl: string,
   listingId: string,

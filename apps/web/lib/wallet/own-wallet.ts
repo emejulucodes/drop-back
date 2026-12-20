@@ -9,7 +9,7 @@ import {
   TransactionBuilder,
   type xdr,
 } from "@stellar/stellar-sdk";
-import { rpcServer, TESTNET_RPC_URL } from "./rpc.ts";
+import { rpcServer, TESTNET_RPC_URL } from "../network/rpc.ts";
 import { ShopperError } from "./shopper-error.ts";
 import { signInMessage } from "./wallet-message.ts";
 

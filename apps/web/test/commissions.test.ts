@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { Commissions } from "../lib/commissions.ts";
-import { MemoryRepository } from "../lib/memory-repository.ts";
+import { MemoryRepository } from "../lib/data/memory-repository.ts";
+import { Commissions } from "../lib/payments/commissions.ts";
 import { complete, FakeNetwork } from "./shop.ts";
 
 const SESSION = "visitor";

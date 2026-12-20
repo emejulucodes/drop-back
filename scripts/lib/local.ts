@@ -10,8 +10,7 @@ const START_TIMEOUT_MS = 60_000;
 const path = (relative: string) =>
   fileURLToPath(new URL(`../../${relative}`, import.meta.url));
 
-/** Testnet accounts of a store. */
-export interface StoreKeys {
+interface StoreKeys {
   /** Its receipts are the ones that the `policy` contract accepts. */
   signer: Keypair;
   /** Pays the network fees of shoppers. */
@@ -210,7 +209,6 @@ async function untilReady(child: ChildProcess, url: string): Promise<string> {
   throw new Error(`${url} did not become ready`);
 }
 
-/** Asks one watcher to read a price and sign what it saw. */
 export async function observe(
   watcherUrl: string,
   listingId: string,

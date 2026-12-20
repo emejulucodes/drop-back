@@ -9,8 +9,8 @@ import {
   SorobanDataBuilder,
   xdr,
 } from "@stellar/stellar-sdk";
-import { Chain } from "../lib/chain.ts";
-import { CallRefused, Sender } from "../lib/sender.ts";
+import { Chain } from "../lib/network/chain.ts";
+import { CallRefused, Sender } from "../lib/payments/sender.ts";
 import { TOKEN } from "./shop.ts";
 
 const KEY = Keypair.random();

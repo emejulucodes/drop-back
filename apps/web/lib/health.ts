@@ -11,7 +11,6 @@ export interface Check {
 export interface Health {
   /** The worst state of all checks. What nobody can tell does not count. */
   state: Exclude<State, "unknown">;
-  /** Unix seconds. */
   checkedAt: number;
   checks: Check[];
 }
@@ -45,7 +44,6 @@ export interface HealthSources {
   feeMoney(account: string): Promise<number>;
   /** Below this, the pool is low. In stroops. */
   lowPool: bigint;
-  /** The same for the till. */
   lowTill: bigint;
   now?: () => number;
 }

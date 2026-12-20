@@ -1,8 +1,7 @@
 // Starts the demo store and three watchers, has them read and sign the store's
 // price, then sends one forged and one genuine reading to testnet.
 //
-// DEVELOPMENT: all three watchers run on this computer. On the live site, three
-// people run them on separate hosts.
+// DEVELOPMENT: all three watchers run on this computer.
 import assert from "node:assert/strict";
 import { Client as Attest } from "@dropback/bindings/attest";
 import { rpc } from "@stellar/stellar-sdk";

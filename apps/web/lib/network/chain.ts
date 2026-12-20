@@ -22,7 +22,7 @@ interface Token {
   balance(args: { id: string }): Promise<{ result: bigint }>;
 }
 
-export interface ChainOptions {
+interface ChainOptions {
   policyContractId: string;
   rpcUrl: string;
   networkPassphrase: string;
@@ -108,7 +108,6 @@ export class Chain {
     this.#token = parts.contract;
   }
 
-  /** What an address holds, in stroops. */
   async balance(id: string): Promise<bigint> {
     return (await this.#token.balance({ id })).result;
   }

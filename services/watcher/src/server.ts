@@ -11,7 +11,7 @@ import type { PriceAgent } from "./agent.ts";
 
 const MAX_CLOCK_DIFFERENCE_SECS = 5;
 
-export interface WatcherOptions {
+interface WatcherOptions {
   key: Keypair;
   domain: SigningDomain;
   storeUrl: string;

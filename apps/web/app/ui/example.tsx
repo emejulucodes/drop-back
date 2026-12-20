@@ -6,7 +6,7 @@ import {
   capCents,
   MOST_FALL,
   payoutCents,
-} from "../../lib/rules.ts";
+} from "../../lib/shop/rules.ts";
 import { Curve } from "./curve.tsx";
 import styles from "./example.module.css";
 

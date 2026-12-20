@@ -1,15 +1,15 @@
 import {
-  type Assertion,
-  challengeOf,
-  isValidAssertion,
-} from "../../../../lib/passkey.ts";
-import {
   getChallenges,
   getOwnerAccess,
   getStore,
 } from "../../../../lib/server.ts";
 import { sessionCookie, sessionFrom } from "../../../../lib/session.ts";
-import { hostOf } from "../../../../lib/visitor-limit.ts";
+import { hostOf } from "../../../../lib/shop/visitor-limit.ts";
+import {
+  type Assertion,
+  challengeOf,
+  isValidAssertion,
+} from "../../../../lib/wallet/passkey.ts";
 
 const MAX_BODY_LENGTH = 8_192;
 

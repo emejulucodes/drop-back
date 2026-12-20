@@ -2,12 +2,11 @@ import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { visit } from "../../../lib/page.ts";
 import { canTakePayments, starterCents } from "../../../lib/server.ts";
-import { readWallet } from "../../../lib/shopper-wallet.ts";
+import { readWallet } from "../../../lib/wallet/shopper-wallet.ts";
 import { CheckoutForm } from "./form.tsx";
 
 export const metadata: Metadata = { title: "Checkout" };
 
-/** Everything in the bag. */
 export default async function BagCheckoutPage() {
   const { bag, sessionId, store } = await visit();
   const offers = (await store.offers(sessionId)).filter(

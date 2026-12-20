@@ -1,10 +1,9 @@
 import Link from "next/link";
 import { formatUsd } from "../../lib/format.ts";
-import { capCents, WINDOW_DAYS } from "../../lib/rules.ts";
+import { capCents, WINDOW_DAYS } from "../../lib/shop/rules.ts";
 import { Icon } from "../ui/icons.tsx";
 import styles from "./shop.module.css";
 
-/** DropBack's offer beside a price, with its limits. */
 export function CoverNote({
   covered,
   priceCents,

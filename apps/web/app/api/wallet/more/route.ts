@@ -6,7 +6,7 @@ import {
   getStore,
 } from "../../../../lib/server.ts";
 import { sessionFrom } from "../../../../lib/session.ts";
-import { addressOf } from "../../../../lib/visitor-limit.ts";
+import { addressOf } from "../../../../lib/shop/visitor-limit.ts";
 
 /**
  * More test money for the visitor's wallet, at most once a day. It shares the

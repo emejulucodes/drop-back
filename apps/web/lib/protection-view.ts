@@ -1,9 +1,9 @@
-import { soldAs } from "./catalogue.ts";
+import type { Order } from "./data/repository.ts";
+import { type Protection, timeline } from "./network/timeline.ts";
 import { visit } from "./page.ts";
-import type { Order } from "./repository.ts";
-import { capCents, toStroops } from "./rules.ts";
 import { getChain } from "./server.ts";
-import { type Protection, timeline } from "./timeline.ts";
+import { soldAs } from "./shop/catalogue.ts";
+import { capCents, toStroops } from "./shop/rules.ts";
 
 /**
  * The contracts, with their newest events. If the network does not answer, the

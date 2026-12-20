@@ -30,7 +30,7 @@ export const CIRCLE_USDC = new Asset(
 const POOL_FUNDING_TUSDC = "1000";
 const STROOPS_PER_TOKEN = 10_000_000n;
 
-export interface DeploymentKeys {
+interface DeploymentKeys {
   admin: Keypair;
   issuer: Keypair;
   store: Keypair;

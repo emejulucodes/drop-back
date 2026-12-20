@@ -1,14 +1,14 @@
 import { type Transfer, transferCall } from "@dropback/shared/transfer";
 import { Address, xdr } from "@stellar/stellar-sdk";
+import { WALLET_WASM_HASH } from "../wallet/wallet-config.ts";
 import {
   CallRefused,
   type OnSigned,
   type Outcome,
   type Sender,
 } from "./sender.ts";
-import { WALLET_WASM_HASH } from "./wallet-config.ts";
 
-export interface RelayRequest {
+interface RelayRequest {
   func: xdr.HostFunction;
   auth: xdr.SorobanAuthorizationEntry[];
 }

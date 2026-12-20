@@ -6,7 +6,7 @@ import {
   challengeOf,
   isValidAssertion,
   parseWallet,
-} from "../lib/passkey.ts";
+} from "../lib/wallet/passkey.ts";
 import { base64, device, HOST, WALLET } from "./device.ts";
 
 test("a passkey's own approval on our site is accepted", () => {

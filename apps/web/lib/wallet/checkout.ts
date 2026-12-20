@@ -66,7 +66,6 @@ export async function checkoutStatus({ id }: Checkout) {
   return result(answer, id);
 }
 
-/** Pays, and returns the page to show. */
 export async function sendPayment(
   { id }: Checkout,
   approval: string,

@@ -1,9 +1,9 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { Address, Keypair, xdr } from "@stellar/stellar-sdk";
-import { parseRelayRequest } from "../lib/fee-payer.ts";
-import { CallRefused } from "../lib/sender.ts";
-import { WALLET_WASM_HASH } from "../lib/wallet-config.ts";
+import { parseRelayRequest } from "../lib/payments/fee-payer.ts";
+import { CallRefused } from "../lib/payments/sender.ts";
+import { WALLET_WASM_HASH } from "../lib/wallet/wallet-config.ts";
 
 const POLICY = "CCCMTC22FOGEBKR22TUHQVELSW6YPLSWBH7EQLS5QTCSGZGKP5RFT7NG";
 const POOL = "CCASNRY3QO446IRPEPARSJ6GJ6ICLMD2FWYR7Z62P4XTOBY4QI4NYVNA";

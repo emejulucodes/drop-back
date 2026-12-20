@@ -4,7 +4,7 @@ import real from "../../../deploy/testnet-24h.json" with { type: "json" };
 /** The wait between two checks that DropBack would use in a real shop. */
 export const PRODUCT_GAP_SECS = real.config.min_gap_secs;
 
-export interface Version {
+interface Version {
   gapSecs: number;
   /** "60-second demo" or "24-hour version". */
   name: string;

@@ -1,4 +1,4 @@
-import type { Passkey } from "./passkey.ts";
+import type { Passkey } from "../wallet/passkey.ts";
 import {
   type Listing,
   type NewPayment,

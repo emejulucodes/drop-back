@@ -16,7 +16,7 @@ export interface SignedPrice {
   signature: string;
 }
 
-export interface WatcherSourceOptions {
+interface WatcherSourceOptions {
   urls: string[];
   domain: SigningDomain;
   /** The keys the `attest` contract accepts, in hexadecimal. */

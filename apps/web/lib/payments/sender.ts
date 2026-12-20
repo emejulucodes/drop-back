@@ -8,7 +8,7 @@ import {
   TransactionBuilder,
   type xdr,
 } from "@stellar/stellar-sdk";
-import { rpcServer } from "./rpc.ts";
+import { rpcServer } from "../network/rpc.ts";
 
 /** 1 XLM. Protecting a purchase with a passkey cost 0.52 XLM when measured. */
 const MAX_FEE_STROOPS = 10_000_000n;

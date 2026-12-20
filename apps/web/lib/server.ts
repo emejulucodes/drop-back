@@ -1,29 +1,29 @@
 import { Keypair, Networks, StrKey } from "@stellar/stellar-sdk";
 import deployment from "../../../deploy/testnet.json" with { type: "json" };
-import { PRODUCTS } from "./catalogue.ts";
-import { Chain } from "./chain.ts";
-import { Commissions } from "./commissions.ts";
-import { type Database, openDatabase } from "./database.ts";
-import { EventHistory } from "./event-history.ts";
-import { FeePayer } from "./fee-payer.ts";
+import { type Database, openDatabase } from "./data/database.ts";
+import { MemoryRepository } from "./data/memory-repository.ts";
+import { PostgresRepository } from "./data/postgres-repository.ts";
+import type { StoreRepository } from "./data/repository.ts";
 import {
   checkHealth,
   type Health,
   type HealthSources,
   parseKeeperReport,
 } from "./health.ts";
-import { MemoryRepository } from "./memory-repository.ts";
-import { OwnerAccess } from "./owner.ts";
-import { Challenges } from "./passkey.ts";
-import { type PaymentNetwork, Payments } from "./payments.ts";
-import { PostgresRepository } from "./postgres-repository.ts";
-import type { StoreRepository } from "./repository.ts";
-import { rpcServer, TESTNET_RPC_URL } from "./rpc.ts";
-import { capCents, toStroops } from "./rules.ts";
-import { Sender } from "./sender.ts";
-import { Store } from "./store.ts";
-import { Till } from "./till.ts";
-import { VisitorLimit } from "./visitor-limit.ts";
+import { Chain } from "./network/chain.ts";
+import { EventHistory } from "./network/event-history.ts";
+import { rpcServer, TESTNET_RPC_URL } from "./network/rpc.ts";
+import { Commissions } from "./payments/commissions.ts";
+import { FeePayer } from "./payments/fee-payer.ts";
+import { type PaymentNetwork, Payments } from "./payments/payments.ts";
+import { Sender } from "./payments/sender.ts";
+import { Till } from "./payments/till.ts";
+import { PRODUCTS } from "./shop/catalogue.ts";
+import { OwnerAccess } from "./shop/owner.ts";
+import { capCents, toStroops } from "./shop/rules.ts";
+import { Store } from "./shop/store.ts";
+import { VisitorLimit } from "./shop/visitor-limit.ts";
+import { Challenges } from "./wallet/passkey.ts";
 
 // Next.js may load this file more than once in one process, so the store is
 // kept where every copy finds the same one.

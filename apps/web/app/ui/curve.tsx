@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 import { formatUsd } from "../../lib/format.ts";
-import { capCents, MOST_FALL } from "../../lib/rules.ts";
+import { capCents, MOST_FALL } from "../../lib/shop/rules.ts";
 import styles from "./curve.module.css";
 
 /** `open`: could still come. `unproven`: seen, not proven twice. */

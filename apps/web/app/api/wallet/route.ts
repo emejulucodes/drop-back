@@ -7,7 +7,7 @@ import {
   getStore,
 } from "../../../lib/server.ts";
 import { sessionFrom } from "../../../lib/session.ts";
-import { addressOf } from "../../../lib/visitor-limit.ts";
+import { addressOf } from "../../../lib/shop/visitor-limit.ts";
 
 /** The shop's money as CODE:ISSUER. An ordinary account must accept it first. */
 export async function GET(): Promise<Response> {

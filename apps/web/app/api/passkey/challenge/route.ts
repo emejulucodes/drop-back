@@ -1,6 +1,6 @@
 import { randomUUID } from "node:crypto";
 import { getChallenges, getSignInLimit } from "../../../../lib/server.ts";
-import { addressOf } from "../../../../lib/visitor-limit.ts";
+import { addressOf } from "../../../../lib/shop/visitor-limit.ts";
 
 /** A random value for a passkey to sign, so that an old answer is no use. */
 export async function POST(request: Request): Promise<Response> {

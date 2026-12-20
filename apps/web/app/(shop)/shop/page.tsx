@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { CATEGORIES } from "../../../lib/catalogue.ts";
 import { visit } from "../../../lib/page.ts";
+import { CATEGORIES } from "../../../lib/shop/catalogue.ts";
 import { Icon } from "../../ui/icons.tsx";
 import { Cards } from "../card.tsx";
 import styles from "../shop.module.css";

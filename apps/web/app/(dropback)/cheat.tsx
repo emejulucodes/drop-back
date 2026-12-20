@@ -1,6 +1,6 @@
 "use client";
 import { useState } from "react";
-import { CAP_PERCENT } from "../../lib/rules.ts";
+import { CAP_PERCENT } from "../../lib/shop/rules.ts";
 import { Icon } from "../ui/icons.tsx";
 import styles from "./landing.module.css";
 

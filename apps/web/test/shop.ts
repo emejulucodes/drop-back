@@ -4,10 +4,13 @@ import { transferApproval } from "@dropback/shared/transfer";
 import { Keypair } from "@stellar/stellar-sdk";
 import { POST as payRoute } from "../app/api/checkout/[id]/route.ts";
 import { POST as checkoutRoute } from "../app/api/checkout/route.ts";
-import { type CommissionNetwork, Commissions } from "../lib/commissions.ts";
-import { type PaymentNetwork, Payments } from "../lib/payments.ts";
-import type { Payment, StoreRepository } from "../lib/repository.ts";
-import type { Outcome } from "../lib/sender.ts";
+import type { Payment, StoreRepository } from "../lib/data/repository.ts";
+import {
+  type CommissionNetwork,
+  Commissions,
+} from "../lib/payments/commissions.ts";
+import { type PaymentNetwork, Payments } from "../lib/payments/payments.ts";
+import type { Outcome } from "../lib/payments/sender.ts";
 import { getRepository, getStore } from "../lib/server.ts";
 import { sessionFrom } from "../lib/session.ts";
 
@@ -27,10 +30,8 @@ const UNSIGNED = transferApproval(
 
 /** Every transaction succeeds, unless a test says otherwise. */
 export class FakeNetwork implements PaymentNetwork, CommissionNetwork {
-  /** What the pool received. */
   readonly contributed: bigint[] = [];
   readonly sent = new Map<string, Outcome>();
-  /** What the pool can still promise. */
   room = 1_000_000_000n;
   next: Outcome = "done";
   #count = 0;

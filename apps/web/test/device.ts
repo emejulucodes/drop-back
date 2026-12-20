@@ -1,5 +1,5 @@
 import { createHash, generateKeyPairSync, sign } from "node:crypto";
-import type { Assertion } from "../lib/passkey.ts";
+import type { Assertion } from "../lib/wallet/passkey.ts";
 
 export const HOST = "shop.example";
 export const base64 = (bytes: Buffer | string) =>

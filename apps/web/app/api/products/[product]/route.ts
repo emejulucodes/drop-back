@@ -1,7 +1,7 @@
-import { findProduct } from "../../../../lib/catalogue.ts";
 import { getOwnerAccess, getStore } from "../../../../lib/server.ts";
 import { sessionCookie, sessionFrom } from "../../../../lib/session.ts";
-import { readShelfForm } from "../../../../lib/shelf-form.ts";
+import { findProduct } from "../../../../lib/shop/catalogue.ts";
+import { readShelfForm } from "../../../../lib/shop/shelf-form.ts";
 
 /**
  * Saves a product of the owner's area: in the visitor's private shop, or in the

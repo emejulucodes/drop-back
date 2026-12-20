@@ -1,11 +1,11 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { findProduct } from "../../../lib/catalogue.ts";
 import { formatUsd } from "../../../lib/format.ts";
 import { isOwner, visit } from "../../../lib/page.ts";
-import { LIMITS } from "../../../lib/shelf-form.ts";
-import type { Offer } from "../../../lib/store.ts";
+import { findProduct } from "../../../lib/shop/catalogue.ts";
+import { LIMITS } from "../../../lib/shop/shelf-form.ts";
+import type { Offer } from "../../../lib/shop/store.ts";
 import { SignIn } from "../../ui/passkey.tsx";
 import { Price } from "../card.tsx";
 import { Picture } from "../picture.tsx";

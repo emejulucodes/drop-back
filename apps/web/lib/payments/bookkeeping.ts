@@ -1,4 +1,4 @@
-import { canTakePayments, getCommissions, getPayments } from "./server.ts";
+import { canTakePayments, getCommissions, getPayments } from "../server.ts";
 
 const INTERVAL_MS = 15_000;
 // Next.js may load this file more than once in one process.

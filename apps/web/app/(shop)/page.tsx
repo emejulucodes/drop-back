@@ -1,10 +1,10 @@
 import type { Metadata } from "next";
 import { getImageProps } from "next/image";
 import Link from "next/link";
-import { CATEGORIES } from "../../lib/catalogue.ts";
 import { formatUsd } from "../../lib/format.ts";
 import { visit } from "../../lib/page.ts";
-import type { Offer } from "../../lib/store.ts";
+import { CATEGORIES } from "../../lib/shop/catalogue.ts";
+import type { Offer } from "../../lib/shop/store.ts";
 import { PriceExample } from "../ui/example.tsx";
 import { Icon } from "../ui/icons.tsx";
 import { Cards } from "./card.tsx";

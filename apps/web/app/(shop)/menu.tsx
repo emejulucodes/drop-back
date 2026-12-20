@@ -4,7 +4,6 @@ import { useState } from "react";
 import { Icon } from "../ui/icons.tsx";
 import styles from "./shop.module.css";
 
-/** The links of the header, on a phone. */
 export function Menu({ links }: { links: { href: string; name: string }[] }) {
   const [open, setOpen] = useState(false);
   return (

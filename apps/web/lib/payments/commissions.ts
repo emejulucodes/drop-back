@@ -1,10 +1,9 @@
-import type { Payment, StoreRepository } from "./repository.ts";
-import { commissionStroops } from "./rules.ts";
+import type { Payment, StoreRepository } from "../data/repository.ts";
+import { commissionStroops } from "../shop/rules.ts";
 import type { OnSigned, Outcome } from "./sender.ts";
 
 /** What the shop's account does on the network. Tests replace it. */
 export interface CommissionNetwork {
-  /** Moves money from the shop into DropBack's pool, and waits. */
   contribute(stroops: bigint, onSigned: OnSigned): Promise<unknown>;
   outcome(tx: string, validUntil: number): Promise<Outcome>;
 }

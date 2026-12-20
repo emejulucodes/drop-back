@@ -1223,3 +1223,12 @@ The owner's new film script says that AI agents act as the watchers. They were p
 - At the owner's request, the line "Co-Authored-By: Claude" was removed from all 80 commit messages. Files, authors, dates and titles of every commit are unchanged, compared by program. All commit numbers changed, so the numbers in this log and in `deploy/README.md` were replaced by the new ones.
 - README rewritten twice: first in plain words, with a picture of a real payout, then shorter, as an ordinary project page.
 - The owner then deleted the repository and asked for it to be set up again. The new one has the same commits with their real dates. The earlier CI runs are gone with the old one.
+
+## Code cleanup, Sunday 20 December 2026
+
+- `apps/web/lib` had 41 files in one folder. 35 of them now sit in `shop`, `payments`, `wallet`, `network` and `data`. A script rewrote the imports.
+- Removed: 78 comments that only repeated the name next to them, one unused function, and 24 exports that nothing else used.
+- Two script comments said that the live watchers run on separate hosts. They do not; corrected.
+- The website's README has working steps for a local shop, and a table of the folders.
+- The contracts were not touched, so they still match the code on the network.
+- 227 TypeScript tests, lint, types and the production build pass. `pnpm demo` passed in 162 seconds, payout `17bdc5e776a441c61399f9c4aee1ce7add2826745a1b40c700074c4c6060c9d4`. In a separate copy with its own contracts, `pnpm wallet:testnet` bought, protected and was paid in Chrome, first claim `5bcf0070ab05e7d731105d4e02645b11d79feb8a0437731c5c2d31490647b9bb`.

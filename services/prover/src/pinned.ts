@@ -2,7 +2,6 @@ import { readFileSync } from "node:fs";
 
 const PINNED = new URL("../../../deploy/zktls.json", import.meta.url);
 
-/** What zkFetch is asked to prove. */
 export interface ProofRequest {
   url: string;
   options: { method: string };

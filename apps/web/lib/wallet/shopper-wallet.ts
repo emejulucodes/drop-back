@@ -1,8 +1,7 @@
-import { getChain } from "./server.ts";
-import type { Store } from "./store.ts";
+import { getChain } from "../server.ts";
+import type { Store } from "../shop/store.ts";
 import type { ShopperWallet } from "./wallet-kind.ts";
 
-/** The visitor's wallet, or `undefined` before their first purchase. */
 export async function readWallet(
   store: Store,
   sessionId?: string,

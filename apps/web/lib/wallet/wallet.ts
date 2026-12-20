@@ -7,13 +7,15 @@ import {
   SmartAccountKit,
   type TransactionResult,
 } from "smart-account-kit";
+import { formatUsd, formatUsdc } from "../format.ts";
+import { rpcServer, TESTNET_RPC_URL } from "../network/rpc.ts";
+import type { SignedReceipt } from "../shop/store.ts";
 import {
   type Checkout,
   checkoutStatus,
   openCheckout,
   sendPayment,
 } from "./checkout.ts";
-import { formatUsd, formatUsdc } from "./format.ts";
 import {
   approveWithOwnWallet,
   connectOwnWallet,
@@ -21,10 +23,8 @@ import {
   enableAsset,
 } from "./own-wallet.ts";
 import type { SavedWallet } from "./passkey.ts";
-import { rpcServer, TESTNET_RPC_URL } from "./rpc.ts";
 import { ShopperError } from "./shopper-error.ts";
 import { savedWallet } from "./sign-in.ts";
-import type { SignedReceipt } from "./store.ts";
 import { WALLET_WASM_HASH, WEBAUTHN_VERIFIER } from "./wallet-config.ts";
 
 const NETWORK = {
@@ -114,7 +114,6 @@ interface OpenWallet {
     entry: xdr.SorobanAuthorizationEntry,
     latestLedger: number,
   ): Promise<xdr.SorobanAuthorizationEntry>;
-  /** What another browser needs to open this wallet. */
   saved(): Promise<SavedWallet | undefined>;
 }
 
@@ -245,7 +244,6 @@ async function readBalance(checkout: string, wallet: string): Promise<bigint> {
 
 interface ProtectionCall {
   func: xdr.HostFunction;
-  /** What the wallet has to sign. */
   approval: xdr.SorobanAuthorizationEntry;
   latestLedger: number;
 }
@@ -327,7 +325,6 @@ async function send(
   return hash;
 }
 
-/** Returns the address of this browser's wallet. */
 async function openWallet(kit: SmartAccountKit): Promise<string> {
   const saved = await kit.credentials.getAll();
   const ready = saved.find((item) => item.deploymentStatus === "deployed");
@@ -374,7 +371,6 @@ const REFUSALS: Record<string, string> = {
     "The demo has promised all the payouts it can for today. Please try again tomorrow.",
 };
 
-/** Returns the arguments of `create_policy`. */
 async function requestReceipt(orderId: string, owner: string) {
   const response = await fetch(`/api/orders/${orderId}/receipt`, {
     method: "POST",
@@ -406,7 +402,7 @@ function succeeded(result: TransactionResult | undefined): string {
 }
 
 /** Browsers answer with NotAllowedError; libraries wrap it. */
-export function wasCancelled(error: unknown): boolean {
+function wasCancelled(error: unknown): boolean {
   if (!(error instanceof Error)) return false;
   return error.name === "NotAllowedError" || wasCancelled(error.cause);
 }

@@ -1,13 +1,16 @@
 import { randomUUID } from "node:crypto";
-import { protectedOrder } from "../../../lib/approval.ts";
-import { approvalFrom, openWithPasskey } from "../../../lib/open-orders.ts";
-import { CallRefused } from "../../../lib/sender.ts";
+import { CallRefused } from "../../../lib/payments/sender.ts";
 import {
   getFeePayer,
   getRelayLimit,
   policyContractId,
 } from "../../../lib/server.ts";
-import { addressOf } from "../../../lib/visitor-limit.ts";
+import { addressOf } from "../../../lib/shop/visitor-limit.ts";
+import { protectedOrder } from "../../../lib/wallet/approval.ts";
+import {
+  approvalFrom,
+  openWithPasskey,
+} from "../../../lib/wallet/open-orders.ts";
 
 const MAX_BODY_LENGTH = 16_384;
 

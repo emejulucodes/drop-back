@@ -1,7 +1,7 @@
 import { headers } from "next/headers";
-import { bagFrom } from "./bag.ts";
 import { getOwnerAccess, getStore } from "./server.ts";
 import { sessionFrom } from "./session.ts";
+import { bagFrom } from "./shop/bag.ts";
 
 /** The visitor's bag. It does not need the database. */
 export const visitorBag = async () => bagFrom((await headers()).get("cookie"));

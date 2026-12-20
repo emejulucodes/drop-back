@@ -1,16 +1,16 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { findProduct, orderName } from "../../../../lib/catalogue.ts";
 import { formatMoment, formatUsd } from "../../../../lib/format.ts";
 import { visit } from "../../../../lib/page.ts";
 import {
   poolHasRoom,
   readProtections,
 } from "../../../../lib/protection-view.ts";
-import { COMMISSION_PERCENT } from "../../../../lib/rules.ts";
 import { getFeePayer, policyContractId } from "../../../../lib/server.ts";
-import { isOwnWallet } from "../../../../lib/wallet-kind.ts";
+import { findProduct, orderName } from "../../../../lib/shop/catalogue.ts";
+import { COMMISSION_PERCENT } from "../../../../lib/shop/rules.ts";
+import { isOwnWallet } from "../../../../lib/wallet/wallet-kind.ts";
 import { ExplorerLink } from "../../../explorer-link.tsx";
 import { Picture } from "../../picture.tsx";
 import styles from "../../shop.module.css";

@@ -1,4 +1,3 @@
-import { BAG_LIMIT } from "../../../lib/bag.ts";
 import {
   canTakePayments,
   getChain,
@@ -6,6 +5,7 @@ import {
   getTill,
 } from "../../../lib/server.ts";
 import { sessionCookie, sessionFrom } from "../../../lib/session.ts";
+import { BAG_LIMIT } from "../../../lib/shop/bag.ts";
 
 const MAX_BODY_LENGTH = 1_024;
 

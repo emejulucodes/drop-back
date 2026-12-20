@@ -1,8 +1,8 @@
 import { StrKey } from "@stellar/stellar-sdk";
 import { getReceiptLimit, getStore } from "../../../../../lib/server.ts";
 import { sessionFrom } from "../../../../../lib/session.ts";
-import type { ReceiptRefusal } from "../../../../../lib/store.ts";
-import { addressOf } from "../../../../../lib/visitor-limit.ts";
+import type { ReceiptRefusal } from "../../../../../lib/shop/store.ts";
+import { addressOf } from "../../../../../lib/shop/visitor-limit.ts";
 
 const MAX_BODY_LENGTH = 1_024;
 const STATUS: Record<ReceiptRefusal, number> = {

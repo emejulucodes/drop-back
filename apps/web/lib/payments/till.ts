@@ -1,7 +1,7 @@
 import { payTo, type Transfer, transferCall } from "@dropback/shared/transfer";
 import { Address, nativeToScVal, xdr } from "@stellar/stellar-sdk";
-import type { Payment } from "./repository.ts";
-import { toStroops } from "./rules.ts";
+import type { Payment } from "../data/repository.ts";
+import { toStroops } from "../shop/rules.ts";
 import type { OnSigned, Outcome, Sender } from "./sender.ts";
 
 /**
@@ -19,7 +19,6 @@ export class Till {
     this.#sender = sender;
   }
 
-  /** What the shopper has to pay, and where. */
   bill({ id, totalCents }: Payment, token: string): Transfer {
     return {
       token,

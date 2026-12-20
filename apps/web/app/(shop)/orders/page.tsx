@@ -1,12 +1,12 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { findProduct, orderName } from "../../../lib/catalogue.ts";
 import { formatMoment, formatUsd, formatUsdc } from "../../../lib/format.ts";
+import type { Protection } from "../../../lib/network/timeline.ts";
 import { visit } from "../../../lib/page.ts";
 import { readProtections } from "../../../lib/protection-view.ts";
 import { finishPayments } from "../../../lib/server.ts";
-import { readWallet } from "../../../lib/shopper-wallet.ts";
-import type { Protection } from "../../../lib/timeline.ts";
+import { findProduct, orderName } from "../../../lib/shop/catalogue.ts";
+import { readWallet } from "../../../lib/wallet/shopper-wallet.ts";
 import { Icon } from "../../ui/icons.tsx";
 import { Saved, SignIn } from "../../ui/passkey.tsx";
 import { Beside } from "../beside.tsx";

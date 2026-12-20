@@ -12,10 +12,10 @@ import { POST as challengeRoute } from "../app/api/passkey/challenge/route.ts";
 import { POST as passkeyRoute } from "../app/api/passkey/session/route.ts";
 import { POST as moreRoute } from "../app/api/wallet/more/route.ts";
 import { POST as sessionRoute } from "../app/api/wallet/session/route.ts";
-import { readApproval } from "../lib/approval.ts";
 import { getStore } from "../lib/server.ts";
 import { sessionFrom } from "../lib/session.ts";
-import { signInMessage } from "../lib/wallet-message.ts";
+import { readApproval } from "../lib/wallet/approval.ts";
+import { signInMessage } from "../lib/wallet/wallet-message.ts";
 import { HOST } from "./device.ts";
 import { buy, startFakeNetwork, TOKEN } from "./shop.ts";
 

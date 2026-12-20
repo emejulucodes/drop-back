@@ -1,7 +1,7 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { formatUsd } from "../../lib/format.ts";
-import type { Offer } from "../../lib/store.ts";
+import type { Offer } from "../../lib/shop/store.ts";
 import { Picture } from "./picture.tsx";
 import styles from "./shop.module.css";
 
@@ -24,7 +24,6 @@ export function Price({
   );
 }
 
-/** One product in a list. A second photo appears under the pointer. */
 export function Card({ offer }: { offer: Offer }) {
   const { product } = offer;
   const sizes = "(min-width: 1100px) 25vw, (min-width: 700px) 33vw, 50vw";
@@ -54,13 +53,11 @@ export function Card({ offer }: { offer: Offer }) {
   );
 }
 
-/** Four more products below a short page. */
 export function Suggested({
   not,
   offers,
   title,
 }: {
-  /** Products that the page already shows. */
   not: string[];
   offers: Offer[];
   title: string;
@@ -81,7 +78,6 @@ export function Cards({
   children,
   offers,
 }: {
-  /** More list items, after the products. */
   children?: ReactNode;
   offers: Offer[];
 }) {

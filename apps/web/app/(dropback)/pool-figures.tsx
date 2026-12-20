@@ -13,7 +13,6 @@ export async function readPool() {
   }
 }
 
-/** How much of the pool is promised, as a bar. */
 export async function PoolFigures() {
   const read = await readPool();
   if (!read) {

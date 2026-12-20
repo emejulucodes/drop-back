@@ -4,8 +4,8 @@
 //
 // SIMULATED: the token is tUSDC (our own test asset, because Circle's faucet
 // cannot be automated), nothing is delivered, and this script plays the shopper,
-// the store admin and the keeper. The payment is a real testnet transfer. All three watchers run on this
-// computer; on the live site they run on separate hosts.
+// the store admin and the keeper. The payment is a real testnet transfer. All
+// three watchers run on this computer.
 import assert from "node:assert/strict";
 import { setTimeout as sleep } from "node:timers/promises";
 import { Client as Attest } from "@dropback/bindings/attest";

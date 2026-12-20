@@ -5,10 +5,10 @@ import { POST as signInRoute } from "../app/api/passkey/session/route.ts";
 import { POST as signOutRoute } from "../app/api/passkey/sign-out/route.ts";
 import { GET as priceRoute } from "../app/api/price/[listing_id]/route.ts";
 import { POST as editRoute } from "../app/api/products/[product]/route.ts";
-import { OwnerAccess } from "../lib/owner.ts";
 import { getStore } from "../lib/server.ts";
 import { sessionFrom } from "../lib/session.ts";
-import { readShelfForm } from "../lib/shelf-form.ts";
+import { OwnerAccess } from "../lib/shop/owner.ts";
+import { readShelfForm } from "../lib/shop/shelf-form.ts";
 import { device, HOST, WALLET } from "./device.ts";
 import { buy, checkout, cookieOf, startFakeNetwork } from "./shop.ts";
 

@@ -1,12 +1,12 @@
 "use client";
 import { useState } from "react";
 import { formatUsd } from "../../../lib/format.ts";
-import { ShopperError } from "../../../lib/shopper-error.ts";
+import { ShopperError } from "../../../lib/wallet/shopper-error.ts";
 import {
   type Progress,
   payForProducts,
   type WalletKind,
-} from "../../../lib/wallet.ts";
+} from "../../../lib/wallet/wallet.ts";
 import { Icon } from "../../ui/icons.tsx";
 import styles from "../shop.module.css";
 

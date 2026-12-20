@@ -54,7 +54,7 @@ export interface ProofSource {
 }
 
 /** What others may know about this keeper. */
-export interface KeeperState {
+interface KeeperState {
   /** When it last finished a round over every policy. */
   roundAt: number;
   /** Whether it could read the contracts in that round. */
@@ -63,7 +63,7 @@ export interface KeeperState {
   failedClaims: number;
 }
 
-export interface KeeperOptions {
+interface KeeperOptions {
   chain: Chain;
   proofs: ProofSource;
   /** The store's current price. Only a hint: a proof is needed to act on it. */

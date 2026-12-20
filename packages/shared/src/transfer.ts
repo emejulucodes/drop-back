@@ -6,7 +6,6 @@ import {
   xdr,
 } from "@stellar/stellar-sdk";
 
-/** A payment in the pool's token. */
 export interface Transfer {
   /** The token's contract. */
   token: string;

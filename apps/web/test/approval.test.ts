@@ -2,8 +2,8 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { Address, Networks, StrKey, xdr } from "@stellar/stellar-sdk";
 import { computeEntryAuthDigest } from "smart-account-kit";
-import { protectedOrder, readApproval } from "../lib/approval.ts";
-import { WEBAUTHN_VERIFIER } from "../lib/wallet-config.ts";
+import { protectedOrder, readApproval } from "../lib/wallet/approval.ts";
+import { WEBAUTHN_VERIFIER } from "../lib/wallet/wallet-config.ts";
 import { device, HOST, WALLET as PARTS } from "./device.ts";
 
 const POLICY = "CCCMTC22FOGEBKR22TUHQVELSW6YPLSWBH7EQLS5QTCSGZGKP5RFT7NG";

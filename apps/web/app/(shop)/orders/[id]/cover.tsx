@@ -1,8 +1,8 @@
 import Link from "next/link";
+import type { Order } from "../../../../lib/data/repository.ts";
 import { formatMoment, formatUsd, formatUsdc } from "../../../../lib/format.ts";
-import type { Order } from "../../../../lib/repository.ts";
-import { capCents, WINDOW_DAYS } from "../../../../lib/rules.ts";
-import type { Protection } from "../../../../lib/timeline.ts";
+import type { Protection } from "../../../../lib/network/timeline.ts";
+import { capCents, WINDOW_DAYS } from "../../../../lib/shop/rules.ts";
 import { AutoRefresh } from "../../../auto-refresh.tsx";
 import { Icon } from "../../../ui/icons.tsx";
 import styles from "./cover.module.css";
@@ -11,10 +11,8 @@ import { Protect } from "./protect.tsx";
 const DAY_SECS = 86_400;
 
 interface Props {
-  /** Whether this server can pay the network fees. */
   canPay: boolean;
   covered: boolean;
-  /** Whether the pool can still promise a payout for this. */
   hasRoom: boolean;
   /** False if the Stellar network did not answer. */
   network: boolean;
@@ -22,7 +20,6 @@ interface Props {
   /** Whether this shopper pays with their own Stellar wallet. */
   own: boolean;
   policyContractId: string;
-  /** In the shop now. */
   priceCents: number;
   protection?: Protection;
 }

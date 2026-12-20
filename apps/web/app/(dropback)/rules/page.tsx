@@ -8,7 +8,7 @@ import {
   NORMAL_GAP_HOURS,
   payoutCents,
   WINDOW_DAYS,
-} from "../../../lib/rules.ts";
+} from "../../../lib/shop/rules.ts";
 import { PRODUCT_GAP_SECS, readVersion } from "../../../lib/version.ts";
 import styles from "../dropback.module.css";
 

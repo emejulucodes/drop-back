@@ -1,13 +1,13 @@
 import type { Metadata } from "next";
 import Image from "next/image";
 import Link from "next/link";
-import { findProduct, orderName } from "../../../lib/catalogue.ts";
 import { formatMoment, formatUsd, formatUsdc } from "../../../lib/format.ts";
+import type { Protection } from "../../../lib/network/timeline.ts";
 import { visit } from "../../../lib/page.ts";
 import { readEvents } from "../../../lib/protection-view.ts";
-import { readWallet } from "../../../lib/shopper-wallet.ts";
-import type { Protection } from "../../../lib/timeline.ts";
+import { findProduct, orderName } from "../../../lib/shop/catalogue.ts";
 import { gapNote } from "../../../lib/version.ts";
+import { readWallet } from "../../../lib/wallet/shopper-wallet.ts";
 import { AutoRefresh } from "../../auto-refresh.tsx";
 import { PriceExample } from "../../ui/example.tsx";
 import { Icon } from "../../ui/icons.tsx";

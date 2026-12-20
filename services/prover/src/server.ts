@@ -24,7 +24,7 @@ const PAUSE_AFTER_FAILURE_SECS = 300;
 /** With how far Reclaim's clock was behind ours when the proof arrived. */
 type TimedProof = ZkTlsReading & { clock_lag_secs: number };
 
-export interface ProverOptions {
+interface ProverOptions {
   /** The store that the contract pins. */
   storeUrl: string;
   quota: Quota;

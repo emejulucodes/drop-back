@@ -18,7 +18,6 @@ export function sessionCookie(sessionId: string): string {
   return cookie(sessionId, MAX_AGE_SECS);
 }
 
-/** Makes the browser forget its session. */
 export const endedSessionCookie = () => cookie("", 0);
 
 function cookie(value: string, maxAge: number): string {

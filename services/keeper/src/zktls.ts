@@ -10,7 +10,7 @@ const ASSUMED_LAG_SECS = 120;
 const STOP_AFTER_REJECTION_SECS = 3_600;
 const HEALTH_MS = 3_000;
 
-export interface ZkTlsSourceOptions {
+interface ZkTlsSourceOptions {
   proverUrl: string;
   submit(reading: ZkTlsReading): Promise<string>;
   timeoutMs?: number;

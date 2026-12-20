@@ -6,7 +6,7 @@ import { PASSPHRASE, server } from "./network.ts";
 /** About 10 minutes. */
 const SIGNATURE_LEDGERS = 120;
 
-/** The store's answer; see apps/web/lib/store.ts. */
+/** The store's answer; see apps/web/lib/shop/store.ts. */
 interface SignedReceipt {
   receipt: {
     order_id: string;

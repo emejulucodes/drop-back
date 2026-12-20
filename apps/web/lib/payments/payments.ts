@@ -3,7 +3,7 @@ import {
   SoldOut,
   type Starter,
   type StoreRepository,
-} from "./repository.ts";
+} from "../data/repository.ts";
 import { CallRefused, type OnSigned, type Outcome } from "./sender.ts";
 
 /** The price of an open checkout holds this long. */
@@ -12,9 +12,7 @@ const DAY_SECS = 86_400;
 
 /** What the shop's two accounts do on the network. Tests replace it. */
 export interface PaymentNetwork {
-  /** Sends the shopper's approved payment, and waits for the network. */
   pay(payment: Payment, approval: string, onSigned: OnSigned): Promise<unknown>;
-  /** Sends test money from the shop to a new wallet, and waits. */
   give(wallet: string, cents: number, onSigned: OnSigned): Promise<unknown>;
   outcome(tx: string, validUntil: number): Promise<Outcome>;
 }
@@ -29,7 +27,7 @@ export type PayAnswer =
   | "expired"
   | "not_found";
 
-export type TopUpAnswer =
+type TopUpAnswer =
   | "given"
   /** This wallet had some today. */
   | "too_soon"
@@ -40,7 +38,7 @@ export type TopUpAnswer =
   /** The wallet cannot receive it, or the shop has none. */
   | "refused";
 
-export interface PaymentsOptions {
+interface PaymentsOptions {
   repository: StoreRepository;
   network: PaymentNetwork;
   /** The test money that a new wallet gets, and anyone who asks for more. */

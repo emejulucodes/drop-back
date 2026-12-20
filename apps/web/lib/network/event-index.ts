@@ -24,7 +24,7 @@ export interface EventPage {
 }
 
 /** Reads the page after `cursor`, or the oldest page the network still has. */
-export type EventReader = (cursor?: string) => Promise<EventPage>;
+type EventReader = (cursor?: string) => Promise<EventPage>;
 
 /** Keeps events for longer than the network does. */
 export interface History {
@@ -87,7 +87,6 @@ export class EventIndex {
     return this.#byOrder.get(orderId);
   }
 
-  /** Newest first. */
   readings(listingId: string): Reading[] {
     return [...(this.#readings.get(listingId)?.values() ?? [])].sort(
       (a, b) => b.observedAt - a.observedAt,

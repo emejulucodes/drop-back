@@ -1,9 +1,9 @@
-import type { ShelfItem } from "./repository.ts";
+import type { ShelfItem } from "../data/repository.ts";
 
 /** Also the most that the browser's own checks allow. */
 export const LIMITS = { name: 60, stock: 999, dollars: 1_000 } as const;
 
-export type ShelfProblem = "name" | "price" | "stock";
+type ShelfProblem = "name" | "price" | "stock";
 
 /** Reads what an owner typed. Prices never pass through a decimal number. */
 export function readShelfForm(

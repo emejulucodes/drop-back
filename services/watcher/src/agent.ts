@@ -60,7 +60,7 @@ type Message =
   | { role: "assistant"; content: string | null; tool_calls?: ToolCall[] }
   | { role: "tool"; tool_call_id: string; content: string };
 
-export interface AgentOptions {
+interface AgentOptions {
   /** Origin of a server with an OpenAI-compatible chat API, such as Ollama. */
   url: string;
   model: string;

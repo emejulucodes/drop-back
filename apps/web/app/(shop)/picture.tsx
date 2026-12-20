@@ -1,5 +1,5 @@
 import Image from "next/image";
-import type { Photo, Product } from "../../lib/catalogue.ts";
+import type { Photo, Product } from "../../lib/shop/catalogue.ts";
 import { ClockHands } from "./clock.tsx";
 import styles from "./shop.module.css";
 
@@ -13,7 +13,6 @@ export function Picture({
 }: {
   /** Empty when the name is written beside it. */
   alt?: string;
-  /** Load it before everything else. */
   first?: boolean;
   photo?: Photo;
   product: Product;

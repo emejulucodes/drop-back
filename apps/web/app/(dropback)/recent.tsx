@@ -1,4 +1,3 @@
-import { productName } from "../../lib/catalogue.ts";
 import {
   explorer,
   formatMoment,
@@ -6,6 +5,7 @@ import {
   formatUsdc,
 } from "../../lib/format.ts";
 import { readEvents } from "../../lib/protection-view.ts";
+import { productName } from "../../lib/shop/catalogue.ts";
 import styles from "./dropback.module.css";
 
 /** The newest payouts on the network. They are public, and name nobody. */

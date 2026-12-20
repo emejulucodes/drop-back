@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { notFound, redirect } from "next/navigation";
 import { visit } from "../../../../lib/page.ts";
 import { canTakePayments, starterCents } from "../../../../lib/server.ts";
-import { readWallet } from "../../../../lib/shopper-wallet.ts";
+import { readWallet } from "../../../../lib/wallet/shopper-wallet.ts";
 import { CheckoutForm } from "../form.tsx";
 
 export const metadata: Metadata = { title: "Checkout" };

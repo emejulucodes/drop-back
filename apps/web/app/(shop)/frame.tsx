@@ -1,7 +1,7 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
-import { CATEGORIES } from "../../lib/catalogue.ts";
 import { visitorBag } from "../../lib/page.ts";
+import { CATEGORIES } from "../../lib/shop/catalogue.ts";
 import { Icon } from "../ui/icons.tsx";
 import { Menu } from "./menu.tsx";
 import styles from "./shop.module.css";

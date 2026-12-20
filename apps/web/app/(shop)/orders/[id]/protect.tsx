@@ -1,11 +1,11 @@
 "use client";
 import { useState } from "react";
-import { ShopperError } from "../../../../lib/shopper-error.ts";
+import { ShopperError } from "../../../../lib/wallet/shopper-error.ts";
 import {
   type Progress,
   protectOrder,
   type WalletKind,
-} from "../../../../lib/wallet.ts";
+} from "../../../../lib/wallet/wallet.ts";
 import { AutoRefresh } from "../../../auto-refresh.tsx";
 import { ExplorerLink } from "../../../explorer-link.tsx";
 import { Icon } from "../../../ui/icons.tsx";

@@ -1,4 +1,4 @@
-import type { Database } from "./database.ts";
+import type { Database } from "../data/database.ts";
 import type { DropBackEvent, History } from "./event-index.ts";
 
 /**

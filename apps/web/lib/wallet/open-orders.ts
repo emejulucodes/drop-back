@@ -1,7 +1,7 @@
+import { getStore, networkPassphrase } from "../server.ts";
+import { sessionCookie, sessionFrom } from "../session.ts";
+import { hostOf } from "../shop/visitor-limit.ts";
 import { type Approval, readApproval } from "./approval.ts";
-import { getStore, networkPassphrase } from "./server.ts";
-import { sessionCookie, sessionFrom } from "./session.ts";
-import { hostOf } from "./visitor-limit.ts";
 
 export const approvalFrom = (
   request: Request,

@@ -3,8 +3,8 @@ import Image from "next/image";
 import Link from "next/link";
 import { connection } from "next/server";
 import { Suspense } from "react";
-import { PRODUCTS } from "../../../lib/catalogue.ts";
 import { formatUsd } from "../../../lib/format.ts";
+import { PRODUCTS } from "../../../lib/shop/catalogue.ts";
 import { PRODUCT_GAP_SECS, readVersion } from "../../../lib/version.ts";
 import { PriceExample } from "../../ui/example.tsx";
 import { Cheat } from "../cheat.tsx";
@@ -23,7 +23,6 @@ const SMALL = PRODUCTS.filter(({ id }) =>
   ["plant", "mug", "notebook"].includes(id),
 );
 
-/** An example month. */
 const STORY = [
   {
     when: "Day 1",

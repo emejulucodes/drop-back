@@ -1,10 +1,13 @@
 "use client";
 import { useState } from "react";
 import { formatUsdc } from "../../lib/format.ts";
-import { Declined, signInWithOwnWallet } from "../../lib/own-wallet.ts";
-import { ShopperError } from "../../lib/shopper-error.ts";
-import { type SignInResult, signIn } from "../../lib/sign-in.ts";
-import { isOwnWallet, type ShopperWallet } from "../../lib/wallet-kind.ts";
+import { Declined, signInWithOwnWallet } from "../../lib/wallet/own-wallet.ts";
+import { ShopperError } from "../../lib/wallet/shopper-error.ts";
+import { type SignInResult, signIn } from "../../lib/wallet/sign-in.ts";
+import {
+  isOwnWallet,
+  type ShopperWallet,
+} from "../../lib/wallet/wallet-kind.ts";
 import { Icon } from "./icons.tsx";
 import { MoreMoney } from "./more-money.tsx";
 import styles from "./passkey.module.css";

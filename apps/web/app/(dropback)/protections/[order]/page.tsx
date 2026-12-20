@@ -7,7 +7,7 @@ import {
   loadProtection,
   type ProtectionView,
 } from "../../../../lib/protection-view.ts";
-import { payoutCents, STROOPS_PER_CENT } from "../../../../lib/rules.ts";
+import { payoutCents, STROOPS_PER_CENT } from "../../../../lib/shop/rules.ts";
 import { gapNote } from "../../../../lib/version.ts";
 import { AutoRefresh } from "../../../auto-refresh.tsx";
 import { Curve, type Gap } from "../../../ui/curve.tsx";
@@ -152,7 +152,6 @@ function money({
   return show("unproven", seen, cents, "if both agree");
 }
 
-/** What is happening, what happens next, and when. */
 function answers(view: ProtectionView): {
   now: string;
   next?: ReactNode;

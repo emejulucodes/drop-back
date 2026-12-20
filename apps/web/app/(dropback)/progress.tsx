@@ -5,7 +5,7 @@ import {
   formatMoment,
   formatUsd,
 } from "../../lib/format.ts";
-import type { Step } from "../../lib/timeline.ts";
+import type { Step } from "../../lib/network/timeline.ts";
 import { Icon, type IconName } from "../ui/icons.tsx";
 import { Countdown } from "./countdown.tsx";
 import styles from "./progress.module.css";
@@ -19,7 +19,6 @@ const LOOK: Record<Step["name"], [title: string, icon: IconName]> = {
   paid: ["Money sent", "wallet"],
 };
 
-/** Every step of one protection, as a line that fills up. */
 export function ProgressLine({
   minGapSecs,
   steps,

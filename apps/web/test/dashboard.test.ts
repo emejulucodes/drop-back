@@ -1,13 +1,17 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { type DropBackEvent, EventIndex } from "../lib/event-index.ts";
 import {
   formatDuration,
   formatElapsed,
   formatMoment,
   formatUsdc,
 } from "../lib/format.ts";
-import { type Protection, type Reading, timeline } from "../lib/timeline.ts";
+import { type DropBackEvent, EventIndex } from "../lib/network/event-index.ts";
+import {
+  type Protection,
+  type Reading,
+  timeline,
+} from "../lib/network/timeline.ts";
 
 const GAP = 60;
 const protection: Protection = {

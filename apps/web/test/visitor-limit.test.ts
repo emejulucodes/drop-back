@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { addressOf, VisitorLimit } from "../lib/visitor-limit.ts";
+import { addressOf, VisitorLimit } from "../lib/shop/visitor-limit.ts";
 
 const DAY = 86_400;
 const from = (address?: string) =>

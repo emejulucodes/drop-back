@@ -3,15 +3,15 @@ import { randomUUID } from "node:crypto";
 import { after, test } from "node:test";
 import { PGlite } from "@electric-sql/pglite";
 import pg from "pg";
-import { type Database, migrate } from "../lib/database.ts";
-import { MemoryRepository } from "../lib/memory-repository.ts";
-import type { Passkey } from "../lib/passkey.ts";
-import { PostgresRepository } from "../lib/postgres-repository.ts";
+import { type Database, migrate } from "../lib/data/database.ts";
+import { MemoryRepository } from "../lib/data/memory-repository.ts";
+import { PostgresRepository } from "../lib/data/postgres-repository.ts";
 import {
   type ShelfItem,
   SoldOut,
   type StoreRepository,
-} from "../lib/repository.ts";
+} from "../lib/data/repository.ts";
+import type { Passkey } from "../lib/wallet/passkey.ts";
 import { WALLET } from "./device.ts";
 import { complete } from "./shop.ts";
 

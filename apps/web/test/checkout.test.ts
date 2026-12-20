@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { beforeEach, mock, test } from "node:test";
-import { checkoutStatus, sendPayment } from "../lib/checkout.ts";
-import { ShopperError } from "../lib/shopper-error.ts";
+import { checkoutStatus, sendPayment } from "../lib/wallet/checkout.ts";
+import { ShopperError } from "../lib/wallet/shopper-error.ts";
 
 const CHECKOUT = {
   id: "c",

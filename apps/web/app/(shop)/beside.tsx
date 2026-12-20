@@ -2,7 +2,6 @@ import Image from "next/image";
 import type { ReactNode } from "react";
 import styles from "./shop.module.css";
 
-/** A short message next to a photograph that fills the other half. */
 export function Beside({ children }: { children: ReactNode }) {
   return (
     <div className={styles.beside}>

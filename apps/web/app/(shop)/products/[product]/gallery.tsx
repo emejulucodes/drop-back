@@ -2,7 +2,6 @@
 import { type ReactNode, useRef, useState } from "react";
 import styles from "../../shop.module.css";
 
-/** Photos side by side. Swipe, scroll or use the dots. */
 export function Gallery({
   background,
   children,

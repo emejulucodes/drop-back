@@ -1,5 +1,5 @@
+import type { Passkey, WalletAddress } from "../wallet/passkey.ts";
 import type { Database } from "./database.ts";
-import type { Passkey, WalletAddress } from "./passkey.ts";
 import {
   type Listing,
   type NewPayment,

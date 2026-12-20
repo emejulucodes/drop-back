@@ -1,4 +1,4 @@
-import type { IconName } from "../app/ui/icons.tsx";
+import type { IconName } from "../../app/ui/icons.tsx";
 
 // SIMULATED: these products and their brands do not exist and nothing is
 // delivered.
@@ -7,17 +7,13 @@ export interface Product {
   brand: string;
   name: string;
   category: CategoryId;
-  /** A few words for large type. */
   headline: string;
-  /** One sentence. */
   description: string;
-  /** The longer text on the product page. */
   about: string;
   features: { icon: IconName; title: string; text: string }[];
   specifications: [name: string, value: string][];
   /** The first one stands for the product everywhere. */
   photos: Photo[];
-  /** The photo's own background, for the space around it. */
   tone: string;
   /** Text on `tone` must be white. */
   dark?: boolean;
@@ -65,7 +61,7 @@ export const CATEGORIES = [
   line: string;
   icon: IconName;
 }[];
-export type CategoryId = (typeof CATEGORIES)[number]["id"];
+type CategoryId = (typeof CATEGORIES)[number]["id"];
 
 const photo = (name: string, alt: string, focus?: string): Photo => ({
   src: `/products/${name}.jpg`,

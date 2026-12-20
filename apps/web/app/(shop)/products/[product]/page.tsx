@@ -1,8 +1,8 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { findProduct } from "../../../../lib/catalogue.ts";
 import { visit } from "../../../../lib/page.ts";
+import { findProduct } from "../../../../lib/shop/catalogue.ts";
 import { Icon } from "../../../ui/icons.tsx";
 import { Cards, Price } from "../../card.tsx";
 import { CoverNote } from "../../cover-note.tsx";

@@ -1,10 +1,10 @@
 import { Address, hash, type Keypair, xdr } from "@stellar/stellar-sdk";
 
 /** Mirrors `contracts/shared/src/signing.rs`; see docs/interfaces.md. */
-export const RECEIPT_TAG = "DROPBACK_RECEIPT_V1";
-export const READING_TAG = "DROPBACK_READING_V1";
+const RECEIPT_TAG = "DROPBACK_RECEIPT_V1";
+const READING_TAG = "DROPBACK_READING_V1";
 
-export interface Receipt {
+interface Receipt {
   orderId: Uint8Array;
   owner: string;
   listingId: string;
@@ -13,7 +13,7 @@ export interface Receipt {
   expiresAt: bigint;
 }
 
-export interface WatcherMessage {
+interface WatcherMessage {
   listingId: string;
   priceCents: bigint;
   observedAt: bigint;

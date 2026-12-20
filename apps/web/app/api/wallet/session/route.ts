@@ -1,7 +1,10 @@
 import { getChallenges, getStore } from "../../../../lib/server.ts";
 import { sessionCookie, sessionFrom } from "../../../../lib/session.ts";
-import { hostOf } from "../../../../lib/visitor-limit.ts";
-import { isSignedBy, signInMessage } from "../../../../lib/wallet-message.ts";
+import { hostOf } from "../../../../lib/shop/visitor-limit.ts";
+import {
+  isSignedBy,
+  signInMessage,
+} from "../../../../lib/wallet/wallet-message.ts";
 
 const MAX_BODY_LENGTH = 2_048;
 
