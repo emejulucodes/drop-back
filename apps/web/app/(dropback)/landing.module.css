@@ -278,3 +278,117 @@
     margin-top: 88px;
   }
 }
+
+/* What has been paid, under the buttons */
+p.proven {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  max-width: 640px;
+  margin-top: 28px;
+  color: var(--ink-quiet);
+  font-size: 15px;
+  line-height: 22px;
+}
+.proven > svg {
+  flex: none;
+  padding: 3px;
+  border-radius: 50%;
+  background: var(--paid);
+  color: #ffffff;
+  box-sizing: content-box;
+}
+.proven strong {
+  color: var(--ink);
+}
+
+/* Four steps to try it */
+.tryIt,
+.forShops {
+  padding: 72px var(--edge) 0;
+}
+section.tryIt > ol,
+section.forShops > ul {
+  display: grid;
+  gap: 14px;
+  margin: 36px 0 0;
+  padding: 0;
+  list-style: none;
+  counter-reset: step;
+}
+.tryIt li {
+  display: grid;
+  grid-template-rows: auto auto 1fr auto;
+  gap: 8px;
+  padding: 24px;
+  border-radius: 32px;
+  background: #ffffff;
+  box-shadow: var(--lift);
+  counter-increment: step;
+}
+.tryIt li::before {
+  display: grid;
+  width: 40px;
+  height: 40px;
+  margin-bottom: 6px;
+  place-items: center;
+  border-radius: 50%;
+  background: var(--yellow);
+  font-weight: 700;
+  content: counter(step);
+}
+.tryIt li:last-child::before {
+  background: var(--paid);
+  color: #ffffff;
+}
+.tryIt h3,
+.forShops h3 {
+  font-size: 21px;
+  letter-spacing: -0.02em;
+  line-height: 28px;
+}
+.tryIt p,
+.forShops p {
+  color: var(--ink-quiet);
+}
+.tryIt a {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 44px;
+  font-weight: 600;
+}
+
+/* The shop's side */
+.forShops li {
+  display: grid;
+  align-content: start;
+  gap: 8px;
+  padding: 24px;
+  border-radius: 32px;
+  background: var(--grey);
+}
+.forShops li > svg {
+  margin-bottom: 6px;
+  padding: 10px;
+  border-radius: 14px;
+  background: #fff3b8;
+  box-sizing: content-box;
+}
+.forShops > .small {
+  margin-top: 18px;
+}
+@media (min-width: 700px) {
+  section.tryIt > ol {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
+@media (min-width: 1100px) {
+  section.tryIt > ol {
+    grid-template-columns: repeat(4, 1fr);
+  }
+  section.forShops > ul {
+    grid-template-columns: repeat(3, 1fr);
+  }
+}
