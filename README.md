@@ -10,7 +10,7 @@ Ada saves $120 for a keyboard. Four days after she buys it, the same shop sells 
 
 With DropBack she presses one button after paying. If the price falls within 30 days, a smart contract on Stellar pays her the difference. Nobody has to approve it, and nobody can just claim that a price fell: it has to be proven.
 
-**Try it at [drop-back.app](https://drop-back.app).** It runs on Stellar testnet, so no money there has any value.
+**Try it at [drop-back.app](https://drop-back.app/dropback)**, or [watch the film](https://drive.google.com/file/d/1SQIhnIatfyURnYRhF5-PJBpNDgq8UHFB/view) (2 minutes 40). It runs on Stellar testnet, so no money there has any value.
 
 ## How it works
 
