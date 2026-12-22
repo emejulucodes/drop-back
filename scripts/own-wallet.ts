@@ -3,9 +3,12 @@
 // does not replace a test with the real Varial.
 //
 //   pnpm own-wallet:testnet [site of a local store]
+//
+// The store must use the development contracts: POLICY_CONTRACT_ID in .env set
+// to the policy of deploy/dev.json, whose watcher keys are the three in .env.
 import assert from "node:assert/strict";
 import { Client as TokenClient } from "@stellar/stellar-sdk/contract";
-import deployment from "../deploy/testnet.json" with { type: "json" };
+import deployment from "../deploy/dev.json" with { type: "json" };
 import { Chrome } from "./lib/chrome.ts";
 import { startWatchersAndKeeper } from "./lib/local.ts";
 import { PASSPHRASE, RPC_URL } from "./lib/network.ts";

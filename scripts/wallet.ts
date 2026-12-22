@@ -5,9 +5,12 @@
 //   pnpm wallet:testnet [site]
 //
 // On the store of `pnpm dev -p 3200` it also tries what can go wrong, then starts
-// three watchers and a keeper and waits for the payouts. On any other site it
+// three watchers and a keeper and waits for the payouts. That store must use the
+// development contracts: POLICY_CONTRACT_ID in .env set to the policy of
+// deploy/dev.json, whose watcher keys are the three in .env. On any other site it
 // makes one purchase only, because each uses up part of the day's payout limit,
-// and waits for that site's own watchers and keeper to pay it.
+// and waits for that site's own watchers and keeper to pay it. On
+// https://24h.drop-back.app it waits only for the first reading.
 //
 // PHONE=1 uses the size and touch of a phone (still desktop Chrome), and
 // SCREENSHOTS=folder saves a picture of the protection at every step.
@@ -15,7 +18,9 @@ import assert from "node:assert/strict";
 import { Client as Policy } from "@dropback/bindings/policy";
 import { scValToNative } from "@stellar/stellar-sdk";
 import { Client as TokenClient } from "@stellar/stellar-sdk/contract";
-import deployment from "../deploy/testnet.json" with { type: "json" };
+import dev from "../deploy/dev.json" with { type: "json" };
+import live from "../deploy/testnet.json" with { type: "json" };
+import day from "../deploy/testnet-24h.json" with { type: "json" };
 import { Chrome } from "./lib/chrome.ts";
 import { startWatchersAndKeeper } from "./lib/local.ts";
 import {
@@ -29,9 +34,17 @@ import {
 
 const SITE = process.argv[2] ?? "http://localhost:3200";
 const isLocal = new URL(SITE).hostname === "localhost";
-// PRODUCT=keyboard buys the $120.00 keyboard instead. Prices are the
-// catalogue's, before and after "Lower the price".
-const PRICES = { notebook: [600, 480], keyboard: [12_000, 9_500] } as const;
+// On the 24-hour version the second reading comes a day later, so this run
+// stops at the first one.
+const isDay = new URL(SITE).hostname.startsWith("24h.");
+const deployment = isLocal ? dev : isDay ? day : live;
+// PRODUCT=keyboard buys the $120.00 keyboard instead, PRODUCT=pencil the $4.00
+// pencil. Prices are the catalogue's, before and after "Lower the price".
+const PRICES = {
+  notebook: [600, 480],
+  keyboard: [12_000, 9_500],
+  pencil: [400, 320], // within the $4.00 that the 24-hour shop gives
+} as const;
 const PRODUCT = (process.env.PRODUCT ?? "notebook") as keyof typeof PRICES;
 assert(PRICES[PRODUCT], `PRODUCT must be one of ${Object.keys(PRICES)}`);
 const [PAID_CENTS, LOW_CENTS] = PRICES[PRODUCT];
@@ -191,6 +204,11 @@ async function expectPayouts(wallet: string, count: number, order: string) {
   ] as const) {
     await chrome.until(step(name), 180);
     console.log(`  the page shows "${name}" after ${after()}`);
+    if (name === "first" && isDay) {
+      await picture(file);
+      console.log("✓ the first reading; the second is due in 24 hours");
+      return;
+    }
     if (name === "first") {
       const timer = "document.querySelector('[role=timer]')?.innerText";
       const seconds = async () =>

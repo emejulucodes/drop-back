@@ -62,7 +62,15 @@ async function run() {
   ) as [Keypair, Keypair, Keypair, Keypair, Keypair, Keypair, Keypair];
   const watchers = [1, 2, 3].map(() => Keypair.random());
   const [deployment] = await Promise.all([
-    deploy({ admin, issuer, store, watchers }, "pnpm demo"),
+    deploy(
+      {
+        admin,
+        issuer,
+        store,
+        watchers: watchers.map((key) => key.publicKey()),
+      },
+      "pnpm demo",
+    ),
     // `anyone` has no role in any contract. It sends the readings and claims.
     ensureFunded(anyone.publicKey()),
     ensureFunded(relayer.publicKey()),

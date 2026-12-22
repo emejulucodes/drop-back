@@ -52,8 +52,8 @@ export function Cheat() {
         <span>{verdict}</span>
       </output>
       <small>
-        An example. The shop really asks {TRUE} here. Today our own team runs
-        all the watchers, so they are not independent yet.
+        An example. The shop really asks {TRUE} here. The three watchers run on
+        three servers, and each key is held by a different member of our team.
       </small>
     </div>
   );

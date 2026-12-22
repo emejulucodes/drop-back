@@ -23,9 +23,9 @@ import {
 const LISTING = "kb-7f3a";
 const FORGED_CENTS = 100n;
 
-const deployment = readDeployment();
+const deployment = readDeployment("dev");
 const contractId = deployment.contracts.attest?.id;
-assert(contractId, "run pnpm deploy:testnet first");
+assert(contractId, "deploy/dev.json has no attest contract");
 const policyId = deployment.contracts.policy?.id;
 assert(policyId);
 const payer = keyFromEnv("ADMIN_SECRET");
@@ -114,4 +114,4 @@ assert.equal(readings[0]?.price_cents, genuineCents);
 
 deployment.transactions.sample_forged_reading_failed = forgedHash;
 deployment.transactions.sample_genuine_reading = genuineHash;
-writeDeployment(deployment);
+writeDeployment(deployment, "dev");

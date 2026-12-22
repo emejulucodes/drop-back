@@ -1,0 +1,61 @@
+{
+  "network": "testnet",
+  "note": "Development deployment. All three watcher keys are held by one developer. The token is tUSDC, a test asset, not Circle USDC. The development scripts use it; until 22 December 2026 it was also the live 60-second demo.",
+  "deployed_at": "2026-12-19T14:15:21.667Z",
+  "token": {
+    "label": "tUSDC",
+    "issuer": "GAWDBVU3V6OVOLHFERE4QMGEB563VDFBNQV6CHEKR3LLHC5ZATFFLKEE",
+    "contract": "CAA76TVVXJETBGI43UUGGNEEBJNUJAEAZOI33SNMGDWBB6S44NCUUWG6"
+  },
+  "store_public_key": "GCMMO7XBJB5V37DHP22V23B24NBX22CWPRNZZRCGR4F6LUACR42K6R35",
+  "watcher_public_keys": [
+    "GCE6GKXHJ2GPXTIMYHOXLXUDJJLWO4CNTIJY27TVJL46IWFJTO4XBDG2",
+    "GD34R7IMKAQF7BLCIM5CYMN4DEMTQBHG6WWH7SP73XFUSU36D2MTDX5R",
+    "GDZEUBXJFPY57I44RF7EH5CI6UE5IL74S445O3XVFWTGDFY6DSPZV3FZ"
+  ],
+  "enabled_methods": ["Watchers"],
+  "contracts": {
+    "attest": {
+      "id": "CCI5N46SOMVXINE3KNI2XZHKB7VFRFKQSGXC7IUKYNN63G4QTC4RNNPT",
+      "wasm_hash": "971f11d213961869376b6038f6e339b77b180b53c85e3e6384d64d34f2dedbbd"
+    },
+    "pool": {
+      "id": "CCASNRY3QO446IRPEPARSJ6GJ6ICLMD2FWYR7Z62P4XTOBY4QI4NYVNA",
+      "wasm_hash": "464973d79700e32030b53d1aab6d4999f81a226cdf2fd50d7bfd1009044b1691"
+    },
+    "policy": {
+      "id": "CCCMTC22FOGEBKR22TUHQVELSW6YPLSWBH7EQLS5QTCSGZGKP5RFT7NG",
+      "wasm_hash": "f3a1c244a7ca0797d02f4de3ecf07f8221d3ae37e84726bdfeb56ef57c462822"
+    },
+    "claim": {
+      "id": "CDIVD67XYSKWDRHO3SIYBW67ATBLD4J6CSA3ISSTFJ4HI3UZL3PF5WKK",
+      "wasm_hash": "abb08483970b8f779f5beb9421b2f247fecc1ebc59d8f30f35ca07bfa6b6c38a"
+    }
+  },
+  "config": {
+    "window_secs": 2592000,
+    "min_gap_secs": 60,
+    "claim_grace_secs": 120,
+    "cap_bps": 2500,
+    "max_exposure_bps": 8000,
+    "max_reading_age_secs": 900,
+    "max_future_skew_secs": 60
+  },
+  "transactions": {
+    "mint_tusdc": "2a07af36ba02e340afedbfcc67ff1654c0f62689c473edd0f1a1d2c0278f512a",
+    "upload_claim": "04a3121b50672a6141d580aa20da6c1daf5a6ae89b80bd0dd5d9ddcf07809cdb",
+    "deploy_attest": "2a2b73971b41afb5afe1237d4268b5041197127ef146900beddb3772b2e6d694",
+    "deploy_pool": "47c53d57d49c88a51c23b5f97484500512358622a7936ef5851937e4eb0e582e",
+    "deploy_policy": "c7b91734f882074dca91580b0ba83f6cfde2a612eec227823d84de365329b836",
+    "deploy_claim": "04b270b44d09e9be1d2a701a0670064b09e02781947b44c00491cb72c2464778",
+    "wire_pool": "6c5754244f2e1bd6efb981c1558aeaac9948c08e63a5466cfc156631b6afe72a",
+    "wire_policy": "5bed783dd36b7b98beebe80e7c50b38ddd4b1b35fd7e5adf2ecdb992d83d292f",
+    "fund_pool": "d0486d920a93e318f55a57db9c108b2e55d7e7533acbefe5c44ea04b562daada",
+    "sample_create_policy": "f14fdd2fd99638cd2e83b5ceeccb87079c492bee8256f660d27e3f947614d21f",
+    "sample_first_reading": "07a2b3d2b39e0891323f9e002797e0eb767dad5cd812292b93206885fa7010a3",
+    "sample_second_reading": "292882735a75ea5574f3b31051c76a1f0b95123c8b6d799719111dc674d1869b",
+    "sample_claim_payout": "464d6c5b73fcfe5aba23185d56032469b4e421d69d167e44311ad94346f3a279",
+    "sample_forged_reading_failed": "c30f5c75784a2c9570b9cc7d74b03c34759c962d120a5995f1ba8954ca865d92",
+    "sample_genuine_reading": "2a9048975b49d5f5b365b79e16cbf7ef51d86cbf49e114d1e09c6961cf61a760"
+  }
+}

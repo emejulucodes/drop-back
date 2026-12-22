@@ -4,7 +4,7 @@ For a person who agreed to run one watcher on their own server. It takes about h
 
 ## What you are agreeing to
 
-A watcher reads a price from the shop's public address and signs what it saw. Ours also use an AI agent, which needs about 4 GB of memory more: see "The AI agent" in [its README](../services/watcher/README.md). On a smaller server, leave `AGENT_URL` out. A contract on Stellar pays a shopper only if two of three watchers signed the same price at the same time. Today one person holds all three keys. Your part is to hold one that nobody else has ever seen.
+A watcher reads a price from the shop's public address and signs what it saw. Ours also use an AI agent, which needs about 4 GB of memory more: see "The AI agent" in [its README](../services/watcher/README.md). On a smaller server, leave `AGENT_URL` out. A contract on Stellar pays a shopper only if two of three watchers signed the same price at the same time. Your part is to hold one key that nobody else has ever seen.
 
 - It is on Stellar's test network. No money here has any value, and your key holds none.
 - Your key can do one thing: sign prices. It cannot move anything.
@@ -15,7 +15,7 @@ A watcher reads a price from the shop's public address and signs what it saw. Ou
 
 - A server that is always on, with Ubuntu 24.04, one processor and 1 GB of memory. Use your own account, and please not the hosting account of another DropBack watcher.
 - Two web names that point to it, one for each version of the site. Use names of your own, or send us the server's IP address and we make `watcher-<you>.drop-back.app` and `watcher-<you>-24h.drop-back.app`. The names are not secret and give no power over your key.
-- Ports 80 and 443 open.
+- Ports 80 and 443 open, in the cloud's network settings. On Oracle Cloud's Ubuntu image the server has its own firewall as well: open the two ports before its `REJECT` rule, which is the fifth, with `sudo iptables -I INPUT 5 -p tcp --dport 80 -j ACCEPT && sudo iptables -I INPUT 5 -p tcp --dport 443 -j ACCEPT && sudo netfilter-persistent save`.
 
 ## 1. Install
 
@@ -125,13 +125,14 @@ If you think that somebody has read your key, stop both watchers and tell us. A 
 
 ## For us, when the keys arrive
 
-The keys are in the constructor of `attest`, and `claim` and `policy` are bound to it, so this needs **new contracts for both versions**. Before that:
+The keys are in the constructor of `attest`, and `claim` and `policy` are bound to it, so this needs **new contracts for both versions**. We did this on 22 December 2026, for Mike (Oracle Cloud) and Abby (Microsoft Azure):
 
-1. Make a third key on our server. The old three were all made by one developer, so none of them may be used again.
-2. Change `scripts/lib/deploy.ts` to take the watchers' public keys. Today it takes their secrets, which we must never have.
-3. Decide what happens to protections in the old contracts. The site reads only one set of contracts, so it would show those purchases as not protected, although the old contracts still hold their money.
-4. Deploy, fund both pools, and publish the new addresses.
-5. When all watchers answer, put them in the keepers' `WATCHER_URLS` and remove `watcher2` and `watcher24b`.
-6. Run the whole journey again on both sites. Only then change what the site, the README and the security review (R1) say about independence.
+1. A third key, made on our server: `/opt/dropback/secrets/watcher-own.env`.
+2. `WATCHER_PUBLIC_KEYS=<ours>,<Mike's>,<Abby's> pnpm deploy:testnet`, and the same with `pnpm deploy:24h`. The scripts take public keys only.
+3. Fund both pools. The free money of the old 24-hour pool moved into the new one; the old 60-second pool keeps its test tokens.
+4. Put the watchers in the keepers' `WATCHER_URLS` (`deploy/live/compose.yml`) and update the site.
+5. Run the whole journey again on both sites.
 
-Three independent watchers prove what the shop's server said. They do not stop a dishonest shop from publishing a false price.
+The old contracts are in `deploy/dev.json` (60 seconds) and `deploy/previous/` (24 hours). The site reads only the new ones, so a purchase protected in the old contracts shows as not protected, and nothing pays it any more.
+
+Three watchers with separate keys prove what the shop's server said. They do not stop a dishonest shop from publishing a false price.

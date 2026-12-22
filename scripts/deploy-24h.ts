@@ -3,7 +3,7 @@
 // attest is the newer build, with zkTLS readings switched off.
 //
 //   pnpm deploy:24h
-import { deploy } from "./lib/deploy.ts";
+import { deploy, watcherKeysFromEnv } from "./lib/deploy.ts";
 import { PRODUCT_CONFIG, writeDeployment } from "./lib/deployment.ts";
 import { keyFromEnv } from "./lib/network.ts";
 
@@ -14,9 +14,9 @@ writeDeployment(
       admin,
       issuer: keyFromEnv("TOKEN_ISSUER_SECRET"),
       store: keyFromEnv("STORE_SIGNING_SECRET"),
-      watchers: [1, 2, 3].map((n) => keyFromEnv(`WATCHER_${n}_SECRET`)),
+      watchers: watcherKeysFromEnv(),
     },
-    "The real rule: 24 hours between the two checks, in Circle's testnet USDC. All three watcher keys are held by one developer.",
+    "The real rule: 24 hours between the two checks, in Circle's testnet USDC. Three watchers, each key held by a different person on a different host; two of the three must sign the same price.",
     { circle: true, config: PRODUCT_CONFIG },
   ),
   "testnet-24h",

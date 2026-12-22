@@ -39,12 +39,14 @@ services:
     <<: *service
     working_dir: /app/services/watcher
     command: node src/main.ts
-    env_file: ../../../secrets/watcher.env
+    # Our own key, made on this server on 22 December 2026. The other two keys of
+    # each contract are held by two team members on their own servers.
+    env_file: ../../../secrets/watcher-own.env
     environment: &watcher-settings
       AGENT_URL: http://127.0.0.1:11434 # the service `model`
       AGENT_MODEL: qwen3.5:4b-3threads
       STORE_URL: https://drop-back.app
-      ATTEST_CONTRACT_ID: CCI5N46SOMVXINE3KNI2XZHKB7VFRFKQSGXC7IUKYNN63G4QTC4RNNPT
+      ATTEST_CONTRACT_ID: CBNN5TGEDJWIRTMNJDJGEFIFH7OMGCYUUBSA5I7ZBOKSVRRLWH7I53Q7
     mem_limit: 256m
   # The watchers' AI model. It shares their network and listens only there. Other
   # sites run on this server, so it gets half of the processor at most, and gives
@@ -63,28 +65,23 @@ services:
     cpuset: "3-5"
     cpu_shares: 256
     mem_limit: 5g
-  # DEMO ONLY: a second key on the same server, so that payouts work before other
-  # people run watchers. Whoever controls this server controls both keys.
-  watcher2:
-    <<: *watcher
-    env_file: ../../../secrets/watcher2.env
-    environment: { <<: *watcher-settings, PORT: 8081 }
-    network_mode: service:watcher
-  # The keeper accepts watchers without https only on its own machine, so these
-  # three share one network. From outside it, only the keeper's health can be
+  # The keeper accepts watchers without https only on its own machine, so it
+  # shares the watcher's network. From outside it, only the keeper's health can be
   # read, and only by the other containers: it knows no secret and takes no orders.
   keeper:
     <<: *service
-    depends_on: [watcher, watcher2]
+    depends_on: [watcher]
     network_mode: service:watcher
     working_dir: /app/services/keeper
     command: node src/main.ts
-    env_file: ../../../secrets/keeper.env # KEEPER_SECRET and WATCHER_URLS
+    env_file: ../../../secrets/keeper.env # KEEPER_SECRET
     environment:
       STORE_URL: https://drop-back.app
+      # Ours, then Mike's and Abby's (docs/watcher-guide.md). Two must sign.
+      WATCHER_URLS: http://127.0.0.1:8080,https://watcher-mike.drop-back.app,https://watcher-abby.drop-back.app
       # Used only if the attest contract accepts zkTLS readings.
       PROVER_URL: http://127.0.0.1:8090
-      CLAIM_CONTRACT_ID: CDIVD67XYSKWDRHO3SIYBW67ATBLD4J6CSA3ISSTFJ4HI3UZL3PF5WKK
+      CLAIM_CONTRACT_ID: CDZKTVDKR3FSBXAY5GYC3BNYQRHNXV7BNYK6NNH2QD3F3CBI6CAA6YR5
       HEALTH_HOST: 0.0.0.0
       HEALTH_PORT: 8070
     mem_limit: 256m
@@ -100,7 +97,7 @@ services:
       SITES: ${SITES:-https://drop-back.app}
     mem_limit: 128m
   # The same shop with the real wait of 24 hours, at 24h.drop-back.app. It has its
-  # own database, shop accounts and keeper. Its watchers use the same two keys,
+  # own database, shop accounts and keeper. Its watchers use the same three keys,
   # but sign for other contracts, so no signature counts in both.
   # Off until its address and secrets exist: README.md, "Two versions".
   store24:
@@ -108,7 +105,7 @@ services:
     profiles: [24h]
     env_file: ../../../secrets/store24.env
     environment:
-      POLICY_CONTRACT_ID: CCENGGXRHRR6GLQDBVVQ4UWQTHRDYTD7Y46QSTN5CH7XCBZTNODIBJ75
+      POLICY_CONTRACT_ID: CBVL6N2USBOSBPPFZ7RTTC2RWM5X26PRXJCOD3PS6SAUWJPMGWWLTM7V
       SITE_URL: https://24h.drop-back.app
       OTHER_VERSION_URL: https://drop-back.app
       KEEPER_URL: http://watcher:8071
@@ -116,33 +113,26 @@ services:
   watcher24:
     <<: *watcher
     profiles: [24h]
-    environment: &watcher24-settings
+    environment:
       AGENT_URL: http://127.0.0.1:11434
       AGENT_MODEL: qwen3.5:4b-3threads
       STORE_URL: https://24h.drop-back.app
-      ATTEST_CONTRACT_ID: CC2ZK2SBUFZEVO53XRZ7FUJ7MJ3KNRJPPZP4PPZ3IUJ3CPUSSQ6QYWN7
+      ATTEST_CONTRACT_ID: CBDP33RIIP67R7XXS6Z645CEAKB5KS4F25OCDCWP2TQ6AHKULMIFIDCV
       PORT: 8082
-    depends_on: [watcher]
-    network_mode: service:watcher
-  watcher24b:
-    <<: *watcher
-    profiles: [24h]
-    env_file: ../../../secrets/watcher2.env
-    environment: { <<: *watcher24-settings, PORT: 8083 }
     depends_on: [watcher]
     network_mode: service:watcher
   keeper24:
     <<: *service
     profiles: [24h]
-    depends_on: [watcher24, watcher24b]
+    depends_on: [watcher24]
     network_mode: service:watcher
     working_dir: /app/services/keeper
     command: node src/main.ts
     env_file: ../../../secrets/keeper24.env
     environment:
       STORE_URL: https://24h.drop-back.app
-      WATCHER_URLS: http://127.0.0.1:8082,http://127.0.0.1:8083
-      CLAIM_CONTRACT_ID: CA3S3UNZAX3VNIMZMHHRX6ABB2YVWMNPHUTES4R557PCN4FBVTWFYHXX
+      WATCHER_URLS: http://127.0.0.1:8082,https://watcher-mike-24h.drop-back.app,https://watcher-abby-24h.drop-back.app
+      CLAIM_CONTRACT_ID: CB26IYIS57W5BV4JPLHDVKZBO5QMIKJPZDFQADEBOGHPE5INGJGPPZGR
       HEALTH_HOST: 0.0.0.0
       HEALTH_PORT: 8071
     mem_limit: 256m

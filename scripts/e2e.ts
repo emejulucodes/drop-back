@@ -35,7 +35,7 @@ const CAP_CENTS = 3_000n;
 const PAYOUT_CENTS = PAID_CENTS - LOW_CENTS;
 const PAYOUT_TIMEOUT_MS = 240_000;
 
-const deployment = readDeployment();
+const deployment = readDeployment("dev");
 const contractId = (name: string): string => {
   const id = deployment.contracts[name]?.id;
   assert(id, `${name} is not deployed; run pnpm deploy:testnet`);
@@ -256,6 +256,6 @@ assert(again.simulation && rpc.Api.isSimulationError(again.simulation));
 assert.match(again.simulation.error, /Error\(Contract, #401\)/);
 done("second claim", "refused, policy already paid");
 
-writeDeployment(deployment);
+writeDeployment(deployment, "dev");
 console.table(steps);
 console.log("PASS: the keepers paid the shopper exactly 25 tUSDC, once");

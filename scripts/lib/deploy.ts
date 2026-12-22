@@ -9,7 +9,7 @@ import { Client as Attest, Method } from "@dropback/bindings/attest";
 import { Client as Claim } from "@dropback/bindings/claim";
 import { Client as Policy } from "@dropback/bindings/policy";
 import { Client as Pool } from "@dropback/bindings/pool";
-import { Asset, type Keypair, Operation } from "@stellar/stellar-sdk";
+import { Asset, type Keypair, Operation, StrKey } from "@stellar/stellar-sdk";
 import { type Config, DEMO_CONFIG, type Deployment } from "./deployment.ts";
 import {
   clientOptions,
@@ -34,8 +34,26 @@ interface DeploymentKeys {
   admin: Keypair;
   issuer: Keypair;
   store: Keypair;
-  /** Not needed for `ZkTls`. */
-  watchers?: Keypair[];
+  /**
+   * The watchers' public keys (G...). Not needed for `ZkTls`. Only the public
+   * half: whoever runs a watcher keeps its secret, and we never see it.
+   */
+  watchers?: string[];
+}
+
+/**
+ * WATCHER_PUBLIC_KEYS: the three watchers' public keys, separated by commas.
+ * Their secrets stay with the people who run them.
+ */
+export function watcherKeysFromEnv(): string[] {
+  const keys = (process.env.WATCHER_PUBLIC_KEYS ?? "")
+    .split(",")
+    .map((key) => key.trim())
+    .filter(Boolean);
+  if (keys.length !== 3) {
+    throw new Error("WATCHER_PUBLIC_KEYS must list three public keys (G...)");
+  }
+  return keys;
 }
 
 /** Puts a contract's code on the network. `tx` is unset if it was there. */
@@ -83,6 +101,14 @@ export async function deploy(
     return hash;
   }
 
+  for (const key of watchers) {
+    if (!StrKey.isValidEd25519PublicKey(key)) {
+      throw new Error(`${key} is not a watcher's public key`);
+    }
+  }
+  if (new Set(watchers).size !== watchers.length) {
+    throw new Error("a watcher's key is listed twice");
+  }
   const options = clientOptions(admin);
 
   await Promise.all(
@@ -136,7 +162,7 @@ export async function deploy(
     (async () => {
       const attestDeploy = await Attest.deploy<Attest>(
         {
-          watchers: watchers.map((key) => key.rawPublicKey()),
+          watchers: watchers.map((key) => StrKey.decodeEd25519PublicKey(key)),
           methods: [Method[method]],
           max_reading_age_secs: BigInt(config.max_reading_age_secs),
           max_future_skew_secs: BigInt(config.max_future_skew_secs),
@@ -208,7 +234,7 @@ export async function deploy(
       contract: token,
     },
     store_public_key: store.publicKey(),
-    watcher_public_keys: watchers.map((key) => key.publicKey()),
+    watcher_public_keys: watchers,
     enabled_methods: [method],
     contracts: {
       attest: { id: attestId, wasm_hash: attestWasm },
