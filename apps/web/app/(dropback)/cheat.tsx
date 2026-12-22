@@ -53,7 +53,7 @@ export function Cheat() {
       </output>
       <small>
         An example. The shop really asks {TRUE} here. The three watchers run on
-        three servers, and each key is held by a different member of our team.
+        three servers, and each key is held by a different person.
       </small>
     </div>
   );
