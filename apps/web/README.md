@@ -70,7 +70,7 @@ pnpm keys && pnpm deploy:testnet && pnpm till:testnet && pnpm dev -p 3200
 | `DATABASE_URL` | Postgres. Tables are created on first use. Without it, data is kept in memory and lost on restart; in production the store then refuses to run |
 | `DAILY_LIMIT_CENTS` | Default 2000, which is 20 USDC. `pnpm dev` uses 100000 |
 | `COVER_UP_TO_CENTS` | The dearest purchase that can be protected. Default in production: 1000, which is $10.00. The $120.00 keyboard needs 12000 |
-| `POLICY_CONTRACT_ID` | Default: the one in `deploy/testnet.json` |
+| `POLICY_CONTRACT_ID` | Default: the one in `deploy/dev.json` for `pnpm dev`, otherwise the one in `deploy/testnet.json` |
 | `ALLOW_MEMORY_STORE` | `1` allows a production build without a database, for local demos only |
 
 Set `TEST_DATABASE_URL` to run the storage tests against a Postgres server as well, as CI does.

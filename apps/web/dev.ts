@@ -1,5 +1,6 @@
-// Starts `next dev` with the store's own settings from the top-level .env. The
-// admin and watcher keys in that file are not passed on.
+// Starts `next dev` with the store's own settings from the top-level .env, and
+// the development contracts of deploy/dev.json. The admin and watcher keys in
+// that file are not passed on.
 import { spawn } from "node:child_process";
 import { existsSync, readFileSync } from "node:fs";
 import { parseEnv } from "node:util";
@@ -20,6 +21,11 @@ const file = new URL("../../.env", import.meta.url);
 const saved = existsSync(file) ? parseEnv(readFileSync(file, "utf8")) : {};
 const env = { ...process.env };
 for (const name of SETTINGS) env[name] ??= saved[name];
+// DEVELOPMENT: the contracts of `pnpm deploy:dev`, whose watcher keys are in .env.
+const dev = new URL("../../deploy/dev.json", import.meta.url);
+env.POLICY_CONTRACT_ID ||= JSON.parse(
+  readFileSync(dev, "utf8"),
+).contracts.policy.id;
 // The $120.00 item alone can pay out 30 USDC, more than the live site's limit.
 env.DAILY_LIMIT_CENTS ||= "100000";
 

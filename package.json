@@ -17,6 +17,7 @@
     "test": "pnpm -r test",
     "keys": "pnpm --filter @dropback/scripts keys",
     "bindings": "pnpm --filter @dropback/scripts bindings && pnpm --filter @dropback/bindings prepare",
+    "deploy:dev": "pnpm --filter @dropback/scripts deploy:dev",
     "deploy:testnet": "pnpm --filter @dropback/scripts deploy:testnet",
     "reading:testnet": "pnpm --filter @dropback/scripts reading:testnet",
     "deploy:24h": "pnpm --filter @dropback/scripts deploy:24h",

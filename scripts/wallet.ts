@@ -5,9 +5,8 @@
 //   pnpm wallet:testnet [site]
 //
 // On the store of `pnpm dev -p 3200` it also tries what can go wrong, then starts
-// three watchers and a keeper and waits for the payouts. That store must use the
-// development contracts: POLICY_CONTRACT_ID in .env set to the policy of
-// deploy/dev.json, whose watcher keys are the three in .env. On any other site it
+// three watchers and a keeper and waits for the payouts. That store uses the
+// development contracts of deploy/dev.json, whose watcher keys are in .env. On any other site it
 // makes one purchase only, because each uses up part of the day's payout limit,
 // and waits for that site's own watchers and keeper to pay it. On
 // https://24h.drop-back.app it waits only for the first reading.
