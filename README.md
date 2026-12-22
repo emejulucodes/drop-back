@@ -12,7 +12,7 @@ Prices change all the time, often days after a purchase. Some shops offer to ref
 
 DropBack takes the shopper out of that loop. One tap after paying protects the purchase. From then on, the price is watched, the drop is proven, and the payout arrives without anyone approving it.
 
-**Live:** [drop-back.app](https://drop-back.app/dropback) · **Film:** [2 minutes 40](https://drive.google.com/file/d/1SQIhnIatfyURnYRhF5-PJBpNDgq8UHFB/view) · Everything runs on Stellar testnet, where money has no value.
+**Live:** [drop-back.app](https://drop-back.app/dropback) · **Film:** [2 minutes 40](https://youtu.be/77EOewYPlv4) · Everything runs on Stellar testnet, where money has no value.
 
 ## Who it is for
 
