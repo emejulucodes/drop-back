@@ -2,6 +2,8 @@
 
 A drawn story with a real recording in the middle: 2:40 long (at most 2:45 is allowed), 1920 × 1080, with a voice, music and captions. The file is `video/dropback-film.mp4`; it is not in Git because of its size.
 
+On 22 December 2026, two lines at 2:12 changed, and the lamps behind them got a cable each, because the watchers now run on three servers. Everything else is unchanged, frame for frame and sample for sample. The earlier version is in `video/film-v2/`.
+
 ## What is real in it, and what is not
 
 | In the film | What it is |
@@ -35,7 +37,7 @@ The film buys the $8.00 mugs. Anybody can repeat exactly what they saw. Since 20
 | "The network threw it out." | [The forged reading, failed](https://stellar.expert/explorer/testnet/tx/37422e7dd2bfd1587481363b1dda460674a7cbcc171b8c1e33b0c0cce2c4a7d4) |
 | "Two of three must agree on the same price." | `contracts/attest`, and tests 6 and 7 in `AGENTS.md` section 9 |
 | "The real rule is twenty-four hours." | The second deployment, `https://24h.drop-back.app` and `deploy/testnet-24h.json` |
-| "Our own team runs the AI agents." | `docs/watcher-guide.md` says what independent operators would change |
+| "Today, three of us run the watchers, on three servers." | `deploy/live/compose.yml` and `docs/watcher-guide.md`: our watcher, and Mike's and Abby's on Oracle Cloud and Microsoft Azure; [a reading signed by those two alone](https://stellar.expert/explorer/testnet/tx/b3a1a662b7181c55746c2770801b4585e30091466504879e1046428ea18ed1da) |
 | "One command rebuilds everything." | `pnpm install && pnpm demo`: new accounts and contracts from the prebuilt files, in two to four minutes |
 
 ## What it says
@@ -49,7 +51,7 @@ The film buys the $8.00 mugs. Anybody can repeat exactly what they saw. Since 20
 | 0:43 | The box, the calendar, the lamps | So what if nobody had to decide for her? That is why we built DropBack. When Ada makes a purchase and protects it with DropBack, the most she could get back is locked away for her, in a contract on Stellar. She is covered for thirty days. AI agents act as watchers, and keep an eye on the shop's price. No single agent is believed: two of three must agree on the same price. A day later they look again, in case it was a mistake. If the price is lower both times, the box opens by itself. |
 | 1:16 | The recorded purchase, the drawn phone, the explorer | Here is how DropBack works. We buy two mugs, for eight dollars, on testnet. No seed phrase, just a passkey. The store signs a receipt for the price we paid, and our purchase is protected. Now the store lowers the price to six dollars forty. That is one dollar sixty less than we paid. The watchers check it once, and see the new price. This demo waits only a minute. The real rule is twenty-four hours, before they check again. Only if the price is still lower the second time, is the difference, one dollar sixty, dropped back into the buyer's wallet. Here, that is us. The payment is public on Stellar, so anyone can check it. |
 | 1:57 | The paper, the pencil and the failed transaction | Then we tried to cheat. We took two real signatures, and changed the price to one dollar. The network threw it out. A signature for ninety-five dollars is worth nothing for one. |
-| 2:09 | The shop falls over; three lamps on one cable; the terminal | What is not real yet? The shop is invented. And today, our own team runs the AI agents. A real launch needs three that are independent. Shops would fund it with a small share of each sale. The rest, you can check yourself: one command rebuilds everything, and proves it in front of you. |
+| 2:09 | The shop falls over; three lamps, each on its own cable; the terminal | What is not real yet? The shop is invented. Today, three of us run the watchers, on three servers. A real launch needs people outside the team. Shops would fund it with a small share of each sale. The rest, you can check yourself: one command rebuilds everything, and proves it in front of you. |
 | 2:27 | The shop again, and the address | Prices will always fall. Next time, the difference comes back to Ada. DropBack. The price falls, and the difference is yours. |
 
 ## To publish it
